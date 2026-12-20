@@ -1,0 +1,9 @@
+[project]
+name = "202612-virfab"
+version = "0.1.0"
+description = "Virtual Fab · Planar NMOS process simulation, MES and ECO"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy==2.3.5",
+]

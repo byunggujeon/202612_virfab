@@ -1,0 +1,155 @@
+import argparse
+import csv
+import io
+import json
+import logging
+import os
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qsl, unquote, urlsplit
+
+from virfab.commands import Error, require
+from virfab.data import encode
+from virfab.store import ROLES, Store, restore
+
+WEB = Path(__file__).parent / "virfab"
+logger = logging.getLogger(__name__)
+
+
+class Handler(BaseHTTPRequestHandler):
+    def reply(self, status, body, mime="application/json"):
+        raw = body if isinstance(body, bytes) else encode(body).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", mime + "; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header(
+            "Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+        )
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def request_api(self):
+        url = urlsplit(self.path)
+        static = {
+            "/": ("index.html", "text/html"),
+            "/monitoring.js": ("monitoring.js", "text/javascript"),
+            "/lot_trials.js": ("lot_trials.js", "text/javascript"),
+            "/planning.js": ("planning.js", "text/javascript"),
+            "/design.js": ("design.js", "text/javascript"),
+            "/app.js": ("app.js", "text/javascript"),
+            "/app.css": ("app.css", "text/css"),
+        }
+        if url.path in static and self.command == "GET":
+            name, mime = static[url.path]
+            return self.reply(200, (WEB / name).read_bytes(), mime)
+        token = self.headers.get("Authorization", "").removeprefix("Bearer ")
+        require(token, "UNAUTHENTICATED", 401)
+        require(url.path.startswith("/api/"), "NOT_FOUND", 404)
+        path = [unquote(part) for part in url.path[5:].split("/")]
+        store = self.server.store
+        query = dict(parse_qsl(url.query))
+        if self.command == "GET":
+            if len(path) == 3 and path[-1] == "export.csv":
+                query.update(limit=1000)
+                require("sample" in query)
+                result = store.query(token, ["runs", path[1], "observations"], query)
+                require(result["items"], "NOT_FOUND", 404)
+                out = io.StringIO()
+                writer = csv.DictWriter(
+                    out, fieldnames=sorted({k for r in result["items"] for k in r})
+                )
+                writer.writeheader()
+                writer.writerows(result["items"])
+                return self.reply(200, out.getvalue().encode("utf-8-sig"), "text/csv")
+            return self.reply(200, store.query(token, path, query))
+        length = int(self.headers.get("Content-Length", "0"))
+        require(
+            0 < length <= 1000000 and self.headers.get_content_type() == "application/json",
+            "FIELD",
+            400,
+        )
+        cmd = json.loads(self.rfile.read(length))
+        require(isinstance(cmd, dict), "FIELD", 400)
+        if path == ["history", "delete"]:
+            return self.reply(200, store.delete_history(token, cmd))
+        if path == ["runs"]:
+            return self.reply(*store.command(token, cmd.get("target"), cmd, True))
+        require(
+            len(path) == 3 and path[0] == "runs" and path[2] in ("commands", "clock"),
+            "NOT_FOUND",
+            404,
+        )
+        self.reply(*store.command(token, path[1], cmd))
+
+    def do_GET(self):
+        try:
+            self.request_api()
+        except Error as exc:
+            self.reply(exc.status, exc.body)
+        except (KeyError, ValueError, TypeError):
+            self.reply(400, {"ok": False, "code": "FIELD"})
+        except Exception:
+            logger.exception("API error")
+            self.reply(500, {"ok": False, "code": "SERVICE"})
+
+    do_POST = do_GET
+
+
+def serve(store, port):
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    server.store = store
+    store.restart()
+
+    def worker():
+        while True:
+            try:
+                time.sleep(0.02 if store.tick() else 0.15)
+            except Exception:
+                logger.exception("Clock transaction rolled back")
+                store.restart()
+
+    threading.Thread(target=worker, daemon=True).start()
+    print(f"http://127.0.0.1:{server.server_port}", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description="Virtual Fab")
+    parser.add_argument("--db", default="virfab.db")
+    commands = parser.add_subparsers(dest="op")
+    commands.add_parser("serve").add_argument("--port", type=int, default=8011)
+    user = commands.add_parser("account")
+    user.add_argument("actor")
+    user.add_argument("roles", nargs="+", choices=sorted(ROLES))
+    commands.add_parser("disable").add_argument("actor")
+    commands.add_parser("backup").add_argument("path")
+    commands.add_parser("restore").add_argument("path")
+    commands.add_parser("check")
+    args = parser.parse_args()
+    if args.op == "restore":
+        return restore(args.path, args.db)
+    store = Store(args.db)
+    if args.op == "account":
+        print(store.account(args.actor, args.roles))
+    elif args.op == "disable":
+        store.account(args.actor, [])
+    elif args.op == "backup":
+        store.backup(args.path)
+    elif args.op == "check":
+        print(store.master.version, {key: len(value) for key, value in store.master.tables.items()})
+    else:
+        serve(store, getattr(args, "port", 8011))
+
+
+if __name__ == "__main__":
+    main()

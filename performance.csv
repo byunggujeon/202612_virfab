@@ -1,0 +1,4 @@
+runs,commands,play_p95_ms,queries,query_p95_ms,seconds,effective_rate_per_run,db_growth_bytes,peak_rss_kib
+1,1,9.305,12,2.624,0.519,5835.55,2461696,52904
+5,5,90.548,12,2.476,1.498,2020.97,7921664,55572
+20,20,1151.119,12,1.973,8.0,378.42,28422144,59204
