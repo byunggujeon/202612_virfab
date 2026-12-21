@@ -10,6 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
+from virfab import quality, study
 from virfab.commands import Error, require
 from virfab.data import encode
 from virfab.store import ROLES, Store, restore
@@ -27,7 +28,8 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header(
-            "Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+            "Content-Security-Policy",
+            "default-src 'self'; frame-ancestors 'none'; base-uri 'none'",
         )
         self.end_headers()
         self.wfile.write(raw)
@@ -36,6 +38,11 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         static = {
             "/": ("index.html", "text/html"),
+            "/workspace.js": ("workspace.js", "text/javascript"),
+            "/matrix.js": ("matrix.js", "text/javascript"),
+            "/workspace.css": ("workspace.css", "text/css"),
+            "/experiments.js": ("experiments.js", "text/javascript"),
+            "/research.js": ("research.js", "text/javascript"),
             "/monitoring.js": ("monitoring.js", "text/javascript"),
             "/lot_trials.js": ("lot_trials.js", "text/javascript"),
             "/planning.js": ("planning.js", "text/javascript"),
@@ -53,6 +60,20 @@ class Handler(BaseHTTPRequestHandler):
         store = self.server.store
         query = dict(parse_qsl(url.query))
         if self.command == "GET":
+            if (
+                len(path) == 3
+                and path[0] == "runs"
+                and path[2] in ("study.xlsx", "study.csv")
+            ):
+                fmt = path[2].split(".")[1]
+                ref = query.pop("ref", None)
+                report = store.query(token, ["runs", path[1], "study"], query)
+                mime = (
+                    "text/csv"
+                    if fmt == "csv"
+                    else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                )
+                return self.reply(200, study.export(report, ref, fmt), mime)
             if len(path) == 3 and path[-1] == "export.csv":
                 query.update(limit=1000)
                 require("sample" in query)
@@ -68,12 +89,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, store.query(token, path, query))
         length = int(self.headers.get("Content-Length", "0"))
         require(
-            0 < length <= 1000000 and self.headers.get_content_type() == "application/json",
+            0 < length <= 1000000
+            and self.headers.get_content_type() == "application/json",
             "FIELD",
             400,
         )
         cmd = json.loads(self.rfile.read(length))
         require(isinstance(cmd, dict), "FIELD", 400)
+        if path in (["compare"], ["compare.xlsx"]):
+            report = store.query(token, ["compare"], cmd)
+            if path == ["compare.xlsx"]:
+                return self.reply(
+                    200,
+                    study.workbook(quality.sheets(report)),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            return self.reply(200, report)
+        if len(path) == 3 and path[0] == "runs" and path[2] == "doe":
+            return self.reply(200, store.query(token, path, cmd))
         if path == ["history", "delete"]:
             return self.reply(200, store.delete_history(token, cmd))
         if path == ["runs"]:
@@ -146,7 +179,10 @@ def main():
     elif args.op == "backup":
         store.backup(args.path)
     elif args.op == "check":
-        print(store.master.version, {key: len(value) for key, value in store.master.tables.items()})
+        print(
+            store.master.version,
+            {key: len(value) for key, value in store.master.tables.items()},
+        )
     else:
         serve(store, getattr(args, "port", 8011))
 

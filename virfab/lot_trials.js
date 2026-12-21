@@ -11,13 +11,18 @@ const trialStage = {
   EXPIRED: "예약 만료",
 };
 const trialWaiting = (lot) =>
-  lot.trial_ids?.some((id) => trialLive.includes(state.experiments[id].status));
+  lot.trial_ids?.some(
+    (id) =>
+      trialLive.includes(state.experiments[id].status) ||
+      state.experiments[id].change,
+  );
 let trialKey = "",
   trialDraft = new Map(),
   trialCurrent = null;
 function resetTrialPanel() {
   trialKey = "";
   trialCurrent = null;
+  $("trialChange").dataset.key = "";
   trialDraft.clear();
   for (const id of [
     "trialLot",
@@ -131,11 +136,13 @@ function trialReview() {
   const box = $("trialActions");
   box.replaceChildren();
   if (!e || !l || !e.lot_scope || e.lots[0] !== l.id) return;
+  renderAmendment(l, e);
   $("trialPhase").textContent = trialStage[e.status];
   $("trialSummary").textContent = [
     e.title,
     e.objective,
     "PI " + e.pi,
+    "개정 " + e.plan_rev,
     e.status === "RESERVED" ? "만료 " + e.expires + " ms" : "",
     e.feedback,
   ]
@@ -192,6 +199,8 @@ function trialReview() {
   if (e.status === "ISSUED") {
     const view = node("button", "실험 결과 보기");
     view.onclick = () => {
+      resetStudy();
+      if (e.rows.length) $("studyStep").value = e.rows[0].step;
       choices("resultExp", [[e.id]]);
       $("filterLot").value = l.id;
       $("filterUid").value = $("asof").value = "";
@@ -338,11 +347,14 @@ function renderTrials() {
     prior,
     uids,
   ]);
+  $("draftLocation").textContent =
+    (l ? l.id : "신규 Lot") +
+    " · " +
+    uids.length +
+    "장 · 이 탭에서 작성한 조건은 운전을 바꾸거나 브라우저를 새로고침하면 초기화됩니다.";
   const changed = trialKey !== context;
   if (changed) {
-    trialKey = context;
-    trialDraft.clear();
-    $("trialForm").reset();
+    switchDraft(context, fresh);
     $("trialStep").replaceChildren();
     const slots = uids.map((uid, i) => [String(l?.slot_map[uid] ?? i + 1)]);
     choices("slotStart", slots);
@@ -353,8 +365,12 @@ function renderTrials() {
   const preferred = steps.filter((k) =>
     values(master.variants).some((v) => v.step === k),
   );
+  const routeChanged =
+    JSON.stringify(trialCurrent?.steps) !== JSON.stringify(steps);
   const step = $("trialStep").value;
   trialCurrent = { l, uids, steps, profile, prior };
+  planTemplates();
+  prepareDOE(changed);
   choices(
     "trialStep",
     [...preferred, ...steps.filter((k) => !preferred.includes(k))].map((k) => [
@@ -367,6 +383,7 @@ function renderTrials() {
   );
   if (
     changed ||
+    routeChanged ||
     step !== $("trialStep").value ||
     $("trialWafers").dataset.rev !==
       JSON.stringify(l?.trial_ids?.map((k) => state.experiments[k].rev))
@@ -377,20 +394,7 @@ function renderTrialWafers() {
   const { l, uids } = trialCurrent,
     step = $("trialStep").value;
   if (!step) return;
-  const existing = new Map();
-  for (const id of l?.trial_ids || []) {
-    const e = state.experiments[id];
-    if ([...trialLive, "ISSUED"].includes(e.status))
-      for (const r of e.rows.filter((r) => r.step === step))
-        for (const uid of r.target) existing.set(uid, r.recipe);
-  }
-  const variants = values(master.variants).filter(
-    (v) => v.step === step && (!trialCurrent.prior || v.id === "M15.SELECT@1"),
-  );
-  const menu = [
-    [master.steps[step].recipe, "기본 POR · " + master.steps[step].recipe],
-    ...variants.map((v) => [v.id, conditionName(v, true)]),
-  ];
+  const { existing, variants, menu } = trialOptions(step);
   choices("trialRecipe", menu);
   const describe = () => {
     const selected = master.variants[$("trialRecipe").value];
@@ -489,14 +493,17 @@ function trialRows() {
 }
 function previewTrial() {
   const rows = trialRows();
-  const stale = rows.some((r) => !trialCurrent.steps.includes(r.step));
-  $("trialCount").textContent = stale
-    ? "작성 중 시작된 공정이 있습니다. 아래에서 해당 행을 제외하세요."
-    : rows.length +
+  const error = validateTrialRows(rows);
+  recordDraft(rows);
+  if (!$("matrixEditor").hidden) renderMatrix();
+  $("trialCount").classList.toggle("warning", !!error);
+  $("trialCount").textContent =
+    error ||
+    rows.length +
       "개 조건 · " +
       new Set(rows.flatMap((r) => r.target)).size +
       "장 선택";
-  $("submitTrial").disabled = !rows.length || stale;
+  $("submitTrial").disabled = !rows.length || !!error;
   table(
     "trialDraft",
     rows.map((r) => ({
@@ -533,12 +540,14 @@ for (const id of [
   $(id).onchange = renderTrials;
 $("trialForm").onsubmit = async (event) => {
   event.preventDefault();
+  if ($("submitTrial").disabled || $("trialForm").hidden) return;
   const { l, profile } = trialCurrent;
   const lot = l?.id || $("trialNewId").value.trim(),
     carrier = $("trialFoup").value.trim();
   if (!lot || (!l && !carrier)) throw Error("Lot ID와 FOUP을 입력하세요.");
   const { name, title, objective } = formData(event),
-    scope = run;
+    scope = run,
+    submittedKey = trialKey;
   const rows = trialRows().map((r) => ({
     ...r,
     target: l ? r.target : r.target.map((uid) => lot + "-" + uid),
@@ -567,6 +576,12 @@ $("trialForm").onsubmit = async (event) => {
     },
   );
   if (scope !== run) return;
+  dropSubmittedDraft(submittedKey, !l);
+  if (submittedKey !== trialKey || tab !== 2) {
+    if (submittedKey === trialKey) trialKey = "";
+    await refresh();
+    return;
+  }
   trialKey = "";
   $("trialMode").value = "existing";
   choices("trialLot", [[lot]]);

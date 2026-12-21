@@ -4,7 +4,7 @@ from collections import Counter
 
 import numpy as np
 
-from . import p2
+from . import p2, response
 from .physics import VG, current, devices
 
 EFFECT = {
@@ -58,7 +58,9 @@ def save_state(db, run, uid, step, state):
     stream = io.BytesIO()
     # NPZ member order affects the stored bytes even when field values are identical.
     np.savez(stream, **{name: state[name] for name in sorted(state)})
-    db.execute("INSERT INTO physical VALUES(?,?,?,?)", (run, uid, step, stream.getvalue()))
+    db.execute(
+        "INSERT INTO physical VALUES(?,?,?,?)", (run, uid, step, stream.getvalue())
+    )
 
 
 def read_state(db, run, uid):
@@ -76,12 +78,27 @@ def upstream(db, state, model, lot, prior=None):
     for i, uid in enumerate(lot["uids"]):
         if prior:
             save_state(
-                db, state["id"], uid, "INPUT", p2.stack(model, state["seed"], lot, uid, prior)
+                db,
+                state["id"],
+                uid,
+                "INPUT",
+                p2.stack(model, state["seed"], lot, uid, prior),
             )
             continue
         physical = {}
         for module in prefix:
-            model.apply(physical, module, state["seed"], uid, {"age": 50 + i})
+            if state.get("response"):
+                response.apply(
+                    model,
+                    physical,
+                    module,
+                    state["seed"],
+                    uid,
+                    {"age": 50 + i},
+                    state["settings"],
+                )
+            else:
+                model.apply(physical, module, state["seed"], uid, {"age": 50 + i})
         save_state(db, state["id"], uid, "INPUT", physical)
 
 
@@ -132,12 +149,25 @@ def measure(model, step, physical, params=None):
                 "quality": "MODEL_SCREEN",
             }
         )
+        if "open_risk" in physical:
+            rows[-1].update(
+                open_review=int(np.count_nonzero(physical["open_risk"])),
+                bridge_review=int(np.count_nonzero(physical["bridge_risk"])),
+            )
+            if rows[-1]["open_review"] or rows[-1]["bridge_review"]:
+                rows[-1]["value"] = "REVIEW"
     return rows, None
 
 
 def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
     step = job["step"]
     carry = {"M03.08": "trench_nm", "M08.01": "screen_s"}.get(step)
+    linked = state.get("response") and job.get("model") != p2.MODEL
+    added = response.inputs(step, job["params"], state["response"]) if linked else {}
+    if added and step not in EFFECT:
+        save_state(db, state["id"], uid, job["id"].split("/", 1)[-1], added)
+        if cache is not None:
+            cache.pop(uid, None)
     if carry and carry in job["params"]:
         # Persist the applied value until its module response is calculated.
         fields = {carry: float(job["params"][carry])}
@@ -161,8 +191,22 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
             return
         before = set(physical)
         params = dict(job["params"], age=age)
-        model.apply(physical, EFFECT[step], state["seed"], uid, params)
-        save_state(db, run, uid, step, {k: physical[k] for k in physical.keys() - before})
+        if linked:
+            physical.update(added)
+            response.apply(
+                model,
+                physical,
+                EFFECT[step],
+                state["seed"],
+                uid,
+                params,
+                state["settings"],
+            )
+        else:
+            model.apply(physical, EFFECT[step], state["seed"], uid, params)
+        save_state(
+            db, run, uid, step, {k: physical[k] for k in physical.keys() - before}
+        )
     if cache is not None and step != "M23.01":
         # Match np.load's 0-dimensional arrays even for scalar model outputs.
         cache[uid] = {name: np.asarray(value) for name, value in physical.items()}
@@ -175,7 +219,8 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         source = next(
             state["jobs"][k]
             for k in lot["jobs"]
-            if state["jobs"][k]["step"] == "M15.05" and uid in state["jobs"][k]["completed"]
+            if state["jobs"][k]["step"] == "M15.05"
+            and uid in state["jobs"][k]["completed"]
         )
         failed = lot["snapshot"].get("fail_uid") == uid
         rows = p2.measure(model, state["seed"], physical, uid, failed, retry)
@@ -190,13 +235,17 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         "tool": job["tool"],
         "eps": job["eps"],
         "experiment": job["experiment"],
-        "experiments": job.get("owners", [job["experiment"]] if job["experiment"] else []),
+        "experiments": job.get(
+            "owners", [job["experiment"]] if job["experiment"] else []
+        ),
         "recipe": job["recipe"],
         "model": job["model"],
         "attempt": 1,
         "measured_ms": state["ms"],
         "arrived_ms": state["ms"],
     }
+    if linked:
+        metadata.update(response=state["response"], settings=state["settings"])
     if state["lots"][job["lot"]].get("trial_ids"):
         from .lot_trials import trace
 
@@ -205,7 +254,9 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
             names = list(dict.fromkeys(state["eps"][k]["issue"] for k in rights))
             metadata.update(
                 trial_eps=rights,
-                trial_jobs=[state["lots"][job["lot"]]["trial_jobs"][k][uid] for k in rights],
+                trial_jobs=[
+                    state["lots"][job["lot"]]["trial_jobs"][k][uid] for k in rights
+                ],
                 experiments=names,
                 experiment=names[0],
             )
@@ -250,7 +301,8 @@ def record_sample(db, run, obs, uid, step, meta, rows, curves, count):
     if inserted.rowcount:
         return obs
     saved = db.execute(
-        "SELECT uid,step,meta,data,curves,n FROM samples WHERE run=? AND id=?", (run, obs)
+        "SELECT uid,step,meta,data,curves,n FROM samples WHERE run=? AND id=?",
+        (run, obs),
     ).fetchone()
     if tuple(saved) != payload:
         raise ValueError("SOURCE_MISMATCH")
@@ -266,7 +318,9 @@ def publish(db, state, obs):
     data = json.loads(rows)
     meta = json.loads(metadata)
     bins = Counter(r["bin"] for r in data if "bin" in r)
-    state["publications"].append(dict(meta, id=obs, published_ms=ms, count=len(data), bins=bins))
+    state["publications"].append(
+        dict(meta, id=obs, published_ms=ms, count=len(data), bins=bins)
+    )
     return any(r.get("value") == "REVIEW" for r in data), any(
         r.get("quality") == "FAILED" for r in data
     )
@@ -274,7 +328,8 @@ def publish(db, state, obs):
 
 def curve(db, run, obs, index, ms, model):
     sample = db.execute(
-        "SELECT uid,curves FROM samples WHERE run=? AND id=? AND published<=?", (run, obs, ms)
+        "SELECT uid,curves FROM samples WHERE run=? AND id=? AND published<=?",
+        (run, obs, ms),
     ).fetchone()
     if not sample or not sample[1] or not 0 <= index < len(model.grid):
         return None
@@ -294,7 +349,9 @@ def curve(db, run, obs, index, ms, model):
             "vd_V": vd.tolist(),
             "id_A": {g: visible(current(s, g, vd, index=index)) for g in range(1, 6)},
         }
-        result["body"] = {b: visible(current(s, VG, 0.05, b, index=index)) for b in (0, 1, 2)}
+        result["body"] = {
+            b: visible(current(s, VG, 0.05, b, index=index)) for b in (0, 1, 2)
+        }
     return result
 
 

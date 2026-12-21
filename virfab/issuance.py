@@ -171,7 +171,11 @@ def proposal(engine, j, diff):
     require(recipe != j["recipe"] or set(tools) != set(j["tools"]), "NO_CHANGE")
     require(len(j.get("owners", [j["experiment"]])) == 1, "SHARED_RIGHT", 409)
     require(not j.get("arm") or recipe == j["recipe"], "INVALID_SPLIT")
-    return {"recipe": recipe, "params": master.recipe(step, {step: recipe})[1], "tools": tools}
+    return {
+        "recipe": recipe,
+        "params": master.recipe(step, {step: recipe}, engine.s.get("settings"))[1],
+        "tools": tools,
+    }
 
 
 def change_hash(c):

@@ -785,3 +785,91 @@ canvas {
 #trialPhase {
   color: #087869;
 }
+#modelSettings {
+  max-width: 36rem;
+}
+#modelSettings label,
+#amendGrid label {
+  display: grid;
+  gap: 5px;
+}
+#amendGrid {
+  max-height: 19rem;
+  margin: 12px 0;
+}
+#amendGrid select,
+#studyPanel select,
+#copyPlanBox select {
+  max-width: 100%;
+  min-width: 0;
+}
+#studyPanel .row label {
+  max-width: min(100%, 29rem);
+}
+#studyPanel .statGrid {
+  margin: 18px 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+#studyPanel canvas {
+  width: 100%;
+  height: auto;
+}
+#studyPanel h3 {
+  font-size: 15px;
+}
+#studyDelta {
+  background: #e1f4f0;
+  padding: 12px;
+  color: #155b55;
+  font-weight: 650;
+}
+#trialLog,
+#studyCorr,
+#studyWafers {
+  margin: 12px 0;
+}
+
+#doeBox, #comparePanel {
+  margin: 14px 0;
+}
+#doeFactors > div, #compareSources .row {
+  background: #eff5f8;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 8px;
+}
+.doeLevels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  gap: 8px;
+  padding-top: 8px;
+}
+.doeLevels label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+#comparePanel .statGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  margin: 14px 0;
+  gap: 12px;
+}
+#comparePanel canvas, #comparePanel label, #comparePanel select, #doeBox select, #doeBox label {
+  max-width: 100%;
+  min-width: 0;
+}
+#comparePanel h3 {
+  font-size: 15px;
+  margin: 18px 0 10px;
+}
+#comparePanel .scroll, #doeTable .scroll {
+  margin: 12px 0;
+}
+#qualityNote, #compareNote, #doeNote {
+  color: #155b55;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}

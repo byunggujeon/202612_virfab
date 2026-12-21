@@ -73,7 +73,9 @@ def browser_tests(check):
                     page.locator("#revision input[name=unit]").evaluate(
                         "el=>el===document.activeElement"
                     ),
-                    store.query(tokens["ADMIN"], ["runs", "Bench", "masters"], {})["versions"],
+                    store.query(tokens["ADMIN"], ["runs", "Bench", "masters"], {})[
+                        "versions"
+                    ],
                 ),
                 (True, []),
             )
@@ -113,7 +115,9 @@ def browser_tests(check):
             page.uncheck('#diffFields input[value="restriction"]')
             page.click("#resolveDraft")
             expect(page.locator("#notice")).to_contain_text("최신 개정")
-            server_exp = store.query(tokens["PI"], ["runs", "Bench"], {})["experiments"]["Study"]
+            server_exp = store.query(tokens["PI"], ["runs", "Bench"], {})[
+                "experiments"
+            ]["Study"]
             check(
                 74,
                 (
@@ -187,7 +191,12 @@ def browser_tests(check):
             page.click("#traceReturn")
             check(
                 73,
-                (previous == selection(), eps in previous[-1], previous[0], previous[3]),
+                (
+                    previous == selection(),
+                    eps in previous[-1],
+                    previous[0],
+                    previous[3],
+                ),
                 (True, True, "Study", "FAIL"),
             )
             with page.expect_download() as download:
@@ -204,10 +213,14 @@ def browser_tests(check):
                 (621, True, 390),
             )
             store.account("VIEW", [])
-            with page.expect_response(lambda response: "export.csv" in response.url) as response:
+            with page.expect_response(
+                lambda response: "export.csv" in response.url
+            ) as response:
                 page.click("#export")
             check(
-                90, (response.value.status, response.value.json()["code"]), (401, "UNAUTHENTICATED")
+                90,
+                (response.value.status, response.value.json()["code"]),
+                (401, "UNAUTHENTICATED"),
             )
             expect(page.locator("#manageHistory")).to_be_hidden()
             login("ADMIN")
@@ -326,7 +339,9 @@ def browser_tests(check):
                 page.click("#releaseLot")
                 expect(page.locator("#lotDetail")).to_contain_text("ACTIVE")
             page.click("#play")
-            expect(page.locator("#lotDetail")).to_contain_text("REMEASURE_REQUIRED", timeout=20000)
+            expect(page.locator("#lotDetail")).to_contain_text(
+                "REMEASURE_REQUIRED", timeout=20000
+            )
             menu("데이터")
             expect(page.locator("#p2Stats")).to_contain_text("51 / 52")
             page.locator("#p2Review button").click()
@@ -360,7 +375,20 @@ def browser_tests(check):
             page.check('#sortStops input[value="M07.05"]')
             page.click("#releaseLot")
             wait("RELEASE_LOT")
+            page.select_option("#rate", "1")
             page.click("#play")
+            clock = page.locator("#time")
+            expect(clock).to_contain_text("AUTO")
+            jobs = page.locator("#jobs .scroll")
+            jobs.scroll_into_view_if_needed()
+            jobs.evaluate("box => box.scrollTo(270, 1320)")
+            for _ in range(2):
+                expect(clock).not_to_have_text(clock.inner_text())
+                assert jobs.evaluate("box => [box.scrollLeft, box.scrollTop]") == [
+                    270,
+                    1320,
+                ]
+            page.select_option("#rate", "0")
             expect(page.locator("#sortPanel")).to_be_visible(timeout=15000)
             page.fill("#sortEvidence", "검토 1")
             page.click("#planSort")
@@ -397,7 +425,9 @@ def browser_tests(check):
             expect(page.locator("#lotDetail")).not_to_contain_text("Parent-W01")
             page.click("#genealogy summary")
             expect(page.locator("#balance")).to_contain_text("SCRAPPED 1")
-            expect(page.locator("#waferList")).to_contain_text("Parent → Parent-2 → Parent-1-M")
+            expect(page.locator("#waferList")).to_contain_text(
+                "Parent → Parent-2 → Parent-1-M"
+            )
             assert page.evaluate("document.documentElement.scrollWidth") == 390
             page.click("#resumeLot")
             wait("RESUME_LOT")
@@ -572,7 +602,9 @@ def browser_tests(check):
             page.select_option("#rate", "0")
             page.click("#play")
             menu("현황")
-            expect(page.locator("#throughput")).to_contain_text("25 / 25장", timeout=60000)
+            expect(page.locator("#throughput")).to_contain_text(
+                "25 / 25장", timeout=60000
+            )
             expect(page.locator("#throughput")).to_contain_text("1 / 1개")
             expect(page.locator("#flowCounts")).to_contain_text("자동 분할 1회")
             assert page.evaluate("document.documentElement.scrollWidth") == 390
@@ -681,7 +713,9 @@ def browser_planning(page, menu, operation, wait):
         page.fill(f"#expForm input[name={key}]", "Compare")
     page.click("#expForm button")
     page.click("#planEditor summary")
-    page.locator('#planVisits tr[data-step="M21.02"]').get_by_text("추가", exact=True).click()
+    page.locator('#planVisits tr[data-step="M21.02"]').get_by_text(
+        "추가", exact=True
+    ).click()
     expect(page.locator('#planVisits tr[data-step="M21.02"]')).to_have_count(2)
     page.click("#patch")
     wait("EDIT_PLAN")
@@ -689,7 +723,9 @@ def browser_planning(page, menu, operation, wait):
     page.select_option(".groupCount", "2")
     page.select_option('#waferGroups [data-uid="Parent-W01"]', "1")
     expect(page.locator("#waferGroups")).to_contain_text("1 / 3장")
-    page.locator('#waferGroups select[data-step="M21.01"]').last.select_option("M21.FGA@1")
+    page.locator('#waferGroups select[data-step="M21.01"]').last.select_option(
+        "M21.FGA@1"
+    )
     page.click("#split")
     wait("EDIT_SPLIT")
     expect(page.locator("#groups")).to_contain_text("Parent-B")
@@ -753,6 +789,8 @@ def browser_trials(page, menu, operation, wait):
     operation("운전 생성")
     page.select_option("#version", index=0)
     page.fill("#runForm input[name=name]", "LotStudy")
+    page.select_option("#responseChoice", "LINKED@1")
+    page.select_option('#modelSettings select[name="energy_pct"]', "102")
     page.click("#runForm .accent")
     expect(page.locator("#runs")).to_have_value("LotStudy")
     expect(page.locator("#floor button")).to_have_count(42)
@@ -761,13 +799,24 @@ def browser_trials(page, menu, operation, wait):
     page.fill("#trialNewId", "Batch")
     page.fill("#trialFoup", "FOUP")
     page.select_option("#trialProfile", "FULL")
+    page.click("#doeBox summary")
+    page.click("#doeAdd")
+    page.select_option("#doeRepeats", "2")
+    page.click("#doePreview")
+    expect(page.locator("#doeNote")).to_contain_text("8장이 필요")
+    page.select_option("#doeRepeats", "1")
+    page.click("#doePreview")
+    expect(page.locator("#doeTable tbody tr")).to_have_count(4)
+    page.click("#doeUse")
+    expect(page.locator("#trialDraft tbody tr")).to_have_count(4)
+    page.click("#doeBox summary")
     page.select_option("#trialStep", "M14.01")
     expect(page.locator("#trialRecipe option")).to_have_count(6)
     page.select_option("#trialRecipe", "M14.01.AlCu_nm.980@1")
     expect(page.locator("#trialImpact")).to_contain_text("AlCu 두께 1000")
     page.select_option("#trialStep", "M07.02")
     page.select_option("#trialRecipe", "M07.02.extra_ms.200@1")
-    expect(page.locator("#trialImpact")).to_contain_text("점유 시간만")
+    expect(page.locator("#trialImpact")).to_contain_text("함께 적용")
     page.select_option("#trialStep", "M22.01")
     expect(page.locator("#trialRecipe option")).to_have_count(1)
     page.select_option("#trialProfile", "M20")
@@ -781,16 +830,35 @@ def browser_trials(page, menu, operation, wait):
             page.select_option("#slotStart", "2")
             page.select_option("#slotEnd", "2")
             page.click("#trialRange")
-            expect(page.locator(f'#trialWafers [data-uid="{uid}"]')).to_have_value(recipe)
+            expect(page.locator(f'#trialWafers [data-uid="{uid}"]')).to_have_value(
+                recipe
+            )
         else:
             page.select_option(f'#trialWafers [data-uid="{uid}"]', recipe)
         page.click("#submitTrial")
         expect(page.locator("#trialSelect")).to_have_value(title)
         for label in ("30분 예약", "배정 확정", "PI 승인", "EPS 발행"):
-            page.locator("#trialActions").get_by_role("button", name=label, exact=True).click()
+            page.locator("#trialActions").get_by_role(
+                "button", name=label, exact=True
+            ).click()
         expect(page.locator("#trialPhase")).to_have_text("발행")
 
     submit("Gas", "M21.01", "W02", "M21.FGA@1")
+    page.click("#trialEdit summary")
+    page.select_option('#amendGrid [data-amend="Batch-W01"]', "M21.FGA@1")
+    page.fill("#amendReason", "add W01")
+    for label in ("조건 변경 요청", "개정 배정", "개정 승인", "개정 발행"):
+        page.locator("#trialChange").get_by_role(
+            "button", name=label, exact=True
+        ).click()
+    expect(page.locator("#trialLog")).to_contain_text("add W01")
+    page.select_option('#amendGrid [data-amend="Batch-W01"]', "withdraw")
+    page.fill("#amendReason", "withdraw W01")
+    for label in ("선택 Wafer 철회 요청", "철회 확정"):
+        page.locator("#trialChange").get_by_role(
+            "button", name=label, exact=True
+        ).click()
+    expect(page.locator("#trialLog")).to_contain_text("철회 확정")
     page.click("#trialMes")
     page.click("#releaseLot")
     wait("RELEASE_LOT")
@@ -814,3 +882,112 @@ def browser_trials(page, menu, operation, wait):
     page.locator("#trialActions").get_by_text("실험 결과 보기").click()
     expect(page.locator("#sample option")).to_have_count(2)
     expect(page.locator("#summary")).to_contain_text("공개 2건")
+    page.click("#studyPanel summary")
+    page.select_option("#studyStep", "M21.01")
+    page.click("#studyLoad")
+    expect(page.locator("#studyGroups")).to_contain_text("M21.FGA@1")
+    expect(page.locator("#studyMaps canvas")).to_have_count(3)
+    expect(page.locator("#studyPlots canvas")).to_have_count(3)
+    expect(page.locator("#studyPath")).to_contain_text("M21.01")
+    for fmt in ("Xlsx", "Csv"):
+        with page.expect_download() as dl:
+            page.click("#study" + fmt)
+        assert dl.value.path().stat().st_size > 100
+    page.click("#comparePanel summary")
+    expect(page.locator("#compareSources select").nth(1)).to_have_value("Batch")
+    page.click("#compareLoad")
+    expect(page.locator("#compareGroups")).to_contain_text("M21.FGA@1")
+    expect(page.locator("#qualityPlots canvas")).to_have_count(2)
+    expect(page.locator("#qualityTrace")).to_contain_text("Batch-W")
+    with page.expect_download() as dl:
+        page.click("#compareBook")
+    assert dl.value.path().stat().st_size > 1000
+    page.select_option("#compareMetric", "vth_V")
+    expect(page.locator("#compareResult")).to_be_hidden()
+    browser_workspace(page, menu)
+
+
+def browser_workspace(page, menu):
+    menu("현황")
+    page.locator("#queue td:first-child button").first.click()
+    expect(page.locator("#boardName")).to_contain_text("Batch")
+    expect(page.locator("#boardEdit")).to_be_disabled()
+    page.select_option("#boardExp", "Gas")
+    page.check("#boardOnly")
+    expect(page.locator("#boardWafers tbody tr")).to_have_count(1)
+    expect(page.locator("#boardWafers")).to_contain_text("✓ M21.FGA@1")
+    with page.expect_download() as download:
+        page.click("#boardCsv")
+    with download.value.path().open(encoding="utf-8-sig") as f:
+        [row] = list(csv.DictReader(f))
+        assert row["UID"] == "Batch-W02" and int(row["PASS"]) + int(row["FAIL"]) == 621
+    page.click("#boardWafers td button")
+    expect(page.locator("#filterUid")).to_have_value("Batch-W02")
+    expect(page.locator("#sample option:checked")).to_contain_text("M23.01")
+    expect(page.locator("#plots")).to_be_visible()
+    menu("Lot 실험")
+    page.click("#boardCreate")
+    page.fill("#trialNewId", "Matrix")
+    page.fill("#trialFoup", "C-Matrix")
+    page.select_option("#trialProfile", "M20")
+    page.fill("#trialQty", "5")
+    page.locator("#trialQty").blur()
+    expect(page.locator("#matrixGrid tbody tr")).to_have_count(5)
+    for key in ("name", "title", "objective"):
+        page.fill("#trialForm input[name=" + key + "]", "MatrixTrial")
+
+    def cell(uid, step="M21.01"):
+        return page.locator(f'#matrixGrid [data-uid="{uid}"][data-step="{step}"]')
+
+    page.fill("#matrixFind", "M21.02")
+    page.click("#matrixAdd")
+    cell("W01").select_option("M21.FGA@1")
+    cell("W01", "M21.02").select_option("M21.02.sites.13@1")
+    page.check('#matrixGrid [aria-label="W02 선택"]')
+    page.click("#matrixCopy")
+    expect(cell("W02")).to_have_value("M21.FGA@1")
+    expect(cell("W02", "M21.02")).to_have_value("M21.02.sites.13@1")
+    page.click("#undoDraft")
+    expect(cell("W02")).to_have_value("")
+    page.click("#redoDraft")
+    expect(cell("W02")).to_have_value("M21.FGA@1")
+    page.click("#singleMode")
+    page.select_option("#trialStep", "M21.01")
+    expect(page.locator('#trialWafers [data-uid="W02"]')).to_have_value("M21.FGA@1")
+    page.click("#matrixMode")
+    page.check('#matrixGrid [aria-label="W03 선택"]')
+    page.select_option("#matrixColumn", "M21.01")
+    page.select_option("#matrixRecipe", "R-M21.01@1")
+    page.click("#matrixFill")
+    expect(cell("W03")).to_have_value("R-M21.01@1")
+    expect(cell("W02")).to_have_value("R-M21.01@1")
+    page.click("#submitTrial")
+    expect(page.locator("#trialSelect")).to_have_value("MatrixTrial")
+    page.click("#ecoBoard")
+    page.fill("#boardFind", "matrix-w03")
+    page.select_option("#boardFilter", "waiting")
+    expect(page.locator("#boardList button")).to_have_count(1)
+    expect(page.locator("#boardRequests")).to_contain_text("MatrixTrial")
+    page.click("#boardEdit")
+    # Check a conflict after a compatible cell. No partial changes may leak through.
+    page.check('#matrixGrid [aria-label="Matrix-W05 선택"]')
+    page.check('#matrixGrid [aria-label="Matrix-W01 선택"]')
+    page.select_option("#matrixColumn", "M21.01")
+    page.select_option("#matrixRecipe", "R-M21.01@1")
+    page.click("#matrixFill")
+    expect(page.locator("#matrixNote")).to_contain_text("충돌")
+    expect(cell("Matrix-W05")).to_have_value("")
+    expect(page.locator("#submitTrial")).to_be_disabled()
+    cell("Matrix-W05").select_option("M21.FGA@1")
+    page.fill("#trialForm input[name=title]", "saved")
+    page.select_option("#trialMode", "new")
+    page.select_option("#trialMode", "existing")
+    expect(page.locator("#trialForm input[name=title]")).to_have_value("saved")
+    expect(cell("Matrix-W05")).to_have_value("M21.FGA@1")
+    page.set_viewport_size({"width": 390, "height": 840})
+    assert page.evaluate("document.documentElement.scrollWidth") == 390
+    menu("Lot 실험")
+    assert page.evaluate("document.documentElement.scrollWidth") == 390
+    page.click("#boardRequests button")
+    expect(page.locator("#trialSelect")).to_have_value("MatrixTrial")
+    expect(page.locator("#trialActions")).to_contain_text("30분 예약")

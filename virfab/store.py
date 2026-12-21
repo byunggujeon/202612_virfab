@@ -11,11 +11,15 @@ from . import (
     analysis,
     catalog,
     checkpoints,
+    doe,
     history,
     lineage,
     monitoring,
     p2,
     planning,
+    quality,
+    response,
+    study,
     transport,
     utilization,
 )
@@ -86,7 +90,8 @@ def audit(db, run, ms, actor, roles, cmd, code):
 
 def authenticate(db, token):
     account = db.execute(
-        "SELECT actor,roles FROM accounts WHERE token=? AND enabled=1", (token_hash(token),)
+        "SELECT actor,roles FROM accounts WHERE token=? AND enabled=1",
+        (token_hash(token),),
     ).fetchone()
     require(account, "UNAUTHENTICATED", 401)
     return account[0], set(account[1].split(",")) | {"VIEW"}
@@ -134,7 +139,9 @@ class Store:
         self.master = Master()
         self.model = Model(self.master.grid)
         with self.connect() as db:
-            require(db.execute("PRAGMA user_version").fetchone()[0] in (0, 1), "VERSION")
+            require(
+                db.execute("PRAGMA user_version").fetchone()[0] in (0, 1), "VERSION"
+            )
             db.executescript(SCHEMA)
 
     @contextmanager
@@ -179,7 +186,10 @@ class Store:
                 catalog.resolve(db, self.master, s["master_rev"])
                 if s["status"] == "AUTO":
                     s.update(
-                        status="PAUSED", epoch=s["epoch"] + 1, until=None, stop_reason="RESTART"
+                        status="PAUSED",
+                        epoch=s["epoch"] + 1,
+                        until=None,
+                        stop_reason="RESTART",
                     )
                     self.save(db, s)
 
@@ -262,22 +272,51 @@ class Store:
                         "INVALID_MASTER",
                     )
                     require(
-                        not db.execute("SELECT 1 FROM runs WHERE id=?", (run,)).fetchone(),
+                        not db.execute(
+                            "SELECT 1 FROM runs WHERE id=?", (run,)
+                        ).fetchone(),
                         "EXISTS",
                         409,
                     )
                     s = initial(
-                        catalog.resolve(db, self.master, args["master_rev"]), run, args["seed"]
+                        catalog.resolve(db, self.master, args["master_rev"]),
+                        run,
+                        args["seed"],
                     )
+                    if "response" in args or "settings" in args:
+                        inputs = args.get("settings", {})
+                        require(
+                            args.get("response")
+                            in (response.VERSION, response.STRIP_VERSION)
+                            and isinstance(inputs, dict)
+                            and all(
+                                k in response.LEVELS
+                                and type(v) in (float, int)
+                                and v in response.LEVELS[k]
+                                for k, v in inputs.items()
+                            ),
+                            "INVALID_MASTER",
+                        )
+                        s["response"] = args["response"]
+                        s["settings"] = {
+                            k: inputs.get(k, v[0]) for k, v in response.LEVELS.items()
+                        }
                     db.execute("INSERT INTO runs VALUES(?,?)", (run, encode(s)))
                     obj, start = s, 0
                 else:
                     s = self.load(db, run)
                     ms, start = s["ms"], s["watermark"]
                     engine = Engine(
-                        catalog.resolve(db, self.master, s["master_rev"]), self.model, s, db
+                        catalog.resolve(db, self.master, s["master_rev"]),
+                        self.model,
+                        s,
+                        db,
                     )
-                    if s["status"] == "AUTO" and s["rate"] and cmd["op"] in ("PAUSE", "RATE"):
+                    if (
+                        s["status"] == "AUTO"
+                        and s["rate"]
+                        and cmd["op"] in ("PAUSE", "RATE")
+                    ):
                         auto(engine)
                     if cmd["op"] in ("CHECKPOINT", "FORK"):
                         obj = checkpoints.command(db, s, cmd, actor)
@@ -311,7 +350,9 @@ class Store:
                 # A rejected physical receipt is itself a durable quarantine record.
                 if cmd["op"] == "RECEIVE" and obj["status"] == "QUARANTINE":
                     status = 409
-                    reply.update(ok=False, code="SCAN_MISMATCH", diff=obj["attempts"][-1]["diff"])
+                    reply.update(
+                        ok=False, code="SCAN_MISMATCH", diff=obj["attempts"][-1]["diff"]
+                    )
                 if cmd["op"] in ("SPLIT", "MERGE", "SCAN_SORT", "REQUEST_DISPOSITION"):
                     reply["record_id"] = obj["id"]
                     reply["affected_ids"] = obj.get("sources", [cmd["target"]]) + [
@@ -319,7 +360,9 @@ class Store:
                     ]
                 if cmd["op"] == "SCAN_SORT" and obj["status"] == "MISMATCH":
                     status = 409
-                    reply.update(ok=False, code="SCAN_MISMATCH", diff=obj["scans"][-1]["diff"])
+                    reply.update(
+                        ok=False, code="SCAN_MISMATCH", diff=obj["scans"][-1]["diff"]
+                    )
             except (Error, TypeError, ValueError, KeyError, OverflowError) as exc:
                 db.execute("ROLLBACK TO command")
                 error = exc if isinstance(exc, Error) else Error("FIELD", 400)
@@ -336,6 +379,8 @@ class Store:
         with self.connect() as db:
             actor, roles = authenticate(db, token)
             require(len(path) <= 3, "NOT_FOUND", 404)
+            if path == ["compare"]:
+                return quality.compare(self, db, query)
             if path == ["history"]:
                 require("ADMIN" in roles, "FORBIDDEN", 403)
                 return history.preview(db)
@@ -390,6 +435,7 @@ class Store:
                     "p2",
                     "coverage",
                     "statistics",
+                    "study",
                 ),
                 "NO_HISTORY",
             )
@@ -415,6 +461,14 @@ class Store:
                 )
             if endpoint == "coverage":
                 return monitoring.coverage(db, s, query, ms, len(self.master.grid))
+            if endpoint == "doe":
+                return doe.preview(
+                    s, catalog.resolve(db, self.master, s["master_rev"]), query
+                )
+            if endpoint == "study":
+                return study.report(
+                    db, s, catalog.resolve(db, self.master, s["master_rev"]), query, ms
+                )
             if endpoint == "statistics":
                 return monitoring.statistics(
                     db, s, {k: v for k, v in query.items() if k != "as_of"}, ms
@@ -435,7 +489,13 @@ class Store:
                     "rails": catalog.design.RAILS,
                     "limits": catalog.design.LIMITS,
                     "steps": m.steps,
-                    "variants": m.variants,
+                    "variants": {
+                        k: dict(v, effect="물성·시간")
+                        if response.bound(v["step"], s.get("response"))
+                        and v["effect"] == "시간만"
+                        else v
+                        for k, v in m.variants.items()
+                    },
                     "grid": m.grid,
                     "layout": m.layout,
                     "cells": m.cells,
@@ -451,14 +511,17 @@ class Store:
                     and exp["issued_ms"] <= ms
                     and exp["scope"] == "M15"
                     and all(
-                        s["lots"][key]["snapshot"]["model_rev"] == p2.MODEL for key in exp["lots"]
+                        s["lots"][key]["snapshot"]["model_rev"] == p2.MODEL
+                        for key in exp["lots"]
                     ),
                     "NOT_FOUND",
                     404,
                 )
                 return p2.compare(db, s, exp, ms)
             if endpoint == "curves":
-                result = curve(db, run, query["sample"], int(query["index"]), ms, self.model)
+                result = curve(
+                    db, run, query["sample"], int(query["index"]), ms, self.model
+                )
                 require(result, "NOT_FOUND", 404)
                 return result
             offset = int(query.get("after", 0))
@@ -481,11 +544,17 @@ class Store:
                         p
                         for p in s["publications"]
                         if p["published_ms"] <= ms
-                        and ("experiment" not in query or p2.linked(s, p, query["experiment"], ms))
+                        and (
+                            "experiment" not in query
+                            or p2.linked(s, p, query["experiment"], ms)
+                        )
                         and all(
                             (
                                 p[field] == query[field]
-                                or (field == "eps" and query[field] in p.get("trial_eps", []))
+                                or (
+                                    field == "eps"
+                                    and query[field] in p.get("trial_eps", [])
+                                )
                             )
                             for field in (
                                 "lot",
@@ -508,7 +577,9 @@ class Store:
                             and step in self.master.steps
                             and metric in analysis.ELECTRICAL
                         )
-                        return analysis.yield_report(db, s, pubs, ms, group, step, metric)
+                        return analysis.yield_report(
+                            db, s, pubs, ms, group, step, metric
+                        )
                     if endpoint == "results":
                         return dict(summary(pubs), items=pubs, as_of_ms=ms)
                     items = []
@@ -523,9 +594,13 @@ class Store:
                         ).fetchone()
                         records = json.loads(raw[0])
                         if pub["model"] == p2.MODEL:
-                            records = [p2.revised(s["lots"][pub["lot"]], r, ms) for r in records]
+                            records = [
+                                p2.revised(s["lots"][pub["lot"]], r, ms)
+                                for r in records
+                            ]
                         items.extend(
-                            {**pub, **r} for r in records[skip : skip + limit + 1 - len(items)]
+                            {**pub, **r}
+                            for r in records[skip : skip + limit + 1 - len(items)]
                         )
                         skip = 0
                         if len(items) > limit:
@@ -554,7 +629,10 @@ class Store:
 
     def backup(self, path):
         path = Path(path)
-        require(not path.exists() and not Path(str(path) + ".sha256").exists(), "DEST_EXISTS")
+        require(
+            not path.exists() and not Path(str(path) + ".sha256").exists(),
+            "DEST_EXISTS",
+        )
         path.touch(mode=0o600, exist_ok=False)
         with self.connect() as source:
             target = sqlite3.connect(path)
@@ -590,7 +668,9 @@ def restore(source, destination):
             catalog.resolve(db, master, s["master_rev"])
             require(
                 s["model"] == MODEL
-                and db.execute("SELECT COUNT(*) FROM events WHERE run=?", (name,)).fetchone()[0]
+                and db.execute(
+                    "SELECT COUNT(*) FROM events WHERE run=?", (name,)
+                ).fetchone()[0]
                 == s["watermark"] - s.get("removed_events", 0)
                 and not db.execute(
                     "SELECT 1 FROM samples WHERE run=? AND published>?", (name, s["ms"])

@@ -88,7 +88,28 @@ class ConditionTests(unittest.TestCase):
                     self.assertTrue(any(not np.array_equal(test[k], base[k]) for k in base))
 
     def test_all_conditions_in_one_lot(self):
+        self.run_catalog(False)
+
+    def test_linked_catalog(self):
+        self.run_catalog(True)
+
+    def test_strip_catalog(self):
+        self.run_catalog(True, "LINKED@2")
+
+    def run_catalog(self, linked, version="LINKED@1"):
         a = Scenario()
+        if linked:
+            a.run = "Extended"
+            a.send(
+                "CREATE_RUN",
+                args={
+                    "master_rev": a.store.master.version,
+                    "seed": 101,
+                    "mode": "DYNAMIC",
+                    "response": version,
+                },
+                rev=0,
+            )
         self.addCleanup(a.tmp.cleanup)
         m = a.store.master
         a.lot("L", 6, "FULL")

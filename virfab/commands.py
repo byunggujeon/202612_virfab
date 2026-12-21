@@ -138,6 +138,7 @@ def validate(master, roles, cmd):
     allowed = {k.rstrip("?") for k in fields}
     allowed.update(
         {
+            "CREATE_RUN": ["response", "settings"],
             "CREATE_EXP": ["read_samples"],
             "RESERVE": ["joint"],
             "EDIT_PLAN": ["flow", "stops"],
@@ -270,7 +271,7 @@ def prepare_jobs(engine, lot, exp=None, row=None):
         visits[step] = visits.get(step, 0) + 1
         occurrence = visits[step]
         job_id = f"{lot['id']}/{step}" + (f"~{occurrence}" if occurrence > 1 else "")
-        recipe, params = engine.master.recipe(step, changes)
+        recipe, params = engine.master.recipe(step, changes, s.get("settings"))
         tools = engine.master.steps[step]["choices"].split("|")
         eps = None
         if exp:
@@ -488,7 +489,9 @@ def lot_action(engine, lot, op, args, actor):
             from . import lot_trials
 
             trials = list(lot_trials.active(s, lot))
-            require(not any(e["status"] != "ISSUED" for e in trials), "EPS_REQUIRED")
+            require(
+                not any(e["status"] != "ISSUED" or e.get("change") for e in trials), "EPS_REQUIRED"
+            )
             require(
                 not trials or not (args.get("auto_split") or args.get("sort_stops")),
                 "SORT_CONFLICT",

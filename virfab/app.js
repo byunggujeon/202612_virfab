@@ -1,7 +1,9 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const pages = [...document.querySelectorAll("article section")];
-const nav = [...document.querySelectorAll("nav button")];
+const nav = [...document.querySelectorAll("nav button")].sort(
+  (a, b) => +a.dataset.page - +b.dataset.page,
+);
 let user,
   master,
   run,
@@ -34,17 +36,14 @@ function choices(id, options) {
   );
   if (options.some(([key]) => key === previous)) el.value = previous;
 }
-function table(id, rows, fields) {
+function table(id, rows, fields, scope = "") {
   const block = $(id);
-  block.replaceChildren();
   if (!rows.length) {
     block.textContent = "표시할 항목이 없습니다.";
     return;
   }
-  const box = node("div", ""),
-    grid = node("table", ""),
+  const grid = node("table", ""),
     header = grid.createTHead().insertRow();
-  box.className = "scroll";
   for (const key of fields) header.append(node("th", key));
   const body = grid.createTBody();
   for (const item of rows) {
@@ -57,8 +56,18 @@ function table(id, rows, fields) {
           : (value ?? "—");
     }
   }
-  box.append(grid);
-  block.append(box);
+  // Keep the scroll container mounted across clock ticks, even while dragging.
+  const context = JSON.stringify([run, scope]);
+  const box = block.firstElementChild;
+  if (box?.dataset.tableContext === context) {
+    box.replaceChildren(grid);
+  } else {
+    const wrapper = node("div", "");
+    wrapper.className = "scroll";
+    wrapper.dataset.tableContext = context;
+    wrapper.append(grid);
+    block.replaceChildren(wrapper);
+  }
 }
 function action(id, op, fn, enabled = true) {
   const button = $(id);
@@ -79,7 +88,13 @@ async function api(path, body) {
     method: body ? "POST" : "GET",
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (res.ok && path.includes("export.csv")) return res.blob();
+  if (
+    res.ok &&
+    (path === "compare.xlsx" ||
+      path.includes("export.csv") ||
+      /\/study\.(csv|xlsx)\?/.test(path))
+  )
+    return res.blob();
   const data = await res.json();
   if (!res.ok && path === "history/delete") {
     const messages = {
@@ -105,6 +120,14 @@ async function api(path, body) {
     );
   if (res.ok) return data;
   const designErrors = {
+    DUPLICATE_SOURCE: "같은 운전과 Lot은 한 번만 선택하세요.",
+    DOE_CAPACITY:
+      "배정에 " +
+      data.need +
+      "장이 필요합니다. 시작 Slot부터 " +
+      data.available +
+      "장을 사용할 수 있습니다.",
+    DOE_LEVELS: "인자별로 서로 다른 Recipe를 2개 이상 선택하세요.",
     CONDITION_CONFLICT: [
       data.experiment,
       data.step,
@@ -155,6 +178,7 @@ async function api(path, body) {
   );
 }
 function problem(error) {
+  $("notice").dataset.kind = "error";
   $("notice").textContent = error.message;
 }
 window.addEventListener("unhandledrejection", (e) => problem(e.reason));
@@ -174,7 +198,25 @@ async function send(op, obj, args = {}, clock = false, reason) {
     op === "CREATE_RUN" ? "runs" : "runs/" + run + "/commands",
     cmd,
   );
+  $("notice").dataset.kind = "ok";
+  const label = {
+    CREATE_RUN: "운전 생성",
+    CREATE_LOT: "Lot 입고",
+    APPLY_LOT: "Lot 실험 신청",
+    RESERVE: "예약",
+    ALLOCATE: "배정",
+    APPROVE: "승인",
+    ISSUE: "발행",
+    PLAY: "재생",
+    PAUSE: "정지",
+    STEP: "한 시점 진행",
+    RELEASE_LOT: "Lot 투입",
+    REVISE: "개정 요청",
+    REQUEST_CANCEL: "철회 요청",
+    CONFIRM_CANCEL: "철회 확정",
+  }[op];
   $("notice").textContent =
+    (label ? label + " 완료 · " : "처리 완료 · ") +
     op +
     " · " +
     obj.id +
@@ -208,10 +250,13 @@ async function change(...args) {
   await refresh();
 }
 function page(index) {
+  if (tab !== index) window.scrollTo(0, 0);
   tab = index;
   pages.forEach((p, i) => {
     p.hidden = i !== tab;
     nav[i].classList.toggle("active", i === tab);
+    if (i === tab) nav[i].setAttribute("aria-current", "page");
+    else nav[i].removeAttribute("aria-current");
   });
   if (state) render();
 }
@@ -439,6 +484,7 @@ $("historyForm").onsubmit = async (event) => {
   try {
     const result = await api("history/delete", request);
     $("history").close();
+    $("notice").dataset.kind = "ok";
     $("notice").textContent =
       label + " " + result.deleted + "개를 삭제했습니다.";
     await connect(run);
@@ -455,7 +501,22 @@ $("runForm").onsubmit = async (event) => {
     await send(
       "CREATE_RUN",
       { id: d.name, rev: 0 },
-      { seed: +d.seed, master_rev: $("version").value, mode: "DYNAMIC" },
+      {
+        seed: +d.seed,
+        master_rev: $("version").value,
+        mode: "DYNAMIC",
+        ...(d.response
+          ? {
+              response: d.response,
+              settings: Object.fromEntries(
+                [...$("modelSettings").querySelectorAll("select")].map((el) => [
+                  el.name,
+                  +el.value,
+                ]),
+              ),
+            }
+          : {}),
+      },
     );
     $("create").close();
     await connect(d.name);
@@ -467,6 +528,9 @@ $("runForm").onsubmit = async (event) => {
 async function chooseRun() {
   resetMonitoring();
   resetTrialPanel();
+  resetWorkspaces();
+  resetExperiments();
+  resetStudy();
   run = $("runs").value;
   cursor = 0;
   state = null;
@@ -496,6 +560,12 @@ async function chooseRun() {
     return;
   }
   master = await query("masters");
+  choices(
+    "studyStep",
+    Object.entries(master.steps).map(([k, v]) => [k, k + " · " + v.action_ko]),
+  );
+  $("studyStep").value = "M21.01";
+  setupComparison();
   loadDesign();
   choices(
     "tool",
@@ -513,6 +583,7 @@ async function refresh() {
   if (run !== active) return;
   state = snap;
   $("workspace").hidden = false;
+  $("controls").dataset.status = state.status;
   const auto = state.status === "AUTO",
     paused = state.status === "PAUSED";
   const ms = state.ms;
@@ -524,6 +595,7 @@ async function refresh() {
     ms +
     " ms · " +
     state.status +
+    (state.response ? " · " + state.response : "") +
     (auto ? " " + (state.rate || "MAX") + "×" : "");
   $("play").textContent = auto ? "정지" : "재생";
   action(
@@ -568,7 +640,7 @@ setInterval(async () => {
   }
 }, 800);
 function render() {
-  return [overview, mes, eco, results, admin][tab]();
+  return [overview, mes, eco, results, admin, showBoard][tab]();
 }
 function overview() {
   const lots = values(state.lots),
@@ -619,21 +691,7 @@ function overview() {
     };
     $("floor").append(btn);
   }
-  table(
-    "queue",
-    lots.map((l) => ({ ...l, step: l.steps[l.cursor] })),
-    [
-      "id",
-      "qty",
-      "lifecycle",
-      "step",
-      "state",
-      "location",
-      "port",
-      "wait",
-      "holds",
-    ],
-  );
+  dashboard(lots, assets);
 }
 function productionOverview(lots, assets) {
   const started = lots.filter((l) => !l.parents && l.lifecycle !== "CREATED");
@@ -825,6 +883,7 @@ function thermal(l) {
         "actor",
         "ms",
       ],
+      l.id,
     );
   }
   $("qStatus").textContent = [
@@ -878,6 +937,7 @@ function thermal(l) {
       "실제 Q (ms)",
       "상태",
     ],
+    l.id,
   );
   $("boatPanel").hidden = !job.boat;
   if (job.boat)
@@ -891,6 +951,7 @@ function thermal(l) {
         ),
       ),
       ["회차", "Recipe", "slot", "uid", "home", "dummy", "rev", "use"],
+      l.id,
     );
 }
 
@@ -924,10 +985,11 @@ function shipping(l) {
         "문서 개정": t?.manifest_rev,
       })),
     ["FOUP", "Slot", "UID", "Slot 개정", "문서 개정"],
+    l.id,
   );
-  $("attempts").replaceChildren();
   if (t?.attempts.length)
-    table("attempts", t.attempts, ["ms", "actor", "scan", "diff"]);
+    table("attempts", t.attempts, ["ms", "actor", "scan", "diff"], l.id);
+  else $("attempts").replaceChildren();
   if (approving) {
     $("manifestPanel").open = true;
     action("ship", "FAB_OUT", () => {
@@ -942,13 +1004,14 @@ function shipping(l) {
   }
   if (scanning) {
     const diff = t.attempts.at(-1)?.diff;
-    $("scanDiff").replaceChildren();
     if (diff?.length)
       table(
         "scanDiff",
         diff.map((d) => ({ 항목: d.field, 승인: d.expected, 실물: d.actual })),
         ["항목", "승인", "실물"],
+        l.id,
       );
+    else $("scanDiff").replaceChildren();
     action("receive", "RECEIVE", async () => {
       const carrier = $("scanCarrier").value.trim();
       if (!carrier) return problem(Error("실물 FOUP을 입력하세요."));
@@ -997,7 +1060,6 @@ function maintenance(a) {
     action("autoPM", "SET_AUTO_PM", () =>
       change("SET_AUTO_PM", a, { enabled: !enabled }),
     );
-    $("autoPMHistory").replaceChildren();
     if (a.automatic_services?.length)
       table("autoPMHistory", a.automatic_services, [
         "start_ms",
@@ -1005,6 +1067,7 @@ function maintenance(a) {
         "age",
         "actor",
       ]);
+    else $("autoPMHistory").replaceChildren();
   }
   action(
     "bookPM",
@@ -1189,7 +1252,6 @@ function mes() {
   );
   $("lotDetail").replaceChildren();
   storage(l);
-  $("jobs").replaceChildren();
   $("handoffChoice").hidden =
     !l || l.state !== "CREATED" || !l.steps.includes("M22.01");
   $("shipping").hidden = $("thermal").hidden = true;
@@ -1208,7 +1270,10 @@ function mes() {
       $(id).value = "";
     $("handoff").value = "AUTO";
   }
-  if (!l) return;
+  if (!l) {
+    $("jobs").replaceChildren();
+    return;
+  }
   thermal(l);
   shipping(l);
   $("lotDetail").textContent = [
@@ -1272,6 +1337,7 @@ function mes() {
       "params",
       "resources",
     ],
+    l.id,
   );
 }
 $("expForm").onsubmit = async (event) => {
@@ -1801,7 +1867,6 @@ function showReading() {
     .filter(Boolean)
     .join(" · ");
   const current = !$("asof").value;
-  $("readHistory").replaceChildren();
   if (row.revisions?.length) {
     table("readHistory", row.revisions, [
       "rev",
@@ -1811,7 +1876,7 @@ function showReading() {
       "reason",
       "source",
     ]);
-  }
+  } else $("readHistory").replaceChildren();
   $("readingStatus").textContent = [
     row.site && row.site + " (" + row.x_mm + ", " + row.y_mm + ") mm",
     row.reason,
@@ -1959,20 +2024,29 @@ async function loadSample() {
     scope = run,
     filters = filter();
   $("export").disabled = !key;
-  $("plots").hidden = true;
-  $("reading").hidden = true;
-  $("raw").replaceChildren();
+  const context = JSON.stringify([scope, key, filters]);
+  if ($("raw").dataset.context !== context) {
+    $("raw").dataset.context = context;
+    $("plots").hidden = true;
+    $("reading").hidden = true;
+    $("raw").replaceChildren();
+  }
   if (!key) return;
   const params = "sample=" + encodeURIComponent(key) + filter();
   const data = await query("observations?limit=1000&" + params);
   if (scope !== run || filters !== filter() || key !== $("sample").value)
     return;
   records = data.items;
-  if (!records.length) return;
+  if (!records.length) {
+    $("plots").hidden = true;
+    $("reading").hidden = true;
+    $("raw").replaceChildren();
+    return;
+  }
   const device = !!records[0].bin;
   const single = records[0].model === user.p2_model;
+  $("reading").hidden = !single;
   if (single) {
-    $("reading").hidden = false;
     const initial =
       records.find((r) => r.quality === "FAILED") ||
       records.find((r) => r.metric === "RESIDUE") ||
@@ -2250,6 +2324,7 @@ async function admin() {
   $("more").disabled = !data.next_cursor;
   $("more").onclick = () => {
     cursor = data.next_cursor;
+    $("events").replaceChildren();
     return admin();
   };
   table("moves", values(state.moves), [
@@ -2405,6 +2480,7 @@ function renderLineage(l) {
       "lifecycle",
       "path",
     ],
+    l.id,
   );
   const orders = values(state.sorts || {}).filter(
     (r) =>
@@ -2415,7 +2491,6 @@ function renderLineage(l) {
     to: r.destinations.map((d) => d.id),
     mismatch: r.scans.filter((x) => Object.keys(x.diff).length).length,
   }));
-  $("sortHistory").replaceChildren();
   if (history.length)
     table("sortHistory", history, [
       "id",
@@ -2429,7 +2504,7 @@ function renderLineage(l) {
       "ms",
       "end_ms",
     ]);
-  $("scrapHistory").replaceChildren();
+  else $("sortHistory").replaceChildren();
   const requests = values(state.dispositions || {}).filter(
     (r) => r.lot === l.id,
   );
@@ -2446,6 +2521,7 @@ function renderLineage(l) {
       "operator",
       "executed_ms",
     ]);
+  else $("scrapHistory").replaceChildren();
   if ($("sortPanel").hidden) return;
   const order = state.sorts?.[l.sorting],
     request = state.dispositions?.[l.disposition];
@@ -2661,13 +2737,13 @@ function renderSortScan(order, reset) {
     ? "확정한 이동은 스캔이 불일치해도 취소할 수 없습니다. 모두 일치하면 새 소속이 확정됩니다."
     : "스캔 내용을 확인한 뒤 대조하세요.";
   const last = order.scans.at(-1);
-  $("sortDiff").replaceChildren();
   if (last && Object.keys(last.diff).length)
     table(
       "sortDiff",
       Object.entries(last.diff).map(([lot, d]) => ({ lot, ...d })),
       ["lot", "expected", "actual"],
     );
+  else $("sortDiff").replaceChildren();
   $("confirmSort").textContent = moving
     ? "이동 및 대조"
     : order.status === "SOURCE"
@@ -2887,7 +2963,6 @@ function renderPvd(a) {
     );
   $("clusterJob").onchange = history;
   history();
-  $("unitHistory").replaceChildren();
   if (a.unit_history)
     table("unitHistory", a.unit_history, [
       "ms",
@@ -2899,6 +2974,7 @@ function renderPvd(a) {
       "repair_record",
       "test_result",
     ]);
+  else $("unitHistory").replaceChildren();
 }
 
 function storage(lot) {
@@ -3048,7 +3124,7 @@ function renderTransport(asset) {
     const text = $("carRecord").value.trim();
     if (!text) {
       $("carRecord").focus();
-      $("notice").textContent = "고장 원인 또는 수리 내역을 입력하세요.";
+      problem(Error("고장 원인 또는 수리 내역을 입력하세요."));
       return;
     }
     await change(
@@ -3525,6 +3601,7 @@ function applyBin() {
   plot();
 }
 $("binFilter").onchange = () => {
+  $("raw").replaceChildren();
   applyBin();
   renderRaw();
 };
@@ -3742,6 +3819,7 @@ async function reviewConflict(base, local) {
     if (run !== source || $("exp").value !== base.id) return;
     if (editorBase?.rev === remote.rev) {
       fillDraft(chosen);
+      $("notice").dataset.kind = "";
       $("notice").textContent =
         "최신 개정으로 다시 검토 중입니다. 변경된 Plan과 Split을 저장한 뒤 신청하세요.";
     }

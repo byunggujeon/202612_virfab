@@ -214,7 +214,7 @@ class Master:
                 row,
             )
 
-    def recipe(self, step, changes):
+    def recipe(self, step, changes, settings=None):
         recipe = self.recipes[self.steps[step]["recipe"]]
         params = dict(pair.split("=") for pair in recipe["setting"].split(";") if "=" in pair)
         revision = changes.get(step, recipe["id"])
@@ -223,4 +223,8 @@ class Master:
             check(variant["base"] == recipe["id"], revision)
             key, value = variant["override"].split("=")
             params[key] = value
+        if settings and step == "M05.02":
+            params.update(
+                oxidation_s=str(settings["oxidation_s"]), oxidation_C=str(settings["oxidation_C"])
+            )
         return revision, params

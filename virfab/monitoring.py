@@ -43,8 +43,14 @@ def plans(s, wanted, ms):
         if not lot.get("trial_route"):
             continue
         links = {}
-        for key in lot["jobs"]:
-            job = s["jobs"][key]
+        jobs = [s["jobs"][key] for key in lot["jobs"]]
+        for revision in reversed(lot.get("trial_plans", [])):
+            if revision["ms"] <= ms:
+                break
+            start = revision["start"]
+            jobs[start : start + revision["count"]] = revision["jobs"]
+        for job in jobs:
+            key = job["id"]
             for uid, rights in job.get("lot_eps", {}).items():
                 for right in rights:
                     e = s["eps"][right]
@@ -54,7 +60,12 @@ def plans(s, wanted, ms):
                 continue
             for uid in job.get("batch_uids", lot["uids"]):
                 if uid in links:
-                    yield {"job": key, "slot_map": {uid: lot["slot_map"][uid]}, "id": links[uid]}
+                    yield {
+                        "job": key,
+                        "trial_snapshot": job,
+                        "slot_map": {uid: lot["slot_map"][uid]},
+                        "id": links[uid],
+                    }
 
 
 def coverage(db, s, query, ms, dies):
@@ -82,7 +93,7 @@ def coverage(db, s, query, ms, dies):
                 ):
                     spare += sum("uid" not in query or query["uid"] == uid for uid in row["target"])
     for eps in plans(s, wanted, ms):
-        job = s["jobs"][eps["job"]]
+        job = eps.get("trial_snapshot") or s["jobs"][eps["job"]]
         step = job["step"]
         if step != "M23.01" and step not in data.MEASURE:
             continue
@@ -270,7 +281,8 @@ def statistics(db, s, filters, ms):
         "metric_rev": METRIC_REV,
         "run": s["id"],
         "master_rev": s["master_rev"],
-        "model": s["model"],
+        "model": s.get("response", s["model"]),
+        **({"settings": s["settings"]} if "settings" in s else {}),
         "as_of_ms": ms,
         "filters": filters,
         "x": x,

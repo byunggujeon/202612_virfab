@@ -28,7 +28,10 @@ def active(state, lot):
 
 
 def pending(state, lot, step):
-    return any(e["status"] in OPEN and step in e["gates"] for e in active(state, lot))
+    return any(
+        (e["status"] in OPEN and step in e["gates"]) or step in e.get("change", {}).get("gates", [])
+        for e in active(state, lot)
+    )
 
 
 def terms(rows):
@@ -37,6 +40,16 @@ def terms(rows):
 
 def base_steps(lot):
     return lot.get("trial_route", lot["steps"])
+
+
+def gate(lot, step):
+    route = base_steps(lot)
+    if step in Q_ROUTE and "M20.01" in route:
+        return "M20.01"
+    if step == "M23.01" and "M22.01" in route and lot["lifecycle"] != "RECEIVED":
+        require(not lot.get("transfer"), "STARTED", 409)
+        return "M22.01"
+    return step
 
 
 def check(state, lot, exp):
@@ -76,6 +89,11 @@ def check(state, lot, exp):
         ):
             continue
         require(other.get("lot_scope"), "WIP_CONFLICT", 409, experiment=other["id"])
+        require(
+            not set(exp["gates"]).intersection(other.get("change", {}).get("gates", [])),
+            "LOCKED",
+            409,
+        )
         for pair, recipe in terms(other["rows"]).items():
             require(
                 pair not in assigned or assigned[pair] == recipe,
@@ -161,11 +179,7 @@ def submit(engine, cmd, actor):
         for uid in uids:
             require((step, uid) not in seen, "INVALID_SPLIT")
             seen.add((step, uid))
-        gate = "M20.01" if step in Q_ROUTE and "M20.01" in route else step
-        if step == "M23.01" and "M22.01" in route and lot["lifecycle"] != "RECEIVED":
-            gate = "M22.01"
-            require(not lot.get("transfer"), "STARTED", 409)
-        gates.add(gate)
+        gates.add(gate(lot, step))
         rows.append(dict(row, lot=name))
     exp = {
         "id": cmd["target"],
@@ -219,6 +233,12 @@ def transition(engine, exp, op, a, actor, reason):
     s = engine.s
     lot = s["lots"][exp["lots"][0]]
     phase = exp["status"]
+    if phase == "ISSUED":
+        from . import trial_changes
+
+        trial_changes.transition(engine, lot, exp, op, a, actor, reason)
+        exp["rev"] += 1
+        return
     if op in ("CANCEL", "APPROVE"):
         require(actor == exp["pi"], "FORBIDDEN", 403)
     if op in ("CANCEL", "RETURN"):
@@ -281,19 +301,19 @@ def transition(engine, exp, op, a, actor, reason):
     exp["rev"] += 1
 
 
-def issue(engine, lot, exp, actor):
+def issue(engine, lot, exp, actor, retained=(), changed=None):
     s, m = engine.s, engine.master
     if not lot["jobs"]:
         prepare_jobs(engine, lot)
     lot.setdefault("trial_route", list(lot["steps"]))
-    exp.update(status="ISSUED", issued_ms=s["ms"], issuer=actor, rights=[])
-    changed = set()
-    for i, row in enumerate(exp["rows"], 1):
+    exp.update(status="ISSUED", issued_ms=s["ms"], issuer=actor, rights=list(retained))
+    changed = set() if changed is None else changed
+    for i, row in enumerate(exp["rows"][len(retained) :], 1 + len(retained)):
         step = row["step"]
         job = s["jobs"][lot["id"] + "/" + step]
         issuance.check_tools(s, job["tools"])
-        key = f"{exp['id']}/{job['id']}/R{i}@1"
-        recipe, params = m.recipe(step, {step: row["recipe"]})
+        key = f"{exp['id']}/{job['id']}/R{i}@{exp['plan_rev']}"
+        recipe, params = m.recipe(step, {step: row["recipe"]}, s.get("settings"))
         s["eps"][key] = {
             "id": key,
             "issue": exp["id"],
@@ -335,10 +355,13 @@ def compile_visits(s, m, lot, steps):
     start = lot["jobs"].index(keys[0])
     end = start
     while end < len(lot["jobs"]) and s["jobs"][lot["jobs"][end]]["step"] in steps:
-        old = lot["jobs"][end]
+        end += 1
+    # Only unstarted visits are replaced. Keep their previous arrangement for as-of queries.
+    old_jobs = [s["jobs"][k] for k in lot["jobs"][start:end]]
+    for old in lot["jobs"][start:end]:
         if old not in keys:
             del s["jobs"][old]
-        end += 1
+    lot.setdefault("trial_plans", []).append({"ms": s["ms"], "start": start, "jobs": old_jobs})
     assigned = defaultdict(dict)
     for e in active(s, lot):
         for key in e.get("rights", []):
@@ -362,7 +385,7 @@ def compile_visits(s, m, lot, steps):
             n = len(new) // len(steps) + 1
             for step, recipe, base in zip(steps, recipes, original):
                 key = base["id"] + (f"~g{n}" if n > 1 else "")
-                _, params = m.recipe(step, {step: recipe})
+                _, params = m.recipe(step, {step: recipe}, s.get("settings"))
                 rights = {u: assigned[step][u] for u in subset if u in assigned[step]}
                 for uid, ids in rights.items():
                     for right in ids:
@@ -382,6 +405,7 @@ def compile_visits(s, m, lot, steps):
                     j["arm"] = "REF" if float(params["select"]) == 1 else "EXP"
                 s["jobs"][key] = j
                 new.append(key)
+    lot["trial_plans"][-1]["count"] = len(new)
     lot["jobs"][start:end] = new
     lot["steps"][start:end] = [s["jobs"][key]["step"] for key in new]
 
@@ -418,7 +442,22 @@ def cleared(state, lot):
     for e in active(state, lot):
         if e["status"] != "ISSUED":
             continue
-        if e["approval"]["id"] != signature(e) or lot["slot_map"] != e["slots"]:
+        if e.get("versions"):
+            from .trial_changes import signature as change_signature
+
+            approved = next(
+                (c for c in reversed(e["trial_history"]) if c["status"] in ("ISSUED", "CONFIRMED")),
+                None,
+            )
+            if (
+                not approved
+                or approved["rows"] != e["rows"]
+                or change_signature(approved) != e["hash"]
+            ):
+                return False
+        elif e["hash"] != signature(e):
+            return False
+        if e["approval"]["id"] != e["hash"] or lot["slot_map"] != e["slots"]:
             return False
         if len(e["rights"]) != len(e["rows"]):
             return False
@@ -430,7 +469,8 @@ def cleared(state, lot):
                 or set(eps["slot_map"]) != set(row["target"])
             ):
                 return False
-            if eps["issue"] != e["id"] or eps["hash"] != e["approval"]["id"]:
+            owner = next((old for old in e.get("versions", []) if key in old["rights"]), e)
+            if eps["issue"] != e["id"] or eps["hash"] != owner["approval"]["id"]:
                 return False
             expected.update((key, u) for u in eps["slot_map"])
     return actual == expected

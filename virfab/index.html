@@ -4,18 +4,28 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>Virtual Fab · NMOS</title>
   <link rel="stylesheet" href="/app.css" />
+  <link rel="stylesheet" href="/workspace.css" />
   <script defer src="/app.js"></script>
   <script defer src="/design.js"></script>
   <script defer src="/planning.js"></script>
   <script defer src="/lot_trials.js"></script>
   <script defer src="/monitoring.js"></script>
+  <script defer src="/research.js"></script>
+  <script defer src="/experiments.js"></script>
+  <script defer src="/workspace.js"></script>
+  <script defer src="/matrix.js"></script>
   <header>
-    <strong><i></i> Virtual Fab</strong><span id="identity"></span
+    <strong><span class="fabMark" aria-hidden="true"></span>Virtual Fab</strong
+    ><span class="brandSub">NMOS_01</span><span id="identity"></span
     ><button id="logout" hidden>로그아웃</button>
   </header>
   <div id="notice" role="status"></div>
   <form id="login" class="card">
+    <div class="loginBanner" aria-hidden="true">
+      <span class="fabMark"></span><span>Virtual Fab</span>
+    </div>
     <h1>연구 Fab 로그인</h1>
+    <p>계정 토큰을 입력해 운전과 실험을 관리하세요.</p>
     <label
       >계정 토큰<input
         id="token"
@@ -26,7 +36,8 @@
   </form>
   <main hidden>
     <section id="controls">
-      <select aria-label="운전 선택" id="runs"></select
+      <span class="runLabel">운전</span
+      ><select aria-label="운전 선택" id="runs"></select
       ><button id="newRun">운전 생성</button>
       <button id="manageHistory" hidden>테스트 이력 관리</button>
       <output id="time"></output
@@ -46,7 +57,67 @@
             value="1"
             min="0"
             required /></label
-        ><button class="accent">생성</button>
+        ><label
+          >물성 모델<select id="responseChoice" name="response">
+            <option value="">기준 F08</option>
+            <option value="LINKED@1">공정 연계 실험 · LINKED@1</option>
+            <option value="LINKED@2">PR 박리·후속 세정 연계 · LINKED@2</option>
+          </select></label
+        >
+        <div id="modelSettings" hidden>
+          <p>
+            이 운전에 공통으로 적용할 모의 조건입니다. 민감도 계수는 실측 보정
+            전이며 P2에는 적용하지 않습니다.
+          </p>
+          <div class="row">
+            <label
+              >초점 편차 (µm)<select name="focus_um">
+                <option>0</option>
+                <option>-1</option>
+                <option>-0.5</option>
+                <option>0.5</option>
+                <option>1</option>
+              </select></label
+            >
+            <label
+              >주입 에너지 (% POR)<select name="energy_pct">
+                <option>100</option>
+                <option>95</option>
+                <option>98</option>
+                <option>102</option>
+                <option>105</option>
+              </select></label
+            >
+            <label
+              >Gate 산화 온도 (℃)<select name="oxidation_C">
+                <option>900</option>
+                <option>890</option>
+                <option>895</option>
+                <option>905</option>
+                <option>910</option>
+              </select></label
+            >
+            <label
+              >Gate 산화 유지 (s)<select name="oxidation_s">
+                <option>1800</option>
+                <option>1740</option>
+                <option>1770</option>
+                <option>1830</option>
+                <option>1860</option>
+              </select></label
+            >
+            <label
+              >ILD CMP 압력 (% POR)<select name="pressure_pct">
+                <option>100</option>
+                <option>96</option>
+                <option>98</option>
+                <option>102</option>
+                <option>104</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <button class="accent">생성</button>
         <button type="button" id="close">취소</button>
       </form>
     </dialog>
@@ -94,13 +165,44 @@
       </div>
     </dialog>
     <div id="workspace" hidden>
-      <nav>
-        <button>현황</button><button>MES</button><button>ECO</button
-        ><button>데이터</button><button>운영 관리</button>
+      <nav aria-label="주요 업무">
+        <button data-page="0">현황</button><button data-page="1">MES</button>
+        <button data-page="5">Lot 실험</button
+        ><button data-page="2">ECO</button> <button data-page="3">데이터</button
+        ><button data-page="4">운영 관리</button>
       </nav>
       <article>
         <section id="overview">
+          <div class="heading">
+            <div>
+              <h1>Fab 운영 현황</h1>
+              <p id="runDescription"></p>
+            </div>
+            <div class="actions">
+              <button id="overviewMes">Lot 입고</button
+              ><button class="accent" id="overviewTrials">Lot 실험 관리</button>
+            </div>
+          </div>
           <div id="metrics"></div>
+          <div id="overviewSplit">
+            <div id="productionHost"></div>
+            <div class="card" id="pendingCard">
+              <h2>확인이 필요한 작업</h2>
+              <div id="pendingWork"></div>
+            </div>
+          </div>
+          <div class="card" id="queueCard">
+            <div class="heading">
+              <h2>Lot 진행 현황</h2>
+              <div class="actions">
+                <label
+                  ><input id="queueActive" type="checkbox" /> 진행 중만</label
+                >
+                <button id="queueAll">전체 보기</button>
+              </div>
+            </div>
+            <div id="queue"></div>
+          </div>
           <details class="card" id="fabUsePanel">
             <summary>장비별 가동률과 점유율</summary>
             <div class="row">
@@ -143,15 +245,30 @@
               <div id="flowRows"></div>
             </details>
           </div>
-          <div class="card">
-            <h2>장비 배치</h2>
+          <div class="card" id="floorPanel">
+            <div class="heading">
+              <h2>장비 배치</h2>
+              <div class="actions">
+                <label
+                  >표시 상태
+                  <select id="equipmentFilter"></select
+                ></label>
+                <span id="equipmentCount"></span>
+              </div>
+            </div>
             <div id="floor"></div>
           </div>
-          <h2>작업 대기열</h2>
-          <div id="queue"></div>
         </section>
         <section hidden>
-          <h1>Lot 입고 및 공정 이력</h1>
+          <div class="heading">
+            <h1>Lot 입고 및 공정 이력</h1>
+            <div class="actions">
+              <button data-jump="lotForm">입고 정보</button
+              ><button data-jump="lot">대상 Lot</button
+              ><button id="mesBoard">Lot 실험 현황</button
+              ><button data-jump="jobs">실행 이력</button>
+            </div>
+          </div>
           <form class="card row" id="lotForm">
             <label>Lot ID<input name="name" required /></label
             ><label>FOUP<input name="carrier" required /></label
@@ -401,7 +518,14 @@
           <div id="jobs"></div>
         </section>
         <section hidden>
-          <h1>실험 설계와 발행</h1>
+          <div class="heading">
+            <h1>실험 설계와 발행</h1>
+            <div class="actions">
+              <button id="ecoBoard">Lot 실험 현황</button>
+              <button data-jump="trialPanel">Lot별 신청</button
+              ><button data-jump="expForm">공통 Plan</button>
+            </div>
+          </div>
           <details id="trialPanel" class="card" open>
             <summary>Lot별 실험 신청과 통합 공정 계획</summary>
             <p>
@@ -458,6 +582,11 @@
               <p id="trialSummary"></p>
               <div id="trialReviewRows"></div>
               <div class="row" id="trialActions"></div>
+              <details id="trialEdit">
+                <summary>발행 조건 변경 · Wafer 철회 · 승인 이력</summary>
+                <div id="trialChange"></div>
+                <div id="trialLog"></div>
+              </details>
               <details>
                 <summary>전체 실험의 Wafer별 조건과 진행 상태</summary>
                 <p>
@@ -470,6 +599,17 @@
             </div>
             <form id="trialForm">
               <h2>실험 추가</h2>
+              <small id="draftLocation"></small>
+              <div class="row" id="copyPlanBox" hidden>
+                <label>발행된 공통 Plan<select id="copyPlan"></select></label>
+                <button type="button" id="copyPlanAction">
+                  변경 조건 복사
+                </button>
+                <small
+                  >원본의 변경 Recipe만 현재 Lot 전체에 채웁니다. 승인·장비
+                  지정은 복사하지 않습니다.</small
+                >
+              </div>
               <div class="row">
                 <label
                   >실험 ID<input name="name" maxlength="96" required
@@ -477,23 +617,114 @@
                 <label>제목<input name="title" required /></label>
                 <label>목적<input name="objective" required /></label>
               </div>
-              <div class="row">
-                <label>적용 공정<select id="trialStep"></select></label>
-                <label>일괄 조건<select id="trialRecipe"></select></label>
-                <button type="button" id="trialAll">전체 적용</button>
-                <label>시작 Slot<select id="slotStart"></select></label
-                ><label>마지막 Slot<select id="slotEnd"></select></label
-                ><button type="button" id="trialRange">구간 적용</button>
-                <button type="button" id="trialClear">이 공정 비우기</button>
+              <details id="doeBox" class="card">
+                <summary>DOE · Wafer별 실험 조건 자동 배정</summary>
+                <p>
+                  공정별 Recipe를 2개 이상 고르세요. 모든 조합을 반복별로 한
+                  번씩 시작 Slot부터 배정합니다. 남는 Wafer와 기존 초안은
+                  유지합니다.
+                </p>
+                <div id="doeFactors"></div>
+                <div class="row">
+                  <button type="button" id="doeAdd">인자 추가</button>
+                  <label>시작 Slot<select id="doeStart"></select></label>
+                  <label>반복 수<select id="doeRepeats"></select></label>
+                  <label
+                    ><input type="checkbox" id="doeShuffle" checked />반복 내
+                    무작위 배정</label
+                  >
+                  <label
+                    >배정 Seed<input
+                      id="doeSeed"
+                      value="101"
+                      size="8"
+                      inputmode="numeric"
+                  /></label>
+                  <button type="button" id="doePreview">배정 미리보기</button>
+                </div>
+                <p id="doeNote" role="status"></p>
+                <div id="doeTable"></div>
+                <button type="button" id="doeUse" disabled>
+                  신청 초안에 반영
+                </button>
+              </details>
+              <div class="heading" id="editModes">
+                <div class="switcher" role="group" aria-label="조건 입력 방식">
+                  <button type="button" id="singleMode" aria-pressed="true">
+                    공정별 입력
+                  </button>
+                  <button type="button" id="matrixMode" aria-pressed="false">
+                    Wafer 조건표
+                  </button>
+                </div>
+                <div class="actions">
+                  <button type="button" id="undoDraft" disabled>
+                    실행 취소
+                  </button>
+                  <button type="button" id="redoDraft" disabled>
+                    다시 실행
+                  </button>
+                  <button type="button" id="clearDraft" disabled>
+                    조건 비우기
+                  </button>
+                </div>
               </div>
-              <small
-                >아래에서 Wafer별로 조건을 바꿀 수 있습니다. 공정을 바꿔도
-                작성한 조건은 유지됩니다. 한 UID의 같은 공정에 서로 다른
-                Recipe는 신청할 수 없습니다.</small
-              >
-              <p id="trialImpact" aria-live="polite"></p>
-              <div id="trialWafers" class="scroll"></div>
-              <p id="trialCount"></p>
+              <div id="singleEditor">
+                <div class="row">
+                  <label>적용 공정<select id="trialStep"></select></label>
+                  <label>일괄 조건<select id="trialRecipe"></select></label>
+                  <button type="button" id="trialAll">전체 적용</button>
+                  <label>시작 Slot<select id="slotStart"></select></label
+                  ><label>마지막 Slot<select id="slotEnd"></select></label
+                  ><button type="button" id="trialRange">구간 적용</button>
+                  <button type="button" id="trialClear">이 공정 비우기</button>
+                </div>
+                <small
+                  >아래에서 Wafer별로 조건을 바꿀 수 있습니다. 공정을 바꿔도
+                  작성한 조건은 유지됩니다. 한 UID의 같은 공정에 서로 다른
+                  Recipe는 신청할 수 없습니다.</small
+                >
+                <p id="trialImpact" aria-live="polite"></p>
+                <div id="trialWafers" class="scroll"></div>
+              </div>
+              <div id="matrixEditor" hidden>
+                <div class="row">
+                  <label
+                    >공정 찾기<input
+                      type="search"
+                      id="matrixFind"
+                      placeholder="M07 또는 노광"
+                  /></label>
+                  <label>공정<select id="matrixStep"></select></label>
+                  <button type="button" id="matrixAdd">열 추가</button>
+                  <button type="button" id="matrixTrim">빈 열 숨기기</button>
+                </div>
+                <div class="row">
+                  <label
+                    >일괄 입력할 열<select id="matrixColumn"></select
+                  ></label>
+                  <label>적용 조건<select id="matrixRecipe"></select></label>
+                  <button type="button" id="matrixFill">선택 행에 적용</button>
+                  <label>복사 원본<select id="matrixFrom"></select></label>
+                  <button type="button" id="matrixCopy">
+                    선택 행에 조건 복사
+                  </button>
+                </div>
+                <small
+                  >미지정은 이번 신청에서 제외됩니다. 기존 조건은 같은 Recipe만
+                  공유할 수 있습니다. 복사는 원본에서 지정한 열에만
+                  적용됩니다.</small
+                >
+                <p role="status" id="matrixNote"></p>
+                <div
+                  id="matrixGrid"
+                  class="scroll"
+                  tabindex="0"
+                  role="region"
+                  aria-label="Wafer별 실험 조건 편집"
+                ></div>
+              </div>
+              <p id="trialCount" role="status"></p>
               <div id="trialDraft"></div>
               <p>
                 진행 중인 Lot은 신청한 공정 직전까지 진행합니다. 발행 전까지
@@ -596,7 +827,15 @@
           </div>
         </section>
         <section hidden>
-          <h1>공개 관측 및 전기 특성</h1>
+          <div class="heading">
+            <h1>공개 관측 및 전기 특성</h1>
+            <div class="actions">
+              <button data-jump="studyPanel">조건 비교</button>
+              <button data-jump="comparePanel">통합 비교 · SPC</button>
+              <button data-jump="statsPanel">M23 통계</button>
+              <button data-jump="plots">Wafer Map</button>
+            </div>
+          </div>
           <div class="row">
             <label
               >Lot<input id="filterLot" size="10" placeholder="전체" /></label
@@ -614,6 +853,117 @@
             ><button id="export">CSV 다운로드</button>
           </div>
           <div id="summary"></div>
+          <details id="studyPanel" class="card">
+            <summary>공정 조건별 비교 보고서 · REF / EXP</summary>
+            <p>
+              위 조회 범위에서 M23 전기검사까지 공개된 Wafer를 실제 공정
+              Recipe로 묶습니다. 상관계수는 Wafer 평균 기준이며 다른 조건의
+              영향이 섞일 수 있습니다.
+            </p>
+            <div class="row">
+              <label>비교 공정<select id="studyStep"></select></label>
+              <label
+                >전기 지표<select id="studyMetric">
+                  <option value="ion_uA">Ion (µA)</option>
+                  <option value="vth_V">Vth (V)</option>
+                  <option value="ss_mVdec">SS (mV/dec)</option>
+                  <option value="ig_pA">Ig (pA)</option>
+                  <option value="ioff_pA">Ioff (pA)</option>
+                </select></label
+              >
+              <label
+                ><input type="checkbox" checked id="studyControl" />선택한
+                실험과 같은 Lot의 POR 포함</label
+              >
+              <button id="studyLoad" class="accent">비교 보고서 생성</button>
+            </div>
+            <p id="studyMessage"></p>
+            <div id="studyBody" hidden>
+              <div class="row">
+                <label>기준 REF<select id="studyRef"></select></label>
+                <label>비교 EXP<select id="studyExp"></select></label>
+                <button id="studyXlsx">Excel 보고서</button
+                ><button id="studyCsv">Wafer CSV</button>
+              </div>
+              <p id="studyDelta"></p>
+              <div id="studyGroups"></div>
+              <p>
+                선택 지표의 통계는 Wafer 평균을 동일 비중으로 집계합니다. HOLD와
+                검출한계 미만 수치는 평균에서 제외하고 수율은 PASS와 FAIL로
+                계산합니다.
+              </p>
+              <div class="statGrid" id="studyMaps"></div>
+              <div id="studyPlots" class="statGrid"></div>
+              <h3>공정 계측과 전기 지표의 상관관계</h3>
+              <label>X축 계측<select id="studyX"></select></label>
+              <div id="studyCorr"></div>
+              <h3>Wafer별 실행 조건과 관측 평균</h3>
+              <div id="studyWafers"></div>
+              <div class="row">
+                <label>공정 이력<select id="studyUid"></select></label>
+              </div>
+              <div id="studyPath"></div>
+            </div>
+          </details>
+          <details id="comparePanel" class="card">
+            <summary>운전·Lot 통합 비교와 공정 능력 · SPC</summary>
+            <p>
+              여기서 선택한 대상의 공개 M23 결과를 비교합니다. 첫 행을 기준으로
+              차이를 계산합니다. 같은 Lot의 전체 결과와 개별 실험 중 하나를
+              선택하세요.
+            </p>
+            <div id="compareSources"></div>
+            <div id="compareInputs" class="row">
+              <button id="compareAdd">비교 대상 추가</button>
+              <label>비교 공정<select id="compareStep"></select></label>
+              <label>전기 지표<select id="compareMetric"></select></label>
+              <label
+                >후보별 최소 Wafer 수<select id="compareMinimum"></select
+              ></label>
+              <button id="compareLoad" class="accent">통합 분석</button>
+              <button id="compareBook" disabled>Excel 내보내기</button>
+            </div>
+            <p id="compareNote" role="status"></p>
+            <div id="compareResult" hidden>
+              <h3>운전·Lot별 공개 실적</h3>
+              <div id="compareSummary"></div>
+              <h3>실행 조합별 수율과 개선 후보</h3>
+              <small
+                >같은 운전·Lot·경로 안에서 최소 장수를 채우고 HOLD가 없는 조합이
+                2개 이상이면 최고 관측 수율을 표시합니다. Δ는 같은 경로의 전량
+                기본 조건 대비 %p입니다. 동일 UID 최고는 다른 운전에서 같은
+                설정·경로와 같은 UID 전체로 시험한 조합끼리 비교합니다. 선택
+                공정 이외의 변경도 함께 확인하세요.</small
+              >
+              <div id="compareGroups"></div>
+              <h3>동일 UID 대조</h3>
+              <div id="comparePairs"></div>
+              <div id="qualityDetail">
+                <h3>공정 능력과 관리도</h3>
+                <label>분석 조합<select id="qualityGroup"></select></label>
+                <p id="qualityNote"></p>
+                <div id="qualityCaps"></div>
+                <small
+                  >지수는 유효 Die의 표본 표준편차로 계산한 탐색값입니다.
+                  검출한계 미만, 결측 또는 분산 부족 시 지수를 생략합니다.
+                  관리도는 M23 측정 순서의 Wafer 평균을 사용합니다.</small
+                >
+                <div class="statGrid" id="qualityPlots"></div>
+                <div id="qualityPoints"></div>
+                <h3>불량 사유와 발생 위치</h3>
+                <small
+                  >한 Die에 여러 사유가 있을 수 있습니다. 사유와 좌표가 같은
+                  상위 10개 위치를 표시합니다.</small
+                >
+                <div class="statGrid">
+                  <div id="qualityReasons"></div>
+                  <div id="qualitySpots"></div>
+                </div>
+                <h3>Wafer별 관측과 실행 근거</h3>
+                <div id="qualityTrace"></div>
+              </div>
+            </div>
+          </details>
           <details id="coveragePanel" class="card">
             <summary>EPS 계측 계획과 미도착 내역</summary>
             <div class="row">
@@ -770,6 +1120,15 @@
           <div id="raw"></div>
         </section>
         <section hidden>
+          <div class="heading">
+            <h1>운영 관리</h1>
+            <div class="actions">
+              <button data-jump="branchPanel">복구 지점</button
+              ><button data-jump="masterEditor">Fab 기준 정보</button
+              ><button data-jump="tool">장비</button
+              ><button data-jump="events">사건 이력</button>
+            </div>
+          </div>
           <details class="card" id="branchPanel">
             <summary>운전 복구 지점과 분기</summary>
             <p id="parentInfo"></p>
@@ -1074,6 +1433,88 @@
           <h2>반송 이력</h2>
           <div id="moves"></div>
           <div id="audit"></div>
+        </section>
+        <section id="lotBoard" hidden>
+          <div class="heading">
+            <div>
+              <h1>Lot 실험 관리</h1>
+              <p id="boardSummary"></p>
+            </div>
+            <button class="accent" id="boardCreate">신규 Lot 실험</button>
+          </div>
+          <div class="boardLayout">
+            <div class="card roster">
+              <div class="rosterControls">
+                <input
+                  type="search"
+                  id="boardFind"
+                  placeholder="Lot, UID, FOUP, 실험 검색"
+                  aria-label="Lot 실험 검색"
+                />
+                <select id="boardFilter" aria-label="Lot 상태 필터">
+                  <option value="all">전체 Lot</option>
+                  <option value="waiting">신청·변경 대기</option>
+                  <option value="issued">발행 실험 있음</option>
+                  <option value="hold">보류</option>
+                  <option value="done">종료</option>
+                  <option value="none">Lot별 신청 없음</option>
+                </select>
+              </div>
+              <div id="boardList"></div>
+            </div>
+            <div id="boardPane">
+              <p class="card" id="boardEmpty"></p>
+              <div id="boardDetail" hidden>
+                <div class="card">
+                  <div class="heading">
+                    <div>
+                      <h2 id="boardName"></h2>
+                      <p id="boardContext"></p>
+                    </div>
+                    <div class="actions">
+                      <button id="boardMes">MES 열기</button
+                      ><button id="boardEdit" class="accent">
+                        조건표로 신청
+                      </button>
+                    </div>
+                  </div>
+                  <div id="boardProgress"></div>
+                  <p id="boardMessage"></p>
+                  <div id="boardStats"></div>
+                </div>
+                <div class="card">
+                  <div class="heading">
+                    <h2>실험 신청과 승인</h2>
+                    <button id="boardStudy">Lot 결과 보기</button>
+                  </div>
+                  <div id="boardRequests"></div>
+                </div>
+                <div class="card">
+                  <div class="heading">
+                    <h2>Wafer별 조건과 실적</h2>
+                    <div class="actions">
+                      <label>신청<select id="boardExp"></select></label>
+                      <label
+                        ><input type="checkbox" id="boardOnly" /> 대상만</label
+                      >
+                      <button id="boardCsv">조건표 CSV</button>
+                    </div>
+                  </div>
+                  <small
+                    >발행 및 대기 중인 신청을 표시합니다. ✓는 작업 완료, 대기는
+                    발행 전입니다. UID를 누르면 공개 관측을 조회합니다.</small
+                  >
+                  <div
+                    id="boardWafers"
+                    class="scroll"
+                    tabindex="0"
+                    role="region"
+                    aria-label="Lot별 Wafer 조건"
+                  ></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </section>
       </article>
     </div>

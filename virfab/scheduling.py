@@ -135,6 +135,7 @@ def duration(master, step, params, tool, asset, qty):
         int(v) for k, v in params.items() if k.endswith("extra_s")
     )
     extra += (int(params.get("screen_s", 480)) - 480) * 1000
+    extra += (int(params.get("oxidation_s", 1800)) - 1800) * 1000
     per = ceil(budget / 24)
     setup = 0
     post = 0
