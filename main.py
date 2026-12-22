@@ -38,6 +38,11 @@ class Handler(BaseHTTPRequestHandler):
         url = urlsplit(self.path)
         static = {
             "/": ("index.html", "text/html"),
+            "/engineer.js": ("engineer.js", "text/javascript"),
+            "/dispatch.js": ("dispatch.js", "text/javascript"),
+            "/dispatch.css": ("dispatch.css", "text/css"),
+            "/tracking.js": ("tracking.js", "text/javascript"),
+            "/engineer.css": ("engineer.css", "text/css"),
             "/workspace.js": ("workspace.js", "text/javascript"),
             "/matrix.js": ("matrix.js", "text/javascript"),
             "/workspace.css": ("workspace.css", "text/css"),
@@ -96,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
         )
         cmd = json.loads(self.rfile.read(length))
         require(isinstance(cmd, dict), "FIELD", 400)
+        if len(path) == 3 and path[0] == "runs" and path[2] == "notebook":
+            return self.reply(200, store.save_note(token, path[1], cmd))
         if path in (["compare"], ["compare.xlsx"]):
             report = store.query(token, ["compare"], cmd)
             if path == ["compare.xlsx"]:

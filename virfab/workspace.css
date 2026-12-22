@@ -671,6 +671,7 @@ progress::-webkit-progress-value {
   z-index: 2;
 }
 #boardWafers :is(td, th):nth-child(2) {
+  min-width: 130px;
   max-width: 190px;
   white-space: normal;
   overflow-wrap: anywhere;

@@ -1,0 +1,226 @@
+#deskCounts,
+#journeyFacts,
+#waferFacts {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0;
+  grid-template-columns: repeat(auto-fit, minmax(93px, 1fr));
+}
+#deskCounts button {
+  border: 1px solid var(--line);
+  background: white;
+  color: #415d70;
+  padding: 15px 10px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+  height: auto;
+}
+#deskCounts button strong {
+  display: block;
+  margin-top: 9px;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+}
+#deskCounts button[aria-pressed="true"] {
+  background: var(--navy);
+  color: white;
+  border-color: var(--navy);
+}
+#deskCounts button:hover {
+  border-color: var(--mint);
+}
+#deskRows button,
+#deskTemplates button {
+  margin: 2px 4px 2px 0;
+}
+#deskRows td:nth-child(4) {
+  font-weight: 700;
+  color: #00675f;
+}
+#deskIntro,
+#waferMeta {
+  overflow-wrap: anywhere;
+}
+.draftStrip,
+#batchTargets {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 10px 0;
+}
+#draftStatus {
+  font-size: 14px;
+  color: #007466;
+  margin-right: auto;
+  overflow-wrap: anywhere;
+}
+#draftStatus.warning,
+#reviewSummary.warning {
+  color: #aa390b;
+}
+#batchTargets label {
+  padding: 8px;
+  background: #eef4f7;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+#library select {
+  max-width: min(100%, 420px);
+}
+#journeyFacts > div,
+#waferFacts > div {
+  background: #f2f7fa;
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #486071;
+  overflow-wrap: anywhere;
+}
+#journeyFacts b,
+#waferFacts b {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#journeyFacts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#waferFacts {
+  grid-template-columns: 1fr 1fr 2fr;
+}
+#routeStrip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(31px, 1fr));
+  gap: 4px;
+  padding: 4px 2px;
+}
+#routeStrip button {
+  font-size: 12px;
+  height: 27px;
+  min-height: 27px;
+  padding: 0;
+  color: #526a7b;
+  background: #ecf1f5;
+  border-color: transparent;
+  font-variant-numeric: tabular-nums;
+}
+:is(#routeStrip, .routeLegend) [data-phase="done"] {
+  background: #c5eae4;
+  color: #03554c;
+}
+:is(#routeStrip, .routeLegend) [data-phase="experiment"] {
+  background: #d4e6fc;
+  color: #114c82;
+}
+:is(#routeStrip, .routeLegend) [data-phase="pending"] {
+  background: #ffe7b8;
+  color: #734600;
+}
+:is(#routeStrip, .routeLegend) [data-phase="current"] {
+  background: #07766c;
+  color: white;
+}
+:is(#routeStrip, .routeLegend) [data-phase="cancel"] {
+  text-decoration: line-through;
+}
+#routeStrip [aria-pressed="true"],
+#routeStrip button:hover {
+  outline: 2px solid #16374a;
+  outline-offset: 0;
+}
+#stepFocus {
+  padding: 12px 0;
+  color: #1c4659;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#routeDetails {
+  margin-top: 14px;
+}
+#boardWafers td:nth-child(2) button + button {
+  font-size: 12px;
+  display: block;
+  color: #426488;
+}
+#waferHistory {
+  width: min(1450px, 96vw);
+  max-width: 96vw;
+  max-height: 92vh;
+  overflow: auto;
+  border: none;
+  padding: 22px;
+  color: var(--ink);
+}
+#waferHistory::backdrop {
+  background: rgba(15, 36, 53, 0.48);
+}
+#waferEvents .scroll {
+  max-height: 52vh;
+}
+#waferEvents td:nth-child(10),
+#waferEvents td:nth-child(12) {
+  min-width: 175px;
+  max-width: 280px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#waferEvents td:nth-child(1) {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 850px) {
+  #journeyFacts,
+  #waferFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #waferFacts > div:last-child {
+    grid-column: 1/-1;
+  }
+  #deskCounts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #waferHistory {
+    padding: 12px;
+  }
+  #library label,
+  #waferHistory label {
+    max-width: 100%;
+    min-width: 0;
+  }
+  #waferHistory select,
+  #waferHistory input,
+  #deskFind {
+    max-width: 100%;
+  }
+  nav:has(#deskNav:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  nav:has(#deskNav:not([hidden])) button {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 490px) {
+  nav:has(#deskNav:not([hidden])) svg {
+    display: none;
+  }
+}
+
+.routeLegend {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 10px 0 4px;
+}
+.routeLegend span {
+  font-size: 12px;
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: #edf2f6;
+}

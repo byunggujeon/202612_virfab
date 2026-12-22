@@ -118,7 +118,7 @@ class P2Tests(unittest.TestCase):
         issue(a, {"A": "EXP"})
         a.finish()
         residue = a.get("observations")["items"][-1]
-        token = a.store.account("user", ["PI"])
+        token = a.store.account("user", ["ENGR"])
         correct(a, residue, "CLEAR", token=token, expect="FORBIDDEN")
         correct(a, residue, 0, expect="SOURCE_MISMATCH")
         correct(a, residue, "CLEAR")

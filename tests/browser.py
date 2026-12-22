@@ -10,6 +10,9 @@ from playwright.sync_api import expect, sync_playwright
 
 from virfab.store import Store
 
+from .scenario import Scenario
+from .test_lot_trials import issue, request
+
 
 def browser_tests(check):
     with TemporaryDirectory() as folder, sync_playwright() as playwright:
@@ -17,9 +20,9 @@ def browser_tests(check):
         store = Store(db)
         tokens = {
             role: store.account(role, [role])
-            for role in ("ADMIN", "OP", "PI", "PNA", "ECO", "VIEW", "EQ")
+            for role in ("ADMIN", "OP", "ENGR", "ECO", "VIEW", "EQ")
         }
-        tokens["Lab"] = store.account("Lab", ["ADMIN", "PI", "OP", "QA", "ECO", "PNA"])
+        tokens["Lab"] = store.account("Lab", ["ADMIN", "ENGR", "OP", "QA", "ECO"])
         server = subprocess.Popen(
             [sys.executable, "main.py", "--db", str(db), "serve", "--port", "0"],
             stdout=subprocess.PIPE,
@@ -79,7 +82,7 @@ def browser_tests(check):
                 ),
                 (True, []),
             )
-            login("PI")
+            login("ENGR")
             menu("MES")
             page.fill("#lotForm input[name=name]", "Pilot")
             page.fill("#lotForm input[name=carrier]", "Carrier")
@@ -94,12 +97,12 @@ def browser_tests(check):
             wait("EDIT_PLAN")
             page.locator("#targets input").check()
             page.click("#split")
-            expect(page.locator("#approval button")).to_be_enabled()
+            expect(page.get_by_role("button", name="신청", exact=True)).to_be_enabled()
             # A second browser tab saves a Plan after the first loaded the Split.
             other = page.context.new_page()
             other.set_default_timeout(8000)
             other.goto(origin)
-            other.fill("#token", tokens["PI"])
+            other.fill("#token", tokens["ENGR"])
             other.click("#login button")
             other.locator("nav").get_by_text("ECO", exact=True).click()
             other.click("#patch")
@@ -115,7 +118,7 @@ def browser_tests(check):
             page.uncheck('#diffFields input[value="restriction"]')
             page.click("#resolveDraft")
             expect(page.locator("#notice")).to_contain_text("최신 개정")
-            server_exp = store.query(tokens["PI"], ["runs", "Bench"], {})[
+            server_exp = store.query(tokens["ENGR"], ["runs", "Bench"], {})[
                 "experiments"
             ]["Study"]
             check(
@@ -133,14 +136,9 @@ def browser_tests(check):
             page.click("#split")
             operation("신청")
             wait("SUBMIT")
-            login("PNA")
-            menu("ECO")
-            operation("30분 예약")
-            operation("배정 확정")
-            wait("ALLOCATE")
-            login("PI")
-            menu("ECO")
-            operation("PI 승인")
+            expect(page.locator("#phase")).to_have_text("ALLOCATED")
+            expect(page.locator("#approval button")).to_have_count(1)
+            operation("ENGR 승인")
             wait("APPROVE")
             login("ECO")
             menu("ECO")
@@ -268,7 +266,7 @@ def browser_tests(check):
             page.fill("#dummyLimit", "3")
             page.click("#setDummy")
             expect(page.locator("#dummyList")).to_contain_text("Qualification")
-            login("PI")
+            login("ENGR")
             menu("MES")
             page.fill("#lotForm input[name=name]", "Gate")
             page.fill("#lotForm input[name=carrier]", "F-1")
@@ -331,7 +329,7 @@ def browser_tests(check):
                 box.check()
             page.select_option('#targets select[data-lot="Select"]', "EXP")
             page.click("#split")
-            for label in ("신청", "30분 예약", "배정 확정", "PI 승인", "EPS 발행"):
+            for label in ("신청", "ENGR 승인", "EPS 발행"):
                 operation(label)
             operation("Control MES 열기")
             for name in ("Control", "Select"):
@@ -525,12 +523,14 @@ def browser_tests(check):
                 expect(page.locator("#exp")).to_have_value(title)
                 page.locator("#targets input").check()
                 page.click("#split")
-                operation("신청")
-                expect(page.locator("#phase")).to_have_text("SUBMITTED")
-            page.locator("#sharing input").check()
-            operation("30분 예약")
-            operation("배정 확정")
-            operation("PI 승인")
+                if title == "Partner":
+                    operation("공동 참여 신청")
+                    expect(page.locator("#phase")).to_have_text("SUBMITTED")
+                else:
+                    page.locator("#sharing input").check()
+                    operation("신청")
+                    expect(page.locator("#phase")).to_have_text("ALLOCATED")
+            operation("ENGR 승인")
             expect(page.locator("#approval button")).to_be_disabled()
             operation("Partner 공동 승인")
             operation("EPS 발행")
@@ -547,7 +547,7 @@ def browser_tests(check):
             page.click("#addDiff")
             page.fill("#revReason", "장비 재배정")
             page.click("#revise")
-            for label in ("개정 제출", "변경 배정 확정", "개정 승인", "EPS 재발행"):
+            for label in ("개정 제출", "개정 승인", "EPS 재발행"):
                 operation(label)
             expect(page.locator("#jobRights")).to_contain_text("Lead/Shared/M23.01@2")
             assert page.evaluate("document.documentElement.scrollWidth") == 390
@@ -627,6 +627,7 @@ def browser_tests(check):
         finally:
             server.terminate()
             server.wait(timeout=10)
+    browser_desk()
 
 
 def browser_design(page, menu, operation, wait):
@@ -682,7 +683,7 @@ def browser_design(page, menu, operation, wait):
     page.click("#targets details summary")
     page.select_option('#targets select[data-step="M05.02"]', "Ox82@1")
     page.click("#split")
-    for label in ("신청", "30분 예약", "배정 확정", "PI 승인", "EPS 발행"):
+    for label in ("신청", "ENGR 승인", "EPS 발행"):
         operation(label)
     operation("CustomLot MES 열기")
     expect(page.locator("#jobs")).to_contain_text("Ox82@1")
@@ -729,7 +730,7 @@ def browser_planning(page, menu, operation, wait):
     page.click("#split")
     wait("EDIT_SPLIT")
     expect(page.locator("#groups")).to_contain_text("Parent-B")
-    for label in ("신청", "30분 예약", "배정 확정", "PI 승인", "EPS 발행"):
+    for label in ("신청", "ENGR 승인", "EPS 발행"):
         operation(label)
     operation("Parent-B MES 열기")
     expect(page.locator("#jobs")).to_contain_text("M21.FGA@1")
@@ -837,7 +838,7 @@ def browser_trials(page, menu, operation, wait):
             page.select_option(f'#trialWafers [data-uid="{uid}"]', recipe)
         page.click("#submitTrial")
         expect(page.locator("#trialSelect")).to_have_value(title)
-        for label in ("30분 예약", "배정 확정", "PI 승인", "EPS 발행"):
+        for label in ("ENGR 승인", "EPS 발행"):
             page.locator("#trialActions").get_by_role(
                 "button", name=label, exact=True
             ).click()
@@ -847,7 +848,7 @@ def browser_trials(page, menu, operation, wait):
     page.click("#trialEdit summary")
     page.select_option('#amendGrid [data-amend="Batch-W01"]', "M21.FGA@1")
     page.fill("#amendReason", "add W01")
-    for label in ("조건 변경 요청", "개정 배정", "개정 승인", "개정 발행"):
+    for label in ("조건 변경 요청", "개정 승인", "개정 발행"):
         page.locator("#trialChange").get_by_role(
             "button", name=label, exact=True
         ).click()
@@ -990,4 +991,138 @@ def browser_workspace(page, menu):
     assert page.evaluate("document.documentElement.scrollWidth") == 390
     page.click("#boardRequests button")
     expect(page.locator("#trialSelect")).to_have_value("MatrixTrial")
-    expect(page.locator("#trialActions")).to_contain_text("30분 예약")
+    expect(page.locator("#trialActions")).to_contain_text("ENGR 승인")
+
+
+def browser_desk():
+    a = Scenario("Lab")
+    a.lot("L", 4, "M20")
+    request(a, "Anneal", "M21.01", "M21.FGA@1", [1, 2])
+    issue(a, "Anneal")
+    a.release("L")
+    a.finish()
+    for k in ("A", "B"):
+        a.lot(k, 4, "M20")
+    for k in ("Normal", "Rush"):
+        a.lot(k, 2, "FULL")
+        a.release(k)
+    s = subprocess.Popen(
+        [sys.executable, "main.py", "--db", str(a.store.path), "serve", "--port", "0"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    )
+    try:
+        with sync_playwright() as pw:
+            b = pw.chromium.launch()
+            p = b.new_page(viewport={"width": 1400, "height": 950})
+            p.set_default_timeout(10000)
+            errors = []
+            p.on("pageerror", lambda e: errors.append(str(e)))
+            p.on("dialog", lambda d: d.accept("보완"))
+            try:
+                p.goto(s.stdout.readline().strip())
+                p.fill("#token", a.token)
+                p.click("#login button")
+                p.click("#deskNav")
+                expect(p.locator("#deskRows")).to_contain_text("Anneal")
+                p.click("nav [data-page='5']")
+                p.click('button[data-lot="L"]')
+                expect(p.locator("#journeyFacts")).to_contain_text("공정 종료")
+                p.click("#waferOpen")
+                expect(p.locator("#waferEvents")).to_contain_text("전기검사")
+                p.select_option("#eventKind", "계측·검사")
+                with p.expect_download() as capture:
+                    p.click("#eventCSV")
+                content = capture.value.path().read_text(encoding="utf-8-sig")
+                assert "L-W01" in content and "전기검사" in content and "L-W02" not in content
+                p.click("#waferClose")
+                p.click('button[data-lot="A"]')
+                p.click("#boardEdit")
+                for k in ("name", "title", "objective"):
+                    p.fill("#trialForm input[name=" + k + "]", "Gas")
+                p.select_option('#matrixGrid [data-uid="A-W01"][data-step="M21.01"]', "M21.FGA@1")
+                expect(p.locator("#draftStatus")).to_contain_text("저장 완료")
+                p.click("#library summary")
+                p.fill("#patternLabel", "FGA")
+                p.click("#savePattern")
+                expect(p.locator("#draftStatus")).to_contain_text("템플릿")
+                p.reload()
+                p.click("#deskNav")
+                expect(p.locator("#deskRows")).to_contain_text("Gas")
+                p.get_by_role("button", name="계속 작성").click()
+                expect(
+                    p.locator('#matrixGrid [data-uid="A-W01"][data-step="M21.01"]')
+                ).to_have_value("M21.FGA@1")
+                p.click("#batchPanel summary")
+                p.check("#batchTargets input[value=B]")
+                expect(p.locator("#reviewGrid tbody tr")).to_have_count(8)
+                p.click("#submitTrial")
+                expect(p.locator("#trialPhase")).to_contain_text("ENGR")
+                p.click("#deskNav")
+                expect(p.locator("#deskRows")).to_contain_text("Gas-B")
+                expect(p.locator("#deskRows tbody tr")).to_have_count(3)
+                p.click("nav [data-page='2']")
+                p.locator("#trialActions").get_by_text("신청 반려").click()
+                p.locator("#trialActions").get_by_text("수정 후 재신청").click()
+                expect(p.locator("#trialForm input[name=name]")).to_have_value("")
+                expect(
+                    p.locator('#matrixGrid [data-uid="A-W01"][data-step="M21.01"]')
+                ).to_have_value("M21.FGA@1")
+                p.fill("#trialForm input[name=name]", "Correction")
+                p.click("#submitTrial")
+                expect(p.locator("#trialPhase")).to_contain_text("ENGR")
+                p.set_viewport_size({"width": 390, "height": 880})
+                for i in [6, 2, 5, 1, 3, 4, 0]:
+                    p.click("nav [data-page='" + str(i) + "']")
+                    assert p.evaluate("document.documentElement.scrollWidth") == 390, i
+                browser_dispatch(p, a)
+                assert not errors, errors
+            finally:
+                b.close()
+    finally:
+        s.terminate()
+        s.wait(timeout=10)
+        a.tmp.cleanup()
+
+
+def browser_dispatch(p, a):
+    """Check priority editing, selection and filtering at phone width."""
+    p.click("#dispatchOpen")
+    expect(p.locator("#dispatchContext")).to_contain_text("제약 우선")
+    p.fill("#dispatchFind", "Rush-W02")
+    expect(p.locator("#dispatchRows tbody tr")).to_have_count(1)
+    p.select_option("#priorityLevel", "HOT")
+    p.click('[data-due-hours="8"]')
+    p.fill("#priorityReason", "Expedite")
+    p.click("#prioritySave")
+    expect(p.locator("#priorityMessage")).to_contain_text("변경 완료")
+    assert a.get()["dispatch"]["order"] == ["Rush", "Normal"]
+    p.click("#priorityHistory summary")
+    expect(p.locator("#priorityLog")).to_contain_text("Expedite")
+    assert p.locator("#dispatchPanel").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    p.click('[data-due-hours="0"]')
+    p.fill("#priorityReason", "Clear")
+    p.click("#prioritySave")
+    expect(p.locator("#priorityHistory summary")).to_be_visible()
+    if not p.locator("#priorityHistory").evaluate("el=>el.open"):
+        p.click("#priorityHistory summary")
+    expect(p.locator("#priorityLog")).to_contain_text("Clear")
+    assert "due_ms" not in a.get()["lots"]["Rush"]
+    p.click("#dispatchHold")
+    expect(p.locator("#priorityMessage")).to_contain_text("보류 완료")
+    assert a.get()["dispatch"]["order"] == ["Normal"]
+    p.click("#dispatchMes")
+    expect(p.locator("#lot")).to_have_value("Rush")
+    p.click("#mesDispatch")
+    expect(p.locator("#priorityName")).to_contain_text("Rush")
+    p.click("#dispatchLot")
+    expect(p.locator("#boardName")).to_contain_text("Rush")
+    p.click("#boardDispatch")
+    p.click("#dispatchClose")
+    p.set_viewport_size({"width": 1400, "height": 950})
+    p.click("#newRun")
+    p.fill("#runForm input[name=name]", "Quick")
+    p.select_option("#runPolicy", "SPT")
+    p.click("#runForm .accent")
+    expect(p.locator("#dispatchOverview")).to_contain_text("SPT")

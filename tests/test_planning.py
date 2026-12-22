@@ -60,20 +60,8 @@ class PlanningTests(unittest.TestCase):
     def approve(self, rows):
         a = self.a
         e = a.get()["experiments"]["E"]
-        lot = a.get()["lots"]["L"]
         a.send("EDIT_SPLIT", "E", {"rows": rows, "criteria": "Evaluate"})
         a.send("SUBMIT", "E", {"plan_rev": e["plan_rev"], "split_rev": 1})
-        a.send(
-            "RESERVE",
-            "E",
-            {
-                "uids": lot["uids"],
-                "slot_revs": {"L": 1},
-                "ttl": 1800000,
-                "windows": {"L": [0, len(e.get("flow", lot["steps"]))]},
-            },
-        )
-        a.send("ALLOCATE", "E", {"reservation_rev": 5, "assignments": rows})
         exp = a.get()["experiments"]["E"]
         a.send("APPROVE", "E", {"content_hash": exp["hash"], "decision": "APPROVE"})
         return {"approval_ids": [exp["hash"]], "expected_revs": exp["lot_revs"]}

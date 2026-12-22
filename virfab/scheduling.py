@@ -6,6 +6,8 @@ from math import ceil, sqrt
 HOMES = {"FE1": "N19", "BE1": "S7", "BE2": "S13", "TS1": "S23"}
 LIMIT = (1 << 63) - 1
 Q_LIMIT = 7_200_000
+Q_WARN = 600_000
+POLICIES = ('CONSTRAINT', 'FIFO', 'EDD', 'SPT')
 
 
 def schedule(state, ms, phase, op, target, detail=None):
@@ -207,7 +209,89 @@ def q_allowed(dry_ms, load_ms):
 
 
 def priority(lot, now):
-    dry = lot["dry"]
-    urgent = dry and not lot.get("loaded_ms") and min(dry.values()) + Q_LIMIT - now <= 600000
+    margin = q_left(lot, now)
+    urgent = margin is not None and margin <= Q_WARN
     rank = 0 if urgent else 1 if lot["priority"] == "HOT" else 2
-    return rank, lot.get("due_ms", LIMIT), lot["ready_ms"], lot["id"]
+    return rank, lot.get("due_ms", LIMIT + 1), lot["ready_ms"], lot["id"]
+
+
+def q_left(lot, now):
+    if not lot["dry"] or lot.get("loaded_ms") is not None:
+        return None
+    return min(lot["dry"].values()) + Q_LIMIT - now
+
+
+def shortest_processing(master, state, lot):
+    """Nominal next-job duration, including setup, before physical admission checks."""
+    job = state["jobs"][lot["jobs"][lot["cursor"]]]
+    qty = 1 if job.get("rework") else len(job.get("batch_uids", lot["uids"]))
+    if not qty or job["state"] == "CANCELLED":
+        return None
+    candidates = []
+    for tool in job["tools"]:
+        asset = state["equipment"][tool]
+        if (
+            asset["status"] not in ("IDLE", "RUN")
+            or asset.get("unavailable")
+            or asset.get("sorting")
+        ):
+            continue
+        length = duration(master, job["step"], job["params"], tool, asset, qty)[0]
+        if tool == lot["location"]:
+            return length
+        candidates.append((asset["status"] == "RUN" or bool(asset["job"]), length))
+    return min(candidates)[1] if candidates else None
+
+
+def ready_order(master, state, estimates=None):
+    """The dispatcher and operator view share exactly one candidate ordering."""
+    now = state["ms"]
+    policy = state.get("policy", "CONSTRAINT")
+
+    def key(lot):
+        fifo = lot["ready_ms"], lot["id"]
+        if policy == "FIFO":
+            return fifo
+        if policy == "EDD":
+            return lot.get("due_ms", LIMIT + 1), *fifo
+        if policy == "SPT":
+            length = shortest_processing(master, state, lot)
+            if estimates is not None:
+                estimates[lot["id"]] = length
+            return length if length is not None else LIMIT + 1, *fifo
+        return priority(lot, now)
+
+    return sorted(
+        (
+            lot
+            for lot in state["lots"].values()
+            if lot["state"] == "READY" and lot["ready_ms"] <= now and not lot["holds"]
+        ),
+        key=key,
+    )
+
+
+def dispatch_report(master, state):
+    estimates = {}
+    ordered = ready_order(master, state, estimates)
+    windows = {}
+    now = state["ms"]
+    for lot in state["lots"].values():
+        left = q_left(lot, now)
+        if left is None:
+            continue
+        earliest = min(lot["dry"], key=lambda uid: (lot["dry"][uid], uid))
+        windows[lot["id"]] = {
+            "uid": earliest,
+            "limit_ms": now + left,
+            "remaining_ms": left,
+            "status": "EXPIRED" if left < 0 else "URGENT" if left <= Q_WARN else "OPEN",
+        }
+    return {
+        "policy": state.get("policy", "CONSTRAINT"),
+        "order": [lot["id"] for lot in ordered],
+        "estimates_ms": estimates,
+        "windows": windows,
+        "q_limit_ms": Q_LIMIT,
+        "q_warn_ms": Q_WARN,
+    }

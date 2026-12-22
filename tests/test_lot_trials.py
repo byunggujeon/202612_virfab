@@ -5,7 +5,7 @@ import unittest
 from .scenario import Scenario
 
 
-def request(a, exp, step, recipe, slots, create=None, **extra):
+def request(a, exp, step, recipe, slots, create=None, allocation="auto", **extra):
     args = {
         "lot": "L",
         "slot_rev": 0 if create else 1,
@@ -13,6 +13,8 @@ def request(a, exp, step, recipe, slots, create=None, **extra):
         "objective": "compare",
         "rows": [{"step": step, "recipe": recipe, "target": [f"L-W{i:02}" for i in slots]}],
     }
+    if allocation != "auto":
+        args["allocation"] = allocation
     if create:
         args["create"] = {"qty": 4, "carrier": "C", "plan_rev": create}
     a.send("APPLY_LOT", exp, args, **extra)
@@ -39,9 +41,6 @@ def reserve(a, name, ttl=1800000):
 
 
 def issue(a, name):
-    reserve(a, name)
-    e = a.get()["experiments"][name]
-    a.send("ALLOCATE", name, {"reservation_rev": e["rev"], "assignments": e["rows"]})
     e = a.get()["experiments"][name]
     a.send("APPROVE", name, {"content_hash": e["hash"], "decision": "APPROVE"})
     a.send("ISSUE", name, {"approval_ids": [e["hash"]], "expected_revs": e["lot_revs"]})
@@ -184,7 +183,7 @@ class TrialTests(unittest.TestCase):
         a = self.a
         a.lot("L", 2, "M20")
         a.release("L")
-        request(a, "Waiting", "M21.01", "M21.FGA@1", [1])
+        request(a, "Waiting", "M21.01", "M21.FGA@1", [1], allocation="manual")
         reserve(a, "Waiting", 1000)
         a.send("ADVANCE", args={"until": 500})
         self.assertEqual(a.get()["lots"]["L"]["wait"], "TRIAL_APPROVAL")
@@ -226,12 +225,9 @@ class TrialTests(unittest.TestCase):
     def test_newly_issued_visit_is_immutable(self):
         a = self.a
         request(a, "Gas", "M21.01", "M21.FGA@1", [2], "M20")
-        reserve(a, "Gas")
-        e = a.get()["experiments"]["Gas"]
-        a.send("ALLOCATE", "Gas", {"reservation_rev": e["rev"], "assignments": e["rows"]})
         e = a.get()["experiments"]["Gas"]
         args = {"content_hash": e["hash"], "decision": "APPROVE"}
-        a.send("APPROVE", "Gas", args, token=a.store.account("other", ["PI"]), expect="FORBIDDEN")
+        a.send("APPROVE", "Gas", args, token=a.store.account("other", ["ENGR"]), expect="FORBIDDEN")
         a.send("APPROVE", "Gas", args)
         a.send(
             "ISSUE",

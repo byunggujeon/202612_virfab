@@ -158,8 +158,8 @@ function renderAmendment(l, e) {
       actions,
     );
     if (c.status === "SUBMITTED")
-      action("개정 배정", "ALLOCATE", () =>
-        change("ALLOCATE", e, { reservation_rev: e.rev, assignments: c.rows }),
+      action("개정 자동 배정", "AUTO_ALLOCATE", () =>
+        change("AUTO_ALLOCATE", e),
       );
     if (c.status === "ALLOCATED")
       action(
@@ -198,7 +198,7 @@ function renderAmendment(l, e) {
         const feedback = prompt("반려 사유");
         if (feedback?.trim()) return change("RETURN", e, { feedback });
       },
-      owner || user.roles.includes("PNA"),
+      can("RETURN"),
     );
     action(
       "변경 요청 취소",

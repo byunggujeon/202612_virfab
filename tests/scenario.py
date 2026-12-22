@@ -93,13 +93,14 @@ class Scenario:
                 }
             )
         self.send("EDIT_SPLIT", name, {"rows": rows, "criteria": "all"})
-        self.send("SUBMIT", name, {"plan_rev": 2, "split_rev": 1})
-        if stop == "SUBMITTED":
-            return
-        self.reserve(name, lots)
+        args = {"plan_rev": 2, "split_rev": 1}
+        if stop in ("SUBMITTED", "RESERVED"):
+            args["allocation"] = "manual"
+        self.send("SUBMIT", name, args)
         if stop == "RESERVED":
+            self.reserve(name, lots)
+        if stop in ("SUBMITTED", "RESERVED"):
             return
-        self.send("ALLOCATE", name, {"reservation_rev": 5, "assignments": rows})
         exp = self.get()["experiments"][name]
         self.send("APPROVE", name, {"content_hash": exp["hash"], "decision": "APPROVE"})
         self.send("ISSUE", name, {"approval_ids": [exp["hash"]], "expected_revs": exp["lot_revs"]})

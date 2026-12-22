@@ -49,7 +49,7 @@ def installation(check):
         assert versions == "(3, 11) 2.3.5"
         master = cli(py, "main.py", "check").split()[0]
         token = cli(
-            py, "main.py", "account", "lab", "ADMIN", "PI", "PNA", "ECO", "OP", "EQ", "QA", "VIEW"
+            py, "main.py", "account", "lab", "ADMIN", "ENGR", "ECO", "OP", "EQ", "QA", "VIEW"
         )
 
         @contextmanager
@@ -141,18 +141,6 @@ def installation(check):
             ]
             command("EDIT_SPLIT", "Pilot", 1, {"rows": rows, "criteria": "all"})
             command("SUBMIT", "Pilot", 2, {"plan_rev": 1, "split_rev": 1})
-            command(
-                "RESERVE",
-                "Pilot",
-                3,
-                {
-                    "ttl": 1800000,
-                    "uids": ["W"],
-                    "windows": {"One": [0, 3]},
-                    "slot_revs": {"One": 1},
-                },
-            )
-            command("ALLOCATE", "Pilot", 4, {"reservation_rev": 4, "assignments": rows})
             e = api("runs/Trial")["experiments"]["Pilot"]
             command("APPROVE", "Pilot", 5, {"content_hash": e["hash"], "decision": "APPROVE"})
             command(

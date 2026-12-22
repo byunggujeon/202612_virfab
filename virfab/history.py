@@ -153,6 +153,7 @@ def remove_lots(db, state, lots):
             )
         return target in jobs
 
+    db.executemany("DELETE FROM notebook WHERE run=? AND lot=?", ((run,k) for k in lots))
     for table in ("physical", "samples"):
         db.executemany(f"DELETE FROM {table} WHERE run=? AND uid=?", ((run, u) for u in uids))
     removed = [
@@ -258,7 +259,7 @@ def delete(db, request):
         if scope == "lots":
             remove_lots(db, state, set(lots))
         else:
-            for table in ("samples", "physical", "events", "commands", "checkpoints", "analyses"):
+            for table in ("samples", "physical", "events", "commands", "checkpoints", "analyses", "notebook"):
                 db.execute(f"DELETE FROM {table} WHERE run=?", (run,))
             # Master revisions belong to the installation even when all Runs are gone.
             db.execute(

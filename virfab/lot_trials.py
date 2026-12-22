@@ -229,6 +229,17 @@ def signature(exp):
     )
 
 
+def reservation_targets(lot, exp):
+    route = base_steps(lot)
+    uids = {uid for row in exp["rows"] for uid in row["target"]}
+    indices = sorted({route.index(row["step"]) for row in exp["rows"]})
+    return {
+        "uids": [uid for uid in lot["uids"] if uid in uids],
+        "windows": {lot["id"]: [[i, i + 1] for i in indices]},
+        "slot_revs": {lot["id"]: lot["slot_rev"]},
+    }
+
+
 def transition(engine, exp, op, a, actor, reason):
     s = engine.s
     lot = s["lots"][exp["lots"][0]]
@@ -254,14 +265,8 @@ def transition(engine, exp, op, a, actor, reason):
         check(s, lot, exp)
         if op == "RESERVE":
             require(phase in ("SUBMITTED", "EXPIRED"), "PHASE")
-            route = base_steps(lot)
-            uids = {uid for row in exp["rows"] for uid in row["target"]}
-            indices = sorted({route.index(row["step"]) for row in exp["rows"]})
             require(
-                set(a) == {"uids", "windows", "slot_revs", "ttl"}
-                and a["uids"] == [uid for uid in lot["uids"] if uid in uids]
-                and a["windows"] == {lot["id"]: [[i, i + 1] for i in indices]}
-                and a["slot_revs"] == {lot["id"]: lot["slot_rev"]}
+                a == dict(reservation_targets(lot, exp), ttl=a["ttl"])
                 and integer(a["ttl"], 1)
                 and s["ms"] + a["ttl"] <= LIMIT,
                 "WIP_CONFLICT",

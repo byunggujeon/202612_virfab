@@ -14,6 +14,11 @@
   <script defer src="/experiments.js"></script>
   <script defer src="/workspace.js"></script>
   <script defer src="/matrix.js"></script>
+  <link rel="stylesheet" href="/engineer.css" />
+  <script defer src="/engineer.js"></script>
+  <script defer src="/tracking.js"></script>
+  <link rel="stylesheet" href="/dispatch.css" />
+  <script defer src="/dispatch.js"></script>
   <header>
     <strong><span class="fabMark" aria-hidden="true"></span>Virtual Fab</strong
     ><span class="brandSub">NMOS_01</span><span id="identity"></span
@@ -62,6 +67,14 @@
             <option value="">기준 F08</option>
             <option value="LINKED@1">공정 연계 실험 · LINKED@1</option>
             <option value="LINKED@2">PR 박리·후속 세정 연계 · LINKED@2</option>
+          </select></label
+        >
+        <label
+          >Lot 배정 정책<select name="policy" id="runPolicy">
+            <option value="CONSTRAINT">제약 우선 · Q 긴급 → HOT → 일반</option>
+            <option value="FIFO">FIFO · 먼저 준비된 Lot</option>
+            <option value="EDD">EDD · 납기가 빠른 Lot</option>
+            <option value="SPT">SPT · 다음 공정이 짧은 Lot</option>
           </select></label
         >
         <div id="modelSettings" hidden>
@@ -166,7 +179,9 @@
     </dialog>
     <div id="workspace" hidden>
       <nav aria-label="주요 업무">
-        <button data-page="0">현황</button><button data-page="1">MES</button>
+        <button data-page="0">현황</button
+        ><button data-page="6" id="deskNav" hidden>내 업무</button
+        ><button data-page="1">MES</button>
         <button data-page="5">Lot 실험</button
         ><button data-page="2">ECO</button> <button data-page="3">데이터</button
         ><button data-page="4">운영 관리</button>
@@ -198,9 +213,11 @@
                 <label
                   ><input id="queueActive" type="checkbox" /> 진행 중만</label
                 >
+                <button id="dispatchOpen">배정·납기 관리</button>
                 <button id="queueAll">전체 보기</button>
               </div>
             </div>
+            <div id="dispatchOverview"></div>
             <div id="queue"></div>
           </div>
           <details class="card" id="fabUsePanel">
@@ -354,6 +371,10 @@
             </button>
             <button id="releaseLot">투입</button><button id="hold">보류</button>
           </div>
+          <div id="mesDispatchBar">
+            <button id="mesDispatch">배정·납기 관리</button
+            ><span id="mesPriority"></span>
+          </div>
           <div id="lotDetail"></div>
           <div id="mesTrials"></div>
           <div class="card" id="storage" hidden>
@@ -374,6 +395,7 @@
           <details class="card" id="genealogy" hidden>
             <summary>Wafer 계보와 현재 위치</summary>
             <p id="balance"></p>
+            <button id="mesWafer">Wafer 이력 보기</button>
             <div id="waferList"></div>
             <div id="sortHistory"></div>
             <div id="scrapHistory"></div>
@@ -600,6 +622,31 @@
             <form id="trialForm">
               <h2>실험 추가</h2>
               <small id="draftLocation"></small>
+              <div class="draftStrip">
+                <span id="draftStatus" role="status"></span>
+                <button type="button" id="storeDraft">초안 저장</button>
+                <button type="button" id="reloadDraft">저장본 복구</button>
+                <button type="button" id="resetNote">초안 삭제</button>
+              </div>
+              <details id="library" class="card">
+                <summary>템플릿 · 기존 실험 복제 · 반려 후 재신청</summary>
+                <p>
+                  같은 경로의 조건을 Slot 번호로 옮깁니다. 실험 ID는 새로
+                  입력하세요.
+                </p>
+                <div class="row">
+                  <label>불러올 조건<select id="librarySelect"></select></label>
+                  <button type="button" id="loadPattern">조건 불러오기</button>
+                </div>
+                <div class="row">
+                  <label
+                    >템플릿 이름<input id="patternLabel" maxlength="80"
+                  /></label>
+                  <button type="button" id="savePattern">
+                    현재 조건을 템플릿으로 저장
+                  </button>
+                </div>
+              </details>
               <div class="row" id="copyPlanBox" hidden>
                 <label>발행된 공통 Plan<select id="copyPlan"></select></label>
                 <button type="button" id="copyPlanAction">
@@ -727,10 +774,25 @@
               <p id="trialCount" role="status"></p>
               <div id="trialDraft"></div>
               <p>
-                진행 중인 Lot은 신청한 공정 직전까지 진행합니다. 발행 전까지
-                해당 공정에서 대기하며 M21 열처리 조건은 M20 세정 전에
-                확정합니다.
+                신청과 동시에 대상 Wafer를 예약하고 배정합니다. 신청자가 조건을
+                검토하고 ENGR 승인을 마치면 ECO가 EPS를 발행할 수 있습니다. 진행
+                중인 Lot은 신청한 공정 직전까지 진행합니다. 발행 전까지 해당
+                공정에서 대기하며 M21 열처리 조건은 M20 세정 전에 확정합니다.
               </p>
+              <details class="card" id="batchPanel">
+                <summary>여러 Lot에 같은 조건 신청</summary>
+                <p>
+                  같은 경로와 선행 조건의 Lot에 Slot 기준으로 적용합니다. 추가
+                  실험 ID는 원본 ID 뒤에 Lot ID를 붙입니다. 한 건이라도 충돌하면
+                  모두 취소합니다.
+                </p>
+                <div id="batchTargets"></div>
+              </details>
+              <details id="preflight" class="card">
+                <summary>신청 전 전체 Wafer 검토</summary>
+                <p id="reviewSummary"></p>
+                <div id="reviewGrid"></div>
+              </details>
               <button class="accent" id="submitTrial">Lot 실험 신청</button>
             </form>
           </details>
@@ -791,6 +853,7 @@
               ><button id="split">Split 저장</button>
             </div>
           </div>
+          <p>신청 시 자동 예약·배정 → 신청자 ENGR 승인 → ECO의 EPS 발행</p>
           <div id="sharing" class="card" hidden></div>
           <div id="approval" class="row"></div>
           <div id="expDetail"></div>
@@ -1472,7 +1535,8 @@
                       <p id="boardContext"></p>
                     </div>
                     <div class="actions">
-                      <button id="boardMes">MES 열기</button
+                      <button id="boardDispatch">배정·납기 관리</button
+                      ><button id="boardMes">MES 열기</button
                       ><button id="boardEdit" class="accent">
                         조건표로 신청
                       </button>
@@ -1481,6 +1545,31 @@
                   <div id="boardProgress"></div>
                   <p id="boardMessage"></p>
                   <div id="boardStats"></div>
+                </div>
+                <div class="card" id="journeyCard">
+                  <div class="heading">
+                    <h2>공정 경로와 완료 예상</h2>
+                    <button id="focusStep">현재 공정</button>
+                  </div>
+                  <div id="journeyFacts"></div>
+                  <div class="routeLegend">
+                    <span data-phase="done">완료</span
+                    ><span data-phase="current">현재</span
+                    ><span data-phase="experiment">실험</span
+                    ><span data-phase="pending">발행 대기</span
+                    ><span>예정</span>
+                  </div>
+                  <div id="routeStrip" aria-label="공정 경로"></div>
+                  <div id="stepFocus"></div>
+                  <small
+                    >가상 시각 기준 추정치입니다. 현재 장비 점유와 예약 정비를
+                    반영하며 향후 반송·경합·고장 시간은 제외합니다. 색상 막대를
+                    선택해 공정별로 확인하세요.</small
+                  >
+                  <details id="routeDetails">
+                    <summary>전체 공정 및 병목 후보</summary>
+                    <div id="routeRows"></div>
+                  </details>
                 </div>
                 <div class="card">
                   <div class="heading">
@@ -1497,7 +1586,8 @@
                       <label
                         ><input type="checkbox" id="boardOnly" /> 대상만</label
                       >
-                      <button id="boardCsv">조건표 CSV</button>
+                      <button id="waferOpen">Wafer 이력</button
+                      ><button id="boardCsv">조건표 CSV</button>
                     </div>
                   </div>
                   <small
@@ -1516,7 +1606,151 @@
             </div>
           </div>
         </section>
+        <section id="desk" hidden>
+          <div class="heading">
+            <div>
+              <h1>내 업무</h1>
+              <p id="deskIntro"></p>
+            </div>
+            <button id="deskNew" class="accent">신규 Lot 실험</button>
+          </div>
+          <div id="deskCounts"></div>
+          <div class="card">
+            <div class="heading">
+              <h2 id="deskTitle">내 실험</h2>
+              <input
+                id="deskFind"
+                type="search"
+                placeholder="실험 ID, 제목, Lot 검색"
+                aria-label="내 실험 검색"
+              />
+            </div>
+            <small
+              >현재 운전에서 내가 신청한 실험입니다. 보류와 분석 가능 건수는
+              다른 상태에도 포함됩니다.</small
+            >
+            <div id="deskRows"></div>
+          </div>
+          <div class="card">
+            <div class="heading"><h2>저장한 조건 템플릿</h2></div>
+            <div id="deskTemplates"></div>
+          </div>
+        </section>
       </article>
     </div>
+    <dialog id="dispatchPanel" aria-labelledby="dispatchTitle">
+      <div class="heading">
+        <div>
+          <h2 id="dispatchTitle">Lot 배정·납기 관리</h2>
+          <div id="dispatchContext"></div>
+        </div>
+        <div class="actions">
+          <button id="dispatchRefresh">새로고침</button
+          ><button id="dispatchClose">닫기</button>
+        </div>
+      </div>
+      <div id="dispatchFilters" aria-label="Lot 상태 필터"></div>
+      <div id="dispatchTools" class="row">
+        <input
+          type="search"
+          id="dispatchFind"
+          aria-label="Lot 검색"
+          placeholder="Lot, FOUP, UID, 제품, Plan, 공정, 실험"
+        />
+        <label
+          >정렬<select id="dispatchSort">
+            <option value="rank">배정 검토 순서</option>
+            <option value="due">납기 빠른 순</option>
+            <option value="q">Q 여유 적은 순</option>
+            <option value="id">Lot ID 순</option>
+          </select></label
+        >
+        <span id="dispatchCount"></span>
+      </div>
+      <div id="dispatchRows"></div>
+      <small id="dispatchNote"></small>
+      <div id="dispatchDetail">
+        <div class="heading">
+          <h2 id="priorityName"></h2>
+          <div class="actions">
+            <button id="dispatchLot">Lot 실험</button
+            ><button id="dispatchMes">MES 열기</button
+            ><button id="dispatchHold">보류</button>
+          </div>
+        </div>
+        <p id="dispatchReason"></p>
+        <form id="priorityForm">
+          <div class="row">
+            <label
+              >우선순위<select id="priorityLevel">
+                <option value="NORMAL">일반</option>
+                <option value="HOT">HOT</option>
+              </select></label
+            >
+            <label
+              >납기 · 가상 시각 (ms)<input
+                id="priorityDue"
+                type="number"
+                min="0"
+                max="9007199254740991"
+                step="1"
+                placeholder="미지정"
+            /></label>
+            <div class="actions">
+              <button type="button" data-due-hours="1">1시간 뒤</button
+              ><button type="button" data-due-hours="8">8시간 뒤</button
+              ><button type="button" data-due-hours="24">1일 뒤</button
+              ><button type="button" data-due-hours="0">납기 해제</button>
+            </div>
+            <label
+              >변경 사유<input
+                id="priorityReason"
+                required
+                maxlength="250"
+                placeholder="예시 · 긴급 분석 요청"
+            /></label>
+            <button id="prioritySave" class="accent">변경 적용</button>
+          </div>
+          <small id="priorityHint"></small>
+        </form>
+        <div id="priorityMessage" role="status"></div>
+        <details id="priorityHistory">
+          <summary>우선순위·납기 변경 이력</summary>
+          <div id="priorityLog"></div>
+        </details>
+      </div>
+    </dialog>
+    <dialog id="waferHistory">
+      <div class="heading">
+        <h2>Wafer 통합 이력</h2>
+        <button id="waferClose">닫기</button>
+      </div>
+      <div class="row">
+        <label>Wafer UID<select id="waferId"></select></label>
+        <label
+          >유형<select id="eventKind">
+            <option value="">전체</option>
+            <option>공정</option>
+            <option>실험</option>
+            <option>보류·처분</option>
+            <option>계측·검사</option>
+          </select></label
+        >
+        <input
+          id="eventFind"
+          type="search"
+          placeholder="공정, 장비, Recipe, 실험"
+          aria-label="Wafer 이력 검색"
+        />
+        <button id="eventCSV">이력 CSV</button>
+      </div>
+      <p id="waferMeta"></p>
+      <div id="waferFacts"></div>
+      <small
+        >가상 시각순 이력입니다. 공정 시작은 작업 단위, 완료는 해당 UID
+        기준입니다. Chamber는 PVD 기록 또는 공정 시간 모델을 사용합니다.</small
+      >
+      <div id="waferEvents"></div>
+    </dialog>
   </main>
 </html>

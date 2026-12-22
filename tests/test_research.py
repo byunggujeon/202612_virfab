@@ -46,8 +46,7 @@ def publish(a, name="E"):
     if c["status"] == "REVIEW":
         a.send("CONFIRM_CANCEL", name, {"job_revs": c["job_revs"], "approvals": [c["hash"]]})
     else:
-        a.send("ALLOCATE", name, {"reservation_rev": e["rev"], "assignments": c["rows"]})
-        c = a.get()["experiments"][name]["change"]
+        assert c["status"] == "ALLOCATED"
         a.send("APPROVE", name, {"decision": "APPROVE", "content_hash": c["hash"]})
         a.send("ISSUE", name, {"expected_revs": c["job_revs"], "approval_ids": [c["hash"]]})
 
@@ -107,7 +106,7 @@ class Research(unittest.TestCase):
             a,
             "M21.01",
             {1: "R-M21.01@1"},
-            token=a.store.account("Other", ["PI"]),
+            token=a.store.account("Other", ["ENGR"]),
             expect="FORBIDDEN",
         )
         change(a, "M21.01", {1: "GOX84@1"}, expect="INVALID_TARGET")

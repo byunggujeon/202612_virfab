@@ -22,6 +22,7 @@ LOT = {
 }
 ECO = {
     "APPLY_LOT",
+    "AUTO_ALLOCATE",
     "CREATE_EXP",
     "EDIT_PLAN",
     "EDIT_SPLIT",
@@ -40,7 +41,11 @@ ECO = {
 }
 EQ = {"SET_PM", "SET_AUTO_PM", "FAIL", "REPAIR", "QUALIFY", "SET_DUMMY"}
 EXTENSIONS = {
-    "APPLY_LOT": {"role": "PI", "arguments": "lot,slot_rev,title,objective,rows,create?"},
+    "APPLY_LOT": {
+        "role": "ENGR",
+        "arguments": "lot,slot_rev,title,objective,rows,create?,allocation?,copies?,draft?",
+    },
+    "AUTO_ALLOCATE": {"role": "ENGR", "arguments": "joint?"},
     "CHECKPOINT": {"role": "ADMIN", "arguments": "checkpoint_id"},
     "SET_AUTO_PM": {"role": "EQ", "arguments": "enabled"},
     "SCAN_SORT": {"role": "OP", "arguments": "moved,scan"},
@@ -101,12 +106,13 @@ def digest(value):
     return hashlib.sha256(data.encode(value).encode()).hexdigest()
 
 
+def canonical_roles(roles):
+    """Read v1.0 contract labels and existing account records without rewriting them."""
+    return {"ENGR" if role in ("PI", "PNA", "참여 PI") else role for role in roles}
+
+
 def permitted(rule, roles):
-    return (
-        "PI" in roles
-        if rule["role"] == "참여 PI"
-        else bool(roles.intersection(rule["role"].split("/")))
-    )
+    return bool(roles & canonical_roles(rule["role"].split("/")))
 
 
 def validate(master, roles, cmd):
@@ -138,8 +144,9 @@ def validate(master, roles, cmd):
     allowed = {k.rstrip("?") for k in fields}
     allowed.update(
         {
-            "CREATE_RUN": ["response", "settings"],
+            "CREATE_RUN": ["response", "settings", "policy"],
             "CREATE_EXP": ["read_samples"],
+            "SUBMIT": ["allocation", "joint"],
             "RESERVE": ["joint"],
             "EDIT_PLAN": ["flow", "stops"],
             "APPROVE": ["valid_until"],
@@ -154,6 +161,12 @@ def validate(master, roles, cmd):
     if op == "IMPORT_STATE":
         allowed.update(("prior", "fail_uid", "source_lot", "source_rev"))
     require(required <= cmd["args"].keys() <= allowed, "FIELD", 400, fields=fields)
+    if op in ("SUBMIT", "APPLY_LOT"):
+        require(cmd["args"].get("allocation", "auto") in ("auto", "manual"), "FIELD", 400)
+    if "joint" in cmd["args"]:
+        joint = cmd["args"]["joint"]
+        require(isinstance(joint, list) and all(identifier(key) for key in joint), "FIELD", 400)
+        require(cmd["args"].get("allocation") != "manual", "FIELD", 400)
 
 
 def clock(engine, cmd):
@@ -388,7 +401,7 @@ def transfer_action(engine, lot, op, args, actor):
     return result
 
 
-def lot_action(engine, lot, op, args, actor):
+def lot_action(engine, lot, op, args, actor, reason=None):
     s = engine.s
     require(lot["state"] != "DONE", "PHASE")
     require(not lot.get("sorting") and not lot.get("disposition"), "LOCKED", 409)
@@ -411,9 +424,20 @@ def lot_action(engine, lot, op, args, actor):
         require(
             lot["lifecycle"] == "ACTIVE"
             and args["priority"] in ("HOT", "NORMAL")
-            and integer(args.get("due_ms", 0))
+            and (args.get("due_ms") is None or integer(args["due_ms"]))
         )
-        lot.update(args)
+        before = {"priority": lot["priority"], "due_ms": lot.get("due_ms")}
+        lot["priority"] = args["priority"]
+        if "due_ms" in args:
+            if args["due_ms"] is None:
+                lot.pop("due_ms", None)
+            else:
+                lot["due_ms"] = args["due_ms"]
+        after = {"priority": lot["priority"], "due_ms": lot.get("due_ms")}
+        if before != after:
+            lot.setdefault("priority_history", []).append(
+                {"ms": s["ms"], "actor": actor, "reason": reason, "before": before, "after": after}
+            )
         schedule(s, s["ms"] + 1, 50, "DISPATCH", lot["id"])
     else:
         require(lot["state"] == "CREATED", "PHASE")
@@ -549,6 +573,14 @@ def allocation(s, exp):
         if other != exp and other["status"] in ("RESERVED", "ALLOCATED", "APPROVED", "ISSUED"):
             require(not set(exp["lots"]).intersection(other["lots"]), "WIP_CONFLICT", 409)
     return lots
+
+
+def plan_targets(lots, exp):
+    return {
+        "uids": [uid for lot in lots for uid in lot["uids"]],
+        "windows": {lot["id"]: [0, len(exp.get("flow", lot["steps"]))] for lot in lots},
+        "slot_revs": {lot["id"]: lot["slot_rev"] for lot in lots},
+    }
 
 
 def approval_hash(exp):
@@ -733,11 +765,8 @@ def experiment(engine, exp, op, a, actor, reason):
             exp["source_slots"] = {lot["id"]: dict(lot["slot_map"]) for lot in lots}
         else:
             exp.pop("source_slots", None)
-        slots = {l["id"]: l["slot_rev"] for l in lots}
         require(
-            a["uids"] == [u for l in lots for u in l["uids"]]
-            and a["slot_revs"] == slots
-            and a["windows"] == {l["id"]: [0, len(exp.get("flow", l["steps"]))] for l in lots}
+            all(a[key] == value for key, value in plan_targets(lots, exp).items())
             and integer(a["ttl"], 1)
             and s["ms"] + a["ttl"] <= LIMIT,
             "WIP_CONFLICT",
@@ -1060,7 +1089,104 @@ def logistics(engine, cmd, actor):
     return obj
 
 
-def apply(engine, cmd, actor, roles):
+def experiment_step(engine, exp, op, args, actor, reason):
+    if exp.get("lot_scope"):
+        from .lot_trials import transition
+
+        transition(engine, exp, op, args, actor, reason)
+    else:
+        experiment(engine, exp, op, args, actor, reason)
+
+
+def auto_allocate(engine, exp, reason, joint):
+    """Advance only to final review, inside the submitting command's transaction."""
+    from .lot_trials import reservation_targets
+
+    s = engine.s
+    change = exp.get("change")
+    scoped = exp.get("lot_scope")
+    require(not joint or (not change and not scoped and exp["status"] == "SUBMITTED"), "PHASE")
+    if change:
+        # A revision already holds its unstarted jobs at submission.
+        require(change["status"] == "SUBMITTED", "PHASE")
+        assignments = change["rows" if scoped else "after"]
+    else:
+        if exp["status"] != "RESERVED":
+            require(
+                exp["status"] == "SUBMITTED" or (scoped and exp["status"] == "EXPIRED"), "PHASE"
+            )
+            lots = [s["lots"][key] for key in exp["lots"]]
+            if scoped:
+                targets = reservation_targets(lots[0], exp)
+            else:
+                targets = dict(plan_targets(lots, exp), joint=joint)
+            experiment_step(engine, exp, "RESERVE", dict(targets, ttl=1800000), "SYSTEM", reason)
+        assignments = exp["rows"]
+    args = {"reservation_rev": exp["rev"], "assignments": assignments}
+    experiment_step(engine, exp, "ALLOCATE", args, "SYSTEM", reason)
+
+
+def apply_lots(engine, cmd, actor):
+    """Apply the same physical slots to each selected Lot within one savepoint."""
+    from . import lot_trials
+
+    s, args = engine.s, cmd["args"]
+    copies = args.get("copies", [])
+    require(isinstance(copies, list), "FIELD")
+    if copies:
+        require("create" not in args and args.get("allocation") != "manual", "FIELD")
+    require(cmd["target"] not in s["experiments"], "EXISTS", 409)
+    first = lot_trials.submit(engine, cmd, actor)
+    if args.get("allocation") != "manual":
+        auto_allocate(engine, first, cmd["reason"], [])
+    source = s["lots"][args["lot"]]
+    used = {source["id"]}
+    for item in copies:
+        require(
+            isinstance(item, dict)
+            and set(item) == {"id", "lot", "slot_rev"}
+            and identifier(item["id"])
+            and identifier(item["lot"])
+            and integer(item["slot_rev"], 1),
+            "FIELD",
+        )
+        key = item["lot"]
+        require(key not in used and item["id"] not in s["experiments"], "EXISTS", 409)
+        used.add(key)
+        dest = s["lots"].get(key)
+        require(
+            dest
+            and dest["plan_rev"] == source["plan_rev"]
+            and (dest["snapshot"] or {}).get("prior") == (source["snapshot"] or {}).get("prior"),
+            "INVALID_PLAN",
+            409,
+            lot=key,
+        )
+        rows = []
+        for row in args["rows"]:
+            slots = {source["slot_map"][u] for u in row["target"]}
+            uids = [u for u in dest["uids"] if dest["slot_map"][u] in slots]
+            require(len(uids) == len(slots), "INVALID_TARGET", 409, lot=key)
+            rows.append(dict(row, target=uids))
+        other = lot_trials.submit(
+            engine,
+            {
+                "target": item["id"],
+                "args": {
+                    "lot": key,
+                    "slot_rev": item["slot_rev"],
+                    "title": args["title"],
+                    "objective": args["objective"],
+                    "rows": rows,
+                },
+            },
+            actor,
+        )
+        auto_allocate(engine, other, cmd["reason"], [])
+    return first
+
+
+def apply(engine, cmd, actor):
     s = engine.s
     op, name, a = cmd["op"], cmd["target"], cmd["args"]
     require(s["status"] != "CLOSED", "CLOSED", 409)
@@ -1099,10 +1225,7 @@ def apply(engine, cmd, actor, roles):
     rev = obj["rev"] if obj else 0
     require(rev == cmd["expected_rev"], "STALE", 409, current_rev=rev, affected_ids=[name])
     if op == "APPLY_LOT":
-        from . import lot_trials
-
-        require(not obj, "EXISTS", 409)
-        obj = lot_trials.submit(engine, cmd, actor)
+        obj = apply_lots(engine, cmd, actor)
     elif op in ("CREATE_LOT", "CREATE_EXP"):
         require(not obj, "EXISTS", 409)
         if op == "CREATE_LOT":
@@ -1136,16 +1259,16 @@ def apply(engine, cmd, actor, roles):
         if op in ("FAB_OUT", "RECEIVE"):
             obj = transfer_action(engine, s["lots"][name], op, a, actor)
         elif op in LOT:
-            lot_action(engine, obj, op, a, actor)
+            lot_action(engine, obj, op, a, actor, cmd["reason"])
         elif op in ECO:
-            if op == "RETURN":
-                require("PNA" in roles or actor == obj["pi"], "FORBIDDEN", 403)
-            if obj.get("lot_scope"):
-                from . import lot_trials
-
-                lot_trials.transition(engine, obj, op, a, actor, cmd["reason"])
-            else:
-                experiment(engine, obj, op, a, actor, cmd["reason"])
+            if op != "AUTO_ALLOCATE":
+                experiment_step(engine, obj, op, a, actor, cmd["reason"])
+            if (
+                op == "AUTO_ALLOCATE"
+                or (op == "SUBMIT" and a.get("allocation") != "manual")
+                or (op == "REVISE" and obj.get("lot_scope"))
+            ):
+                auto_allocate(engine, obj, cmd["reason"], a.get("joint", []))
         elif op in EQ:
             equipment(engine, obj, op, a, actor, cmd["reason"])
         else:

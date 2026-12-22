@@ -69,7 +69,7 @@ class Monitored(Engine):
         if op == "ADVANCE":
             cmd["epoch"] = s["epoch"]
         validate(self.master, ROLES, cmd)
-        result = apply(self, cmd, "engineer", ROLES)
+        result = apply(self, cmd, "engineer")
         audit(self.db, s["id"], s["ms"], "engineer", ROLES, cmd, "OK")
         return result
 

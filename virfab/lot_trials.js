@@ -3,8 +3,8 @@ const trialLive = ["SUBMITTED", "RESERVED", "ALLOCATED", "APPROVED"];
 const trialStage = {
   SUBMITTED: "신청",
   RESERVED: "예약",
-  ALLOCATED: "배정 확정",
-  APPROVED: "승인",
+  ALLOCATED: "ENGR 승인 대기",
+  APPROVED: "ECO 발행 대기",
   ISSUED: "발행",
   RETURNED: "반려",
   CANCELLED: "철회",
@@ -141,7 +141,7 @@ function trialReview() {
   $("trialSummary").textContent = [
     e.title,
     e.objective,
-    "PI " + e.pi,
+    "ENGR " + e.pi,
     "개정 " + e.plan_rev,
     e.status === "RESERVED" ? "만료 " + e.expires + " ms" : "",
     e.feedback,
@@ -160,30 +160,11 @@ function trialReview() {
     box.append(b);
     return b;
   }
-  const route = l.trial_route || l.steps;
-  if (["SUBMITTED", "EXPIRED"].includes(e.status)) {
-    const uids = l.uids.filter((uid) =>
-      e.rows.some((row) => row.target.includes(uid)),
-    );
-    const indices = [...new Set(e.rows.map((r) => route.indexOf(r.step)))].sort(
-      (a, b) => a - b,
-    );
-    button("30분 예약", "RESERVE", () =>
-      change("RESERVE", e, {
-        uids,
-        ttl: 1800000,
-        windows: { [l.id]: indices.map((i) => [i, i + 1]) },
-        slot_revs: { [l.id]: l.slot_rev },
-      }),
-    );
-  }
-  if (e.status === "RESERVED")
-    button("배정 확정", "ALLOCATE", () =>
-      change("ALLOCATE", e, { reservation_rev: e.rev, assignments: e.rows }),
-    );
+  if (["SUBMITTED", "RESERVED", "EXPIRED"].includes(e.status))
+    button("자동 배정", "AUTO_ALLOCATE", () => change("AUTO_ALLOCATE", e));
   if (e.status === "ALLOCATED")
     button(
-      "PI 승인",
+      "ENGR 승인",
       "APPROVE",
       () => change("APPROVE", e, { content_hash: e.hash, decision: "APPROVE" }),
       owner,
@@ -216,7 +197,7 @@ function trialReview() {
         const feedback = prompt("반려 사유");
         if (feedback?.trim()) return change("RETURN", e, { feedback });
       },
-      owner || user.roles.includes("PNA"),
+      can("RETURN"),
     );
   }
   if ([...trialLive, "EXPIRED", "RETURNED"].includes(e.status))
@@ -229,6 +210,11 @@ function trialReview() {
       },
       owner,
     );
+  if (e.status === "RETURNED" && owner)
+    button("수정 후 재신청", "APPLY_LOT", () => {
+      if ($("trialForm").hidden) throw Error($("trialContext").textContent);
+      usePattern(copyApplication(e));
+    });
   box.firstElementChild?.classList.add("accent");
 }
 $("trialSelect").onchange = trialReview;
@@ -295,7 +281,7 @@ function renderTrials() {
       "공통 Plan으로 발행한 Lot입니다. 아래 실험의 EPS 변경 검토를 사용하세요.";
   else if (l && l.plan_rev !== "FULL" && !l.snapshot)
     msg = "MES에서 선행 상태를 계산한 뒤 신청하세요.";
-  else if (!can("APPLY_LOT")) msg = "새 신청은 PI 권한이 필요합니다.";
+  else if (!can("APPLY_LOT")) msg = "새 신청은 ENGR 권한이 필요합니다.";
   else if (state.status === "CLOSED") msg = "종료된 운전입니다.";
   $("trialPriorBox").hidden = profile !== "M15";
   const prior = fresh
@@ -351,9 +337,10 @@ function renderTrials() {
     (l ? l.id : "신규 Lot") +
     " · " +
     uids.length +
-    "장 · 이 탭에서 작성한 조건은 운전을 바꾸거나 브라우저를 새로고침하면 초기화됩니다.";
+    "장 · 조건과 실험 정보는 현재 계정과 운전에 자동 저장됩니다.";
   const changed = trialKey !== context;
   if (changed) {
+    flushNote();
     switchDraft(context, fresh);
     $("trialStep").replaceChildren();
     const slots = uids.map((uid, i) => [String(l?.slot_map[uid] ?? i + 1)]);
@@ -381,6 +368,7 @@ function renderTrials() {
         (preferred.includes(k) ? "" : " · POR"),
     ]),
   );
+  batchList(changed);
   if (
     changed ||
     routeChanged ||
@@ -495,6 +483,8 @@ function previewTrial() {
   const rows = trialRows();
   const error = validateTrialRows(rows);
   recordDraft(rows);
+  saveSoon();
+  showReview();
   if (!$("matrixEditor").hidden) renderMatrix();
   $("trialCount").classList.toggle("warning", !!error);
   $("trialCount").textContent =
@@ -552,30 +542,62 @@ $("trialForm").onsubmit = async (event) => {
     ...r,
     target: l ? r.target : r.target.map((uid) => lot + "-" + uid),
   }));
-  await send(
-    "APPLY_LOT",
-    { id: name.trim(), rev: 0 },
-    {
-      lot,
-      slot_rev: l?.slot_rev || 0,
-      title,
-      objective,
-      rows,
-      ...(!l
-        ? {
-            create: {
-              plan_rev: profile,
-              qty: +$("trialQty").value,
-              carrier,
-              ...(profile === "M15" && $("trialPrior").value
-                ? { prior: $("trialPrior").value }
-                : {}),
-            },
-          }
-        : {}),
-    },
-  );
+  const copies = batchRequests(name.trim());
+  if (copies.length) {
+    $("preflight").open = true;
+    showReview();
+    if ($("reviewSummary").classList.contains("warning"))
+      throw Error("추가 Lot의 Slot을 확인하세요.");
+    if (
+      !confirm(
+        "각 Lot에 별도 신청합니다.\n" +
+          [name, ...copies.map((x) => x.id)].join("\n"),
+      )
+    )
+      return;
+  }
+  const session = editSession,
+    id = noteKey();
+  if (session.sending) return;
+  saveSoon();
+  session.sending = true;
+  $("trialForm").inert = true;
+  try {
+    await finishNoteWrites();
+    if (session.failed) throw session.failed;
+    if (scope !== run || submittedKey !== trialKey)
+      throw Error("작성 대상이 변경되었습니다. 다시 확인하세요.");
+    await send(
+      "APPLY_LOT",
+      { id: name.trim(), rev: 0 },
+      {
+        lot,
+        slot_rev: l?.slot_rev || 0,
+        title,
+        objective,
+        rows,
+        copies,
+        ...(session.rev ? { draft: { id, rev: session.rev } } : {}),
+        ...(!l
+          ? {
+              create: {
+                plan_rev: profile,
+                qty: +$("trialQty").value,
+                carrier,
+                ...(profile === "M15" && $("trialPrior").value
+                  ? { prior: $("trialPrior").value }
+                  : {}),
+              },
+            }
+          : {}),
+      },
+    );
+  } finally {
+    session.sending = false;
+    $("trialForm").inert = false;
+  }
   if (scope !== run) return;
+  library.delete(id);
   dropSubmittedDraft(submittedKey, !l);
   if (submittedKey !== trialKey || tab !== 2) {
     if (submittedKey === trialKey) trialKey = "";

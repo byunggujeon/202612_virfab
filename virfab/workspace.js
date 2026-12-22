@@ -8,6 +8,7 @@ const menuIcons = [
   "M4 20V4m0 16h17M8 15v-4m5 4V6m5 9V9",
   "M4 7h10m4 0h2M4 17h2m4 0h10M14 4h4v6h-4zM6 14h4v6H6z",
   "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4",
+  "M4 5h4V3h8v2h4v16H4zM8 5v2h8V5M8 12l2 2 5-5M8 18h8",
 ];
 nav.forEach((btn, i) => {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -127,6 +128,7 @@ $("boardCreate").onclick = () => openTrialEditor(null, null, true);
 $("queueActive").onchange = () => drawQueue(values(state.lots));
 
 function drawQueue(lots) {
+  dispatchOverview(lots);
   const include = lots.filter(
     (l) =>
       !$("queueActive").checked ||
@@ -301,6 +303,7 @@ function showBoard() {
       : "아직 입고된 Lot이 없습니다. 신규 Lot 실험으로 시작하세요.";
     return;
   }
+  loadJourney(lot);
   const exps = trialList(lot);
   const blocked =
     lot.auto_split || lot.sort_stops?.length
@@ -321,9 +324,11 @@ function showBoard() {
   );
   $("boardContext").textContent = [
     lot.carrier,
+    lot.location,
     lot.plan_rev,
     lot.qty + "장",
     lot.steps[lot.cursor] || lot.lifecycle,
+    dispatchSummary(lot),
   ].join("  ·  ");
   $("boardMes").onclick = () => openMesLot(lot);
   $("boardEdit").disabled = !enabled;
@@ -360,17 +365,17 @@ function showBoard() {
   }
   $("boardStudy").onclick = () => boardResults(lot);
   const next = {
-    SUBMITTED: "예약",
-    RESERVED: "배정",
-    ALLOCATED: "PI 승인",
+    SUBMITTED: "자동 배정",
+    RESERVED: "자동 배정",
+    ALLOCATED: "ENGR 승인",
     APPROVED: "발행",
     REVIEW: "철회 검토",
-    EXPIRED: "재예약",
+    EXPIRED: "자동 배정",
   };
   const rows = exps.map((e) => ({
     실험: e.id,
     제목: e.title,
-    PI: e.pi,
+    ENGR: e.pi,
     상태: e.change ? "변경 검토" : trialStage[e.status],
     Wafer: new Set(e.rows.flatMap((r) => r.target)).size,
     공정: [...new Set(e.rows.map((r) => r.step))].join(", "),
@@ -385,7 +390,7 @@ function showBoard() {
       const e = exps[i];
       const action =
         e.change?.status === "SUBMITTED"
-          ? "개정 배정"
+          ? "개정 자동 배정"
           : next[e.change?.status || e.status] || "상세";
       tr.cells[6].append(
         draftButton(action + " 열기", () => openTrialEditor(lot, e)),
@@ -496,6 +501,7 @@ function drawWaferStatus(lot, electrical) {
       if (i === 1)
         td.append(
           draftButton(v, () => boardResults(lot, v, electrical.get(v))),
+          draftButton("이력", () => openWafer(lot, v)),
         );
       else if (i === 2) {
         const [done, total] = v.split(" / ").map(Number);

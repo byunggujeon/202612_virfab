@@ -1,0 +1,179 @@
+#dispatchPanel {
+  width: min(1440px, 96vw);
+  max-width: 96vw;
+  max-height: 94vh;
+  overflow: auto;
+  color: var(--ink);
+}
+#dispatchPanel .heading,
+#dispatchPanel .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#dispatchPanel .heading {
+  justify-content: space-between;
+}
+#dispatchPanel h2 {
+  margin: 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+#dispatchOverview,
+#mesDispatchBar,
+#dispatchContext,
+#dispatchCount,
+#dispatchReason {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#dispatchOverview,
+#mesDispatchBar {
+  margin-bottom: 12px;
+}
+#mesDispatchBar button {
+  margin-right: 10px;
+}
+#dispatchPanel #dispatchFilters {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0 12px;
+}
+#dispatchFilters button {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 14px;
+}
+#dispatchFilters button strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+#dispatchFilters [aria-pressed="true"] {
+  color: white;
+  background: #102e3d;
+  border-color: #102e3d;
+}
+#dispatchPanel input {
+  margin: 0;
+}
+#dispatchPanel label input {
+  margin-top: 4px;
+}
+#dispatchPanel #dispatchTools {
+  align-items: end;
+}
+#dispatchCount {
+  line-height: 36px;
+}
+#dispatchFind {
+  width: min(350px, 100%);
+}
+#dispatchTools {
+  margin: 12px 0;
+}
+#dispatchRows .scroll {
+  max-height: 39vh;
+  margin: 6px 0;
+}
+#dispatchRows tr.chosen td {
+  background: #e4f6f3;
+}
+#dispatchRows tr.chosen button {
+  background: #087468;
+  color: white;
+  border-color: #087468;
+}
+#dispatchRows td:nth-child(2) button {
+  padding: 4px 10px;
+  font-size: 14px;
+}
+#dispatchRows td:nth-child(7) {
+  white-space: normal;
+  min-width: 135px;
+  max-width: 235px;
+  overflow-wrap: anywhere;
+}
+#dispatchRows td:first-child {
+  text-align: center;
+}
+#dispatchRows td {
+  font-variant-numeric: tabular-nums;
+}
+#dispatchRows .hot {
+  color: #904700;
+  font-weight: 700;
+}
+#dispatchRows .attention,
+#dispatchOverview.attention {
+  color: #a1350c;
+  font-weight: 650;
+}
+#dispatchDetail {
+  margin-top: 16px;
+  border-radius: 10px;
+  padding: 16px;
+  background: #f2f7f9;
+}
+#dispatchDetail h2 {
+  font-size: 17px;
+}
+#dispatchDetail p {
+  margin: 4px 0 10px;
+}
+#priorityForm .row {
+  align-items: end;
+  margin-bottom: 6px;
+}
+#priorityDue {
+  width: 174px;
+}
+#priorityReason {
+  width: 220px;
+}
+#priorityMessage {
+  color: #7e410e;
+  font-weight: 600;
+  margin-top: 6px;
+  overflow-wrap: anywhere;
+}
+#priorityHistory {
+  margin-top: 10px;
+}
+#priorityLog td:last-child {
+  white-space: normal;
+  max-width: 320px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 850px) {
+  #dispatchPanel {
+    padding: 12px;
+  }
+  #dispatchPanel #dispatchFilters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #dispatchFilters button {
+    padding: 6px;
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+  #dispatchFilters button strong {
+    font-size: 17px;
+  }
+  #dispatchDetail {
+    padding: 10px;
+  }
+  #dispatchPanel label {
+    min-width: 0;
+  }
+  #dispatchRows .scroll {
+    max-height: 38vh;
+  }
+}

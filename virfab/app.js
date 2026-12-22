@@ -87,6 +87,10 @@ async function api(path, body) {
     },
     method: body ? "POST" : "GET",
     body: body ? JSON.stringify(body) : undefined,
+    keepalive:
+      !!body &&
+      path.endsWith("/notebook") &&
+      new Blob([JSON.stringify(body)]).size < 60000,
   });
   if (
     res.ok &&
@@ -128,6 +132,10 @@ async function api(path, body) {
       data.available +
       "장을 사용할 수 있습니다.",
     DOE_LEVELS: "인자별로 서로 다른 Recipe를 2개 이상 선택하세요.",
+    DRAFT_CHANGED:
+      "다른 탭에서 초안이 변경됐습니다. 저장본을 확인한 뒤 복구하세요.",
+    WIP_CONFLICT:
+      "다른 예약 또는 배정과 충돌합니다. Lot과 공동 참여 신청을 확인하세요.",
     CONDITION_CONFLICT: [
       data.experiment,
       data.step,
@@ -203,10 +211,11 @@ async function send(op, obj, args = {}, clock = false, reason) {
     CREATE_RUN: "운전 생성",
     CREATE_LOT: "Lot 입고",
     APPLY_LOT: "Lot 실험 신청",
-    RESERVE: "예약",
-    ALLOCATE: "배정",
+    SUBMIT: "신청",
+    AUTO_ALLOCATE: "자동 배정",
     APPROVE: "승인",
     ISSUE: "발행",
+    PRIORITY: "우선순위·납기 변경",
     PLAY: "재생",
     PAUSE: "정지",
     STEP: "한 시점 진행",
@@ -259,6 +268,7 @@ function page(index) {
     else nav[i].removeAttribute("aria-current");
   });
   if (state) render();
+  if (index === 6) refreshDesk();
 }
 nav.forEach((b, i) => (b.onclick = () => page(i)));
 choices(
@@ -275,12 +285,14 @@ $("login").onsubmit = async (event) => {
   token = $("token").value.trim();
   await connect();
 };
-$("logout").onclick = () => {
+$("logout").onclick = async () => {
+  await finishNoteWrites();
   sessionStorage.removeItem("fabToken");
   location.reload();
 };
 async function connect(preferred) {
   user = await api("me");
+  $("deskNav").hidden = !can("APPLY_LOT");
   sessionStorage.setItem("fabToken", token);
   $("identity").textContent = user.actor + " · " + user.roles.join(" / ");
   $("login").hidden = true;
@@ -505,6 +517,7 @@ $("runForm").onsubmit = async (event) => {
         seed: +d.seed,
         master_rev: $("version").value,
         mode: "DYNAMIC",
+        policy: d.policy,
         ...(d.response
           ? {
               response: d.response,
@@ -526,6 +539,10 @@ $("runForm").onsubmit = async (event) => {
   }
 };
 async function chooseRun() {
+  await finishNoteWrites();
+  resetDesk();
+  resetTracking();
+  $("dispatchPanel").close();
   resetMonitoring();
   resetTrialPanel();
   resetWorkspaces();
@@ -559,7 +576,12 @@ async function chooseRun() {
     $("time").textContent = "등록된 운전이 없습니다.";
     return;
   }
-  master = await query("masters");
+  const active = run;
+  const resolved = await query("masters");
+  if (active !== run) return;
+  master = resolved;
+  if (can("APPLY_LOT")) await loadNotes();
+  if (active !== run) return;
   choices(
     "studyStep",
     Object.entries(master.steps).map(([k, v]) => [k, k + " · " + v.action_ko]),
@@ -621,6 +643,8 @@ async function refresh() {
   };
   monitoringControls();
   await render();
+  if ($("waferHistory").open) loadWafer();
+  if ($("dispatchPanel").open) drawDispatch();
 }
 setInterval(async () => {
   if (
@@ -640,7 +664,7 @@ setInterval(async () => {
   }
 }, 800);
 function render() {
-  return [overview, mes, eco, results, admin, showBoard][tab]();
+  return [overview, mes, eco, results, admin, showBoard, renderDesk][tab]();
 }
 function overview() {
   const lots = values(state.lots),
@@ -916,9 +940,13 @@ function thermal(l) {
         UID: uid,
         "FOUP Slot": l.slot_map[uid],
         "건조 종료 (ms)": dry,
-        "마감 (ms)": dry == null ? null : dry + 7200000,
+        "마감 (ms)": dry == null ? null : dry + state.dispatch.q_limit_ms,
         "적재 (ms)": cycle?.start_ms,
         "실제 Q (ms)": cycle?.q_ms?.[uid],
+        "남은 Q (ms)":
+          dry == null || cycle
+            ? null
+            : dry + state.dispatch.q_limit_ms - state.ms,
         상태: l.overdue?.[uid]
           ? "초과"
           : cycle
@@ -935,6 +963,7 @@ function thermal(l) {
       "마감 (ms)",
       "적재 (ms)",
       "실제 Q (ms)",
+      "남은 Q (ms)",
       "상태",
     ],
     l.id,
@@ -1250,6 +1279,8 @@ function mes() {
     },
     !!l && l.state !== "DONE" && !l.sorting && !l.disposition,
   );
+  $("mesDispatchBar").hidden = !l;
+  if (l) $("mesPriority").textContent = dispatchSummary(l);
   $("lotDetail").replaceChildren();
   storage(l);
   $("handoffChoice").hidden =
@@ -1599,24 +1630,11 @@ function eco() {
   const lots = (e.issued_lots || e.lots).map((k) => state.lots[k]);
   const next = {
     DRAFT: ["SUBMIT", "신청", { plan_rev: e.plan_rev, split_rev: e.split_rev }],
-    SUBMITTED: [
-      "RESERVE",
-      "30분 예약",
-      {
-        ttl: 1800000,
-        uids: lots.flatMap((l) => l.uids),
-        slot_revs: Object.fromEntries(lots.map((l) => [l.id, l.slot_rev])),
-        windows: Object.fromEntries(lots.map((l) => [l.id, [0, steps.length]])),
-      },
-    ],
-    RESERVED: [
-      "ALLOCATE",
-      "배정 확정",
-      { reservation_rev: e.rev, assignments: e.rows },
-    ],
+    SUBMITTED: ["AUTO_ALLOCATE", "자동 배정", {}],
+    RESERVED: ["AUTO_ALLOCATE", "자동 배정", {}],
     ALLOCATED: [
       "APPROVE",
-      "PI 승인",
+      "ENGR 승인",
       { content_hash: e.hash, decision: "APPROVE" },
     ],
     APPROVED: [
@@ -1643,7 +1661,7 @@ function eco() {
       (["APPROVE", "SUBMIT", "REOPEN"].includes(op) && e.pi !== user.actor) ||
       (op === "ISSUE" &&
         Object.keys(e.joint || {}).some((k) => !e.co_approvals[k]));
-    b.onclick = () => {
+    const proceed = (participate = false) => {
       if (
         op === "SUBMIT" &&
         (JSON.stringify(planVisits.read()) !== JSON.stringify(storedPlan(e)) ||
@@ -1655,11 +1673,21 @@ function eco() {
         return problem(
           Error("Wafer 배정이 변경되었습니다. Split을 다시 저장하세요."),
         );
-      if (op === "RESERVE")
-        args.joint = Array.from(
+      if (op === "SUBMIT" || op === "AUTO_ALLOCATE") {
+        const joint = Array.from(
           $("sharing").querySelectorAll("input:checked"),
           (el) => el.value,
         );
+        if (participate && joint.length)
+          return problem(
+            Error("공동 참여 신청 시 주관할 실험 선택을 해제하세요."),
+          );
+        return change(
+          op,
+          e,
+          participate ? { ...args, allocation: "manual" } : { ...args, joint },
+        );
+      }
       if (
         op !== "ISSUE" ||
         confirm(
@@ -1682,7 +1710,20 @@ function eco() {
       )
         return change(op, e, args);
     };
+    b.onclick = () => proceed();
     $("approval").append(b);
+    if (op === "SUBMIT" && !savedGroups(e).length) {
+      const partner = node("button", "공동 참여 신청");
+      partner.disabled = b.disabled;
+      partner.onclick = () => proceed(true);
+      $("approval").append(
+        partner,
+        node(
+          "small",
+          "공동 참여 신청은 주관 실험이 신청될 때 함께 배정됩니다.",
+        ),
+      );
+    }
   } else if (e.status === "ISSUED") {
     instructions(e, lots);
     if (lots[0]?.snapshot?.prior) {
@@ -1718,7 +1759,7 @@ function eco() {
   }
   $("expDetail").textContent = [
     e.objective,
-    e.pi,
+    "ENGR " + e.pi,
     e.scope,
     "Plan " + e.plan_rev,
     e.flow &&
@@ -1730,7 +1771,7 @@ function eco() {
     JSON.stringify(e.patch),
     e.spare_lots?.length && "다음 실험용 예비 Lot " + e.spare_lots.join(", "),
     e.criteria,
-    e.expires ? "예약 만료 " + e.expires + " ms" : "",
+    e.status === "RESERVED" ? "예약 만료 " + e.expires + " ms" : "",
     e.hash,
   ]
     .filter(Boolean)
@@ -3256,7 +3297,7 @@ function operationButton(box, op, label, fn, enabled = true) {
 function sharing(e) {
   const box = $("sharing");
   box.replaceChildren();
-  if (e.status === "SUBMITTED") {
+  if (["DRAFT", "SUBMITTED"].includes(e.status)) {
     const candidates = values(state.experiments).filter(
       (other) =>
         other !== e &&
@@ -3272,7 +3313,7 @@ function sharing(e) {
         node("h2", "JOINT · 공동 발행할 신청 선택"),
         node(
           "small",
-          "주관 실험에서 함께 예약하세요. 장비는 양쪽 모두 허용한 범위로 제한됩니다.",
+          "참여 신청을 선택한 뒤 주관 실험을 신청하면 함께 배정됩니다. 장비는 양쪽 모두 허용한 범위로 제한됩니다.",
         ),
       );
       for (const other of candidates) {
@@ -3283,7 +3324,9 @@ function sharing(e) {
         const input = node("input", "");
         input.type = "checkbox";
         input.value = other.id;
-        input.disabled = !can("RESERVE");
+        input.disabled =
+          !can("AUTO_ALLOCATE") ||
+          (e.status === "DRAFT" && e.pi !== user.actor);
         label.prepend(input);
         box.append(label);
       }
@@ -3296,7 +3339,7 @@ function sharing(e) {
     });
   }
   if (e.joint) {
-    box.append(node("h2", "공동 발행 · 참여 PI 검토"));
+    box.append(node("h2", "공동 발행 · 참여 ENGR 검토"));
     for (const [key, info] of Object.entries(e.joint)) {
       const signed = e.co_approvals[key];
       box.append(
@@ -3333,7 +3376,7 @@ function sharing(e) {
   }
   if (
     ["SUBMITTED", "RESERVED", "ALLOCATED", "APPROVED"].includes(e.status) &&
-    (user.roles.includes("PNA") || user.actor === e.pi)
+    can("RETURN")
   )
     operationButton(box, "RETURN", "보완 요청", () => {
       const feedback = prompt("보완 사유");
@@ -3440,11 +3483,7 @@ function instructions(e, lots) {
         { plan_rev: c.version, split_rev: e.split_rev },
         owner,
       ],
-      SUBMITTED: [
-        "ALLOCATE",
-        "변경 배정 확정",
-        { reservation_rev: e.rev, assignments: c.after },
-      ],
+      SUBMITTED: ["AUTO_ALLOCATE", "개정 자동 배정", {}],
       ALLOCATED: [
         "APPROVE",
         "개정 승인",
@@ -3492,7 +3531,7 @@ function instructions(e, lots) {
         const feedback = prompt("반려 사유");
         if (feedback?.trim()) return change("RETURN", e, { feedback });
       },
-      owner || user.roles.includes("PNA"),
+      can("RETURN"),
     );
     return;
   }
@@ -3643,7 +3682,7 @@ $("traceDie").onclick = () => {
           ["이전 EPS", eps?.previous],
           ["발행 시각", eps && eps.issued_ms + " ms"],
           ["발행자", version?.closed_by || exp?.issuer],
-          ["승인 PI", version?.approval?.actor || exp?.approval?.actor],
+          ["승인 ENGR", version?.approval?.actor || exp?.approval?.actor],
           ["승인 해시", eps?.hash],
           ["장비", r.tool],
           ["Recipe", r.recipe],

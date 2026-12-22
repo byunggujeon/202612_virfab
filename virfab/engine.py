@@ -9,8 +9,8 @@ from .scheduling import (
     LIMIT,
     Q_LIMIT,
     duration,
-    priority,
     q_allowed,
+    ready_order,
     schedule,
 )
 
@@ -114,11 +114,6 @@ class Engine:
             lot = s["lots"][m["lot"]]
             if not lot["holds"] and lot["ready_ms"] <= now:
                 transport.book(self.master, s, lot, m["dest"], request=m, cache=vacancies)
-        ready = [
-            lot
-            for lot in s["lots"].values()
-            if lot["state"] == "READY" and lot["ready_ms"] <= now and not lot["holds"]
-        ]
         lane = any(
             l["dry"] and not l.get("loaded_ms") and not l.get("overdue") for l in s["lots"].values()
         ) or any(
@@ -126,7 +121,7 @@ class Engine:
             for asset in s["equipment"].values()
         )
         pressure = False
-        for lot in sorted(ready, key=lambda obj: priority(obj, now)):
+        for lot in ready_order(self.master, s):
             job = s["jobs"][lot["jobs"][lot["cursor"]]]
             if lot.get("trial_ids"):
                 from .lot_trials import pending

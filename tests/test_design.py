@@ -167,8 +167,6 @@ class DesignTests(unittest.TestCase):
         rows[1]["conditions"] = {"M05.02": "Ox82@1", "M10.01": "RTA45@1"}
         a.send("EDIT_SPLIT", "E", {"rows": rows, "criteria": "All"})
         a.send("SUBMIT", "E", {"plan_rev": 2, "split_rev": 1})
-        a.reserve("E", ["A", "B"])
-        a.send("ALLOCATE", "E", {"reservation_rev": 5, "assignments": rows})
         e = a.get()["experiments"]["E"]
         a.send("APPROVE", "E", {"content_hash": e["hash"], "decision": "APPROVE"})
         a.send("ISSUE", "E", {"approval_ids": [e["hash"]], "expected_revs": e["lot_revs"]})

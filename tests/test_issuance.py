@@ -17,7 +17,9 @@ def submit(a, name, rows, token=None):
         token=token,
     )
     a.send("EDIT_SPLIT", name, {"rows": rows, "criteria": "all"}, token=token)
-    a.send("SUBMIT", name, {"plan_rev": 1, "split_rev": 1}, token=token)
+    a.send(
+        "SUBMIT", name, {"plan_rev": 1, "split_rev": 1, "allocation": "manual"}, token=token
+    )
 
 
 def review(a, name, partners=None):
@@ -44,7 +46,7 @@ def review(a, name, partners=None):
 
 def joint(a):
     a.lot("L")
-    pi = a.store.account("other", ["PI"])
+    pi = a.store.account("other", ["ENGR"])
     row = {
         "lot": "L",
         "group_id": "REF",
@@ -69,8 +71,6 @@ def revise(a, name, patch, expiry=None):
     a.send("REVISE", name, {"affected": list(patch), "patch": patch, "reason": "new assignment"})
     e = a.get()["experiments"][name]
     a.send("SUBMIT", name, {"plan_rev": e["change"]["version"], "split_rev": e["split_rev"]})
-    e = a.get()["experiments"][name]
-    a.send("ALLOCATE", name, {"reservation_rev": e["rev"], "assignments": e["change"]["after"]})
     c = a.get()["experiments"][name]["change"]
     a.send(
         "APPROVE",

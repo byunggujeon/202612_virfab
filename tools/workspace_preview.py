@@ -39,6 +39,13 @@ def main():
                 ],
             },
         )
+        for name in ("L-103","L-104"):
+            a.release(name)
+        a.send("PRIORITY","L-104",{"priority":"HOT","due_ms":a.get()["ms"]+86400000})
+        for name, qty in (("L-105",6),("L-106",12)):
+            a.lot(name,qty,"M20")
+            a.release(name)
+        a.send("HOLD","L-106",{"scope":"LOT","reason_code":"QA_REVIEW"})
         server = subprocess.Popen(
             [
                 sys.executable,
@@ -79,11 +86,24 @@ def main():
                 p.click("#login button")
                 expect(p.locator("#metrics")).to_contain_text("4968")
                 shot("home")
+                p.click("#dispatchOpen")
+                expect(p.locator("#priorityName")).to_contain_text("L-104")
+                shot("dispatch","#dispatchPanel")
+                p.click("#dispatchClose")
                 p.click("#overviewTrials")
                 p.click('[data-lot="L"]')
+                expect(p.locator("#journeyFacts")).to_contain_text("공정 종료")
                 shot("wafer", "#boardDetail")
+                p.click("#waferOpen")
+                p.select_option("#waferId","L-W02")
+                expect(p.locator("#waferEvents")).to_contain_text("전기검사")
+                shot("timeline","#waferHistory")
+                p.click("#waferClose")
                 p.click('[data-lot="L-102"]')
+                p.evaluate("window.scrollTo(0, 0)")
+                expect(p.locator("#routeStrip button")).to_have_count(108)
                 shot("board")
+                shot("journey", "#journeyCard")
                 p.click("#boardEdit")
                 p.fill("#matrixFind", "M21.01")
                 p.click("#matrixAdd")
@@ -110,9 +130,18 @@ def main():
                     '#matrixGrid [data-step="M21.01"][data-uid="L-102-W04"]',
                     "R-M21.01@1",
                 )
+                expect(p.locator("#draftStatus")).to_contain_text("저장 완료")
                 shot("matrix", "#trialForm")
+                p.click("#library summary")
+                p.fill("#patternLabel", "Gate CD · 열처리")
+                p.click("#savePattern")
+                expect(p.locator("#draftStatus")).to_contain_text("템플릿 저장")
+                p.click("#library summary")
+                p.click("#deskNav")
+                expect(p.locator("#deskRows")).to_contain_text("Thermal-CD")
+                shot("desk")
                 p.set_viewport_size({"width": 390, "height": 830})
-                for i in (2, 5, 0, 1, 3, 4):
+                for i in (6, 2, 5, 0, 1, 3, 4):
                     p.click(f'nav [data-page="{i}"]')
                     p.wait_for_timeout(180)
                     assert p.evaluate("document.documentElement.scrollWidth") == 390, i

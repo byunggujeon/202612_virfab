@@ -15,11 +15,13 @@ from . import (
     history,
     lineage,
     monitoring,
+    notebook,
     p2,
     planning,
     quality,
     response,
     study,
+    tracking,
     transport,
     utilization,
 )
@@ -28,6 +30,7 @@ from .commands import (
     SUPPORTED,
     Error,
     apply,
+    canonical_roles,
     digest,
     identifier,
     integer,
@@ -39,9 +42,9 @@ from .data import curve, encode, summary
 from .engine import Engine, initial, restore_deadlines
 from .master import Master
 from .physics import MODEL, Model
-from .scheduling import LIMIT
+from .scheduling import LIMIT, POLICIES, dispatch_report
 
-ROLES = {"VIEW", "OP", "PI", "PNA", "ECO", "EQ", "QA", "ADMIN"}
+ROLES = {"VIEW", "OP", "ENGR", "ECO", "EQ", "QA", "ADMIN"}
 SCHEMA = """
 PRAGMA journal_mode=WAL;
 CREATE TABLE IF NOT EXISTS accounts(actor TEXT PRIMARY KEY, roles TEXT, token TEXT UNIQUE, enabled INTEGER);
@@ -63,7 +66,7 @@ CREATE TABLE IF NOT EXISTS checkpoints(run TEXT,id TEXT,ms INTEGER,watermark INT
 CREATE TABLE IF NOT EXISTS analyses(run TEXT,id TEXT,rev INTEGER,ms INTEGER,actor TEXT,report TEXT,
                                    PRIMARY KEY(run,id,rev));
 PRAGMA user_version=1;
-"""
+""" + notebook.SCHEMA
 
 
 def token_hash(token):
@@ -94,7 +97,7 @@ def authenticate(db, token):
         (token_hash(token),),
     ).fetchone()
     require(account, "UNAUTHENTICATED", 401)
-    return account[0], set(account[1].split(",")) | {"VIEW"}
+    return account[0], canonical_roles(account[1].split(",")) | {"VIEW"}
 
 
 def auto(engine):
@@ -117,7 +120,8 @@ def auto(engine):
         )
 
 
-def visible(s):
+def visible(s, db, base):
+    master = catalog.resolve(db, base, s["master_rev"]) if s.get("policy") == "SPT" else None
     fields = {
         k: v
         for k, v in s.items()
@@ -129,6 +133,7 @@ def visible(s):
         results=summary(s["publications"]),
         inventory=lineage.inventory(s),
         flow=transport.congestion(s),
+        dispatch=dispatch_report(master, s),
         stations=transport.view(s),
     )
 
@@ -242,6 +247,15 @@ class Store:
             )
             return result
 
+    def save_note(self, token, run, request):
+        with self.connect(True) as db:
+            actor, roles = authenticate(db, token)
+            require("ENGR" in roles, "FORBIDDEN", 403)
+            try:
+                return notebook.update(db, self.load(db, run), actor, request)
+            except (KeyError, TypeError, ValueError) as exc:
+                raise Error("FIELD", 400) from exc
+
     def command(self, token, run, cmd, create=False):
         require(isinstance(cmd, dict) and identifier(run), "FIELD", 400)
         with self.connect(True) as db:
@@ -283,6 +297,9 @@ class Store:
                         run,
                         args["seed"],
                     )
+                    if "policy" in args:
+                        require(args["policy"] in POLICIES, "INVALID_POLICY")
+                        s["policy"] = args["policy"]
                     if "response" in args or "settings" in args:
                         inputs = args.get("settings", {})
                         require(
@@ -325,7 +342,7 @@ class Store:
                     elif cmd["op"] in ("EDIT_MASTER", "PUBLISH_MASTER"):
                         obj = catalog.edit(engine, self.master, cmd, actor)
                     else:
-                        obj = apply(engine, cmd, actor, roles)
+                        obj = apply(engine, cmd, actor)
                     if cmd["op"] in ("PLAY", "RATE"):
                         s.update(anchor_ns=time.monotonic_ns(), anchor_ms=s["ms"])
                     self.save(db, s)
@@ -341,6 +358,18 @@ class Store:
                     "epoch": s["epoch"],
                     "event_refs": list(range(start + 1, s["watermark"] + 1)),
                 }
+                if cmd["op"] == "APPLY_LOT":
+                    args = cmd["args"]
+                    reply["affected_ids"].extend(item["id"] for item in args.get("copies", []))
+                    if "draft" in args:
+                        note = args["draft"]
+                        cfg = args.get("create")
+                        key = (
+                            notebook.new_key(cfg["plan_rev"], cfg["qty"], cfg.get("prior"))
+                            if cfg else "lot/" + args["lot"]
+                        )
+                        require(isinstance(note, dict) and note["id"] == key, "FIELD")
+                        notebook.discard(db, run, actor, note["id"], note["rev"])
                 if "master_rev" in obj:
                     reply["master_rev"] = obj["master_rev"]
                 if cmd["op"] == "FORK":
@@ -440,12 +469,12 @@ class Store:
                 "NO_HISTORY",
             )
             if not endpoint or endpoint == "clock":
-                return visible(s)
+                return visible(s, db, self.master)
             if endpoint == "checkpoints":
                 require("ADMIN" in roles, "FORBIDDEN", 403)
                 if "id" in query:
                     snap, _ = checkpoints.read(db, run, query["id"])
-                    return visible(snap)
+                    return visible(snap, db, self.master)
                 return {
                     "items": [
                         dict(r)
@@ -455,6 +484,14 @@ class Store:
                         )
                     ]
                 }
+            if endpoint == "notebook":
+                require("ENGR" in roles, "FORBIDDEN", 403)
+                return notebook.items(db, run, actor)
+            if endpoint in ("journey", "wafer"):
+                master = catalog.resolve(db, self.master, s["master_rev"])
+                if endpoint == "journey":
+                    return tracking.journey(master, s, query.get("lot"))
+                return tracking.wafer(master, db, s, query.get("uid"))
             if endpoint == "utilization":
                 return utilization.report(
                     catalog.resolve(db, self.master, s["master_rev"]), s, query
