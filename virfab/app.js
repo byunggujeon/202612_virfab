@@ -96,6 +96,7 @@ async function api(path, body) {
     res.ok &&
     (path === "compare.xlsx" ||
       path.includes("export.csv") ||
+      /inline[.](csv|xlsx)$/.test(path) ||
       /\/study\.(csv|xlsx)\?/.test(path))
   )
     return res.blob();
@@ -542,6 +543,7 @@ async function chooseRun() {
   await finishNoteWrites();
   resetDesk();
   resetTracking();
+  inlineView.reset();
   $("dispatchPanel").close();
   resetMonitoring();
   resetTrialPanel();
@@ -664,7 +666,16 @@ setInterval(async () => {
   }
 }, 800);
 function render() {
-  return [overview, mes, eco, results, admin, showBoard, renderDesk][tab]();
+  return [
+    overview,
+    mes,
+    eco,
+    results,
+    admin,
+    showBoard,
+    renderDesk,
+    inlineView.render,
+  ][tab]();
 }
 function overview() {
   const lots = values(state.lots),

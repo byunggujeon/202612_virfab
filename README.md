@@ -16,6 +16,8 @@
 
 [31단계 Lot 배정·납기 관리](DISPATCH.md)에서 제약 우선·FIFO·EDD·SPT의 배정 순서와 HOT 지정, 납기 변경 및 Q-Time 여유를 확인한다. [화면 예시](docs/screens/dispatch.png)와 [동일한 네 Lot을 정책별로 비교한 CSV](dispatch_example.csv)를 제공한다.
 
+[32~35단계 Inline 계측 분석](INLINE.md)에서 12개 Step의 계측 기록과 Wafer Map, I-MR 관리도, 공정·계측 장비별 결과를 확인한다. **Lot 실험 → Lot 선택 → Inline 계측**으로 바로 열 수 있다. [두 Lot의 노광 조건 비교 Excel](inline_gate.xlsx)과 [위치별 원시 CSV](inline_gate.csv)를 제공한다.
+
 ## 설치 및 실행
 
 프로젝트 루트에서 Python 3.11과 uv를 사용한다. 개발 검증 환경은 WSL2 Ubuntu 22.04, CPython 3.11.16, uv 0.11.32, NumPy 2.3.5다. 초기 기준표를 읽으려면 원본 `Virtual_Fab_Spec_v1.0.zip`을 이 디렉터리에 둔다.
@@ -195,6 +197,10 @@ PASS / (PASS + FAIL)을 수율로 쓰고 HOLD는 별도로 표시한다. 여러 
 - M23은 Die, F08은 지표별 5점, P2는 13점 × 2회가 기준이다. 잔류 검토는 별도로 관리한다. 앞의 4장 실습은 M21.02 두 방문의 120건과 M23의 2,484건을 합쳐 2,604건이다. 미도착에는 아직 실행하지 않은 방문도 포함된다.
 - P2에서 재시도가 성공하면 시도 횟수만 늘고 원래 반복의 유효값이 채워진다. 실행 EPS·장비·Recipe가 맞지 않는 관측은 대조표에서 격리로 분류하고 M23 통계에서 제외한다. Die 판정 HOLD는 별도로 표시한다.
 
+### Inline 계측 분석
+
+**Inline 계측**에서 계측 Step과 항목을 고르고 Lot, UID, 실험과 기간을 지정한다. **공정·장비 분석**에서 선행 공정을 바꾸면 해당 UID가 실행한 Recipe와 계측값을 비교할 수 있다. **SPC 관리**의 규격은 사용자가 직접 지정한다. [집계 방식, 재측정 처리와 이상 이력](INLINE.md)을 참고한다.
+
 ### 전기 특성 통계와 버전 저장
 
 **데이터 → M23 통계**에서 가로축 Vth와 분석 지표 Ion을 선택해 **통계 계산**을 누른다. 측정 시각 또는 공개 시각 기준 Wafer 평균 추세, Die 분포, 같은 Die의 산점도를 함께 확인한다. 점을 누르고 **선택한 관측 열기**를 누르면 Wafer Map 또는 해당 Die의 관측 상세가 열린다. 막대를 누르면 구간별 건수가 나온다.
@@ -330,8 +336,8 @@ ENGR 또는 QA는 분석 ID를 입력하고 **새 버전 저장**을 누른다. 
 | REQ-05 | [sorting.py](virfab/sorting.py), [lineage.py](virfab/lineage.py), [handoff.py](virfab/handoff.py) | UID·FOUP·Slot, Lot 보류, 인계와 스캔 격리, 기본 FULL의 계보, 분할·병합, M07 재작업, Sorter 폐기 승인. 실험 중 재편과 임의 재작업 경로는 후속 범위 |
 | REQ-06 | [commands.py](virfab/commands.py), [issuance.py](virfab/issuance.py) | 신청·발행, 반려·철회, JOINT 전원 승인, READ, 작업별 EPS 변경·부분 취소, Wafer별 그룹 편성과 발행 시 분할, 예비 그룹 및 그룹별 복수 Recipe 지정. [Lot별 실험](virfab/lot_trials.py)은 같은 Lot의 UID·공정별 예약과 진행 중 추가 신청을 지원한다 |
 | REQ-07 | [physics.py](virfab/physics.py), [p2.py](virfab/p2.py) | F08 물성 전파, 조건별 응답, 전류 7회 반복, Vth·SS 추출, Bin, 단일 모듈 F07 편차. Particle 생성기는 독립 시험용. 재접촉·오류와 임의 신규 계수 모델은 미구현 |
-| REQ-08 | [data.py](virfab/data.py), [analysis.py](virfab/analysis.py) | 공개 시각 필터, 물성 격리, Map·곡선·CSV, P2 재측정·정정·군 비교와 참조 분석. M23 실험군·조건별 수율·불량·분포와 JSON 저장. [EPS 대조, M23 통계와 버전 저장](virfab/monitoring.py). 일반 계측의 정정·재측정은 후속 범위 |
-| REQ-09 | [index.html](virfab/index.html), [app.js](virfab/app.js) | 기본 메뉴 6개와 [ENGR 내 업무](virfab/engineer.js)에서 주요 작업을 처리한다. [공정 경로와 Wafer 이력](virfab/tracking.py)에서 진행과 실적을 확인한다. [Lot 실험](virfab/workspace.js)과 [Wafer 조건표](virfab/matrix.js)에서 신청·진행·실적을 관리한다. 배치 지도, 공정 경로 확인, Lot·UID 조회, M23 관측 상세 복귀와 ECO 초안 충돌 검토를 지원한다. 26개 화면 전반의 검색·비교와 과거 상태 동기화는 후속 범위다 |
+| REQ-08 | [data.py](virfab/data.py), [analysis.py](virfab/analysis.py) | 공개 시각 필터, 물성 격리, Map·곡선·CSV, P2 재측정·정정·군 비교와 참조 분석. M23 실험군·조건별 수율·불량·분포와 JSON 저장. [EPS 대조, M23 통계와 버전 저장](virfab/monitoring.py). [Inline 계측·SPC·실행 장비 비교](virfab/inline.py). 일반 계측의 정정·재측정은 후속 범위 |
+| REQ-09 | [index.html](virfab/index.html), [app.js](virfab/app.js) | 기본 메뉴 7개와 [ENGR 내 업무](virfab/engineer.js)에서 주요 작업을 처리한다. [공정 경로와 Wafer 이력](virfab/tracking.py)에서 진행과 실적을 확인한다. [Lot 실험](virfab/workspace.js)과 [Wafer 조건표](virfab/matrix.js)에서 신청·진행·실적을 관리한다. 배치 지도, 공정 경로 확인, Lot·UID 조회, M23 관측 상세 복귀와 ECO 초안 충돌 검토를 지원한다. 26개 화면 전반의 검색·비교와 과거 상태 동기화는 후속 범위다 |
 | REQ-10 | [main.py](main.py), [store.py](virfab/store.py), [tests](tests) | 역할과 감사, 명령 중복 방지, 충돌·동시성, 백업·복원. 단일 PC에서 전체 Fab 30일, 1/5/20 Run 성능과 새 가상환경 설치를 시험했다 |
 
 ### 구현 가정과 해석상 제한
@@ -391,7 +397,8 @@ ENGR 또는 QA는 분석 ID를 입력하고 **새 버전 저장**을 누른다. 
 
 - `GET utilization?tool=FGA-01&from_ms=0&to_ms=5000000`으로 단일 장비를 조회한다. tool을 생략하면 전체 장비 집계, to_ms를 생략하면 현재 시각까지 조회한다. 상세 동작은 after로 건너뛸 행 수를 지정한다.
 - `GET coverage?experiment=Compare`는 최초 EPS 기준으로 집계한다. lot, uid, step, as_of로 범위를 줄일 수 있다. `GET statistics?x=vth_V&y=ion_uA&time=published_ms`는 공개된 M23 관측을 집계한다. experiment, lot, uid, tool, recipe, eps, as_of를 선택할 수 있다.
-- `SAVE_ANALYSIS`의 target은 분석 ID이며 expected_rev는 해당 ID의 마지막 버전이다. 최초에는 0이다. args에 as_of, filters와 metric_rev 값 `M23-DIE@1`을 넣는다. `GET analyses`에서 목록을 확인하고 id, rev를 함께 지정하면 저장한 결과를 조회한다.
+- `POST inline`, `POST inline.csv`, `POST inline.xlsx`에서 필수 step과 metric을 지정한다. [필터와 저장본 요청 예시](INLINE.md)를 참고한다.
+- `SAVE_ANALYSIS`의 target은 분석 ID이며 expected_rev는 해당 ID의 마지막 버전이다. 최초에는 0이다. args에 as_of, filters와 metric_rev 값 `M23-DIE@1` 또는 `INLINE@1`을 넣는다. `GET analyses`에서 M23 목록을, `GET analyses?metric_rev=INLINE%401`에서 Inline 목록을 확인한다. 조회 시 id, rev를 함께 지정하면 저장한 결과를 조회한다.
 - 정지 상태에서 Run ID와 현재 개정으로 `CHECKPOINT`에 checkpoint_id, `FORK`에 checkpoint_id와 new_id를 보낸다. `GET checkpoints`에 id를 지정하면 저장한 시점의 상태를 확인한다. 물성과 미래 사건 목록은 응답에서 제외한다.
 
 ### 공동 실험과 변경 명령
@@ -435,7 +442,7 @@ DB 전체와 SHA-256 파일을 함께 보관한다. 복원은 새 경로에서 �
 
 ## 검증
 
-빌드 `3620031688b63b9d`에서 **89건 PASS, 1건 FAIL, 미실행 0건**을 기록했다. 동적 시험(D) 68건, 참조 시험(R) 21건이 통과했다. 별도 단위·회귀 시험 113건도 통과했다. AT-055의 기준값 불일치가 남아 전체 인수 조건은 충족하지 못했다.
+빌드 `55b93f69a5e9e86f`에서 **89건 PASS, 1건 FAIL, 미실행 0건**을 기록했다. 동적 시험(D) 68건, 참조 시험(R) 21건이 통과했다. 별도 단위·회귀 시험 122건도 통과했다. AT-055의 기준값 불일치가 남아 전체 인수 조건은 충족하지 못했다.
 
 | 요구 | 통과 / 전체 | 미실행 | 실패 |
 |---|---|---|---|

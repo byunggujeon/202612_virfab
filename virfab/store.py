@@ -13,6 +13,7 @@ from . import (
     checkpoints,
     doe,
     history,
+    inline,
     lineage,
     monitoring,
     notebook,
@@ -338,7 +339,7 @@ class Store:
                     if cmd["op"] in ("CHECKPOINT", "FORK"):
                         obj = checkpoints.command(db, s, cmd, actor)
                     elif cmd["op"] == "SAVE_ANALYSIS":
-                        obj = monitoring.save(db, s, cmd, actor)
+                        obj = monitoring.save(db, s, cmd, actor, engine.master)
                     elif cmd["op"] in ("EDIT_MASTER", "PUBLISH_MASTER"):
                         obj = catalog.edit(engine, self.master, cmd, actor)
                     else:
@@ -465,6 +466,7 @@ class Store:
                     "coverage",
                     "statistics",
                     "study",
+                    "inline",
                 ),
                 "NO_HISTORY",
             )
@@ -499,8 +501,11 @@ class Store:
             if endpoint == "coverage":
                 return monitoring.coverage(db, s, query, ms, len(self.master.grid))
             if endpoint == "doe":
-                return doe.preview(
-                    s, catalog.resolve(db, self.master, s["master_rev"]), query
+                return doe.preview(s, catalog.resolve(db, self.master, s["master_rev"]), query)
+            if endpoint == "inline":
+                filters = {k: v for k, v in query.items() if k != "as_of"}
+                return inline.report(
+                    db, s, catalog.resolve(db, self.master, s["master_rev"]), filters, ms
                 )
             if endpoint == "study":
                 return study.report(
@@ -516,6 +521,7 @@ class Store:
                 m = catalog.resolve(db, self.master, s["master_rev"])
                 return {
                     "tools": m.tools,
+                    "inline": inline.CATALOG,
                     "templates": self.master.tools,
                     "stockers": m.tables["stockers"],
                     "flows": m.flows,

@@ -1,0 +1,305 @@
+#inlinePanel {
+  min-width: 0;
+}
+#inlinePanel .card {
+  margin-bottom: 14px;
+  min-width: 0;
+}
+#inlinePanel .row {
+  margin: 0;
+  align-items: end;
+}
+#inlinePanel .row label,
+#inlinePanel .row input,
+#inlinePanel .row select,
+#inlinePanel .actions label,
+#inlinePanel .actions select {
+  min-width: 0;
+  max-width: 100%;
+}
+#inlinePanel .row select,
+#inlinePanel .actions select {
+  max-width: min(265px, 100%);
+}
+#inlinePanel input[type="number"] {
+  width: 138px;
+}
+#inlinePanel input,
+#inlinePanel select {
+  font-variant-numeric: tabular-nums;
+}
+#inlinePanel small,
+#ixStamp,
+#ixMessage,
+#inlinePanel p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+#inlinePanel h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+#inlinePanel .heading h2 {
+  margin: 0;
+}
+#ixFilters .row label:first-child {
+  flex: 1 1 190px;
+}
+#ixFilters #ixStep {
+  width: 100%;
+  max-width: 100%;
+}
+#ixFilters .ixOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin-top: 15px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: #35566a;
+}
+#ixFilters details {
+  min-width: 0;
+  max-width: 100%;
+}
+#ixFilters details[open] {
+  flex-basis: 100%;
+}
+#ixFilters details[open] .row {
+  margin-top: 10px;
+}
+#ixFilters input#ixUid {
+  width: 162px;
+}
+#ixFilters #ixLimitsRow label {
+  flex: 0 1 auto;
+}
+#ixFilters #ixLimitsRow input {
+  width: 110px;
+}
+#ixLots {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  max-height: 150px;
+  overflow: auto;
+  margin-top: 8px;
+}
+#ixLots label {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #edf4f7;
+  overflow-wrap: anywhere;
+}
+#ixLots label:has(input:checked) {
+  background: #d4f2ed;
+  color: #00534e;
+}
+#ixMessage:not(:empty) {
+  margin: 12px 0;
+  border-left: 4px solid #278479;
+  background: #eef7f6;
+  padding: 10px;
+}
+#ixMessage.ixBad {
+  background: #fff4e5;
+  border-color: #be5400;
+  color: #823d05;
+}
+#ixFacts {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+#ixFacts > div {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#ixFacts b {
+  display: block;
+  color: var(--navy);
+  font-size: 22px;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+#ixFacts > div:first-child {
+  background: var(--navy);
+  color: #dcebf0;
+}
+#ixFacts > div:first-child b {
+  color: white;
+}
+#ixTabs {
+  margin: 18px 0 14px;
+  gap: 8px;
+  justify-content: flex-start;
+}
+#ixTabs button[aria-pressed="true"] {
+  color: white;
+  background: #087568;
+  border-color: #087568;
+}
+.ixGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 14px;
+}
+#inlinePanel .scroll {
+  max-height: 430px;
+}
+#inlinePanel td {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#inlinePanel td button {
+  padding: 4px 9px;
+}
+#inlinePanel .ixLegend {
+  font-size: 12px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+  font-weight: 650;
+}
+.ixRed {
+  color: #aa351a;
+}
+.ixAmber {
+  color: #975900;
+}
+.ixBlue {
+  color: #164f75;
+}
+#inlinePanel svg[role="img"] {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+#inlinePanel svg [role="button"] {
+  cursor: pointer;
+}
+#inlinePanel svg [role="button"]:is(:hover, :focus) {
+  stroke: #142939;
+  stroke-width: 3;
+}
+#ixBoxes,
+#ixToolBoxes {
+  max-height: 320px;
+  overflow: auto;
+  text-align: center;
+}
+#inlinePanel #ixBoxes svg,
+#inlinePanel #ixToolBoxes svg {
+  max-width: 910px;
+  margin: auto;
+}
+#ixI,
+#ixMR,
+#ixDrift {
+  max-width: 1000px;
+  margin: 12px auto;
+}
+#ixGallery,
+#ixPair {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(192px, 100%), 1fr));
+}
+#ixPair {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ixWafer {
+  padding: 12px;
+  background: #f6f9fa;
+  border: 1px solid #e0e9ee;
+  border-radius: 10px;
+  text-align: center;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ixWafer small {
+  display: block;
+}
+.ixWafer button {
+  margin: 6px 2px 0;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+#inlinePanel #ixPair svg {
+  max-width: 340px;
+  margin: auto;
+}
+@media (max-width: 1100px) {
+  #ixFacts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #ixFacts b {
+    font-size: 18px;
+  }
+  .ixGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #ixHist {
+    max-width: 440px;
+    margin: auto;
+  }
+}
+@media (max-width: 850px) {
+  #inlinePanel .actions {
+    max-width: 100%;
+  }
+  #ixPair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #ixTabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #ixFacts > div {
+    padding: 10px;
+  }
+  #ixFacts {
+    gap: 5px;
+  }
+  #ixI,
+  #ixMR,
+  #ixDrift,
+  #ixTrend,
+  #ixBoxes,
+  #ixToolBoxes {
+    overflow: auto;
+  }
+  #inlinePanel
+    :is(#ixI, #ixMR, #ixDrift, #ixBoxes, #ixToolBoxes)
+    svg[role="img"] {
+    min-width: 670px;
+  }
+  #inlinePanel #ixTrend svg {
+    min-width: 510px;
+  }
+  nav:has([data-page="7"]) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  nav:has([data-page="7"]) button {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+}
+@media (max-width: 490px) {
+  nav:has([data-page="7"]) svg {
+    display: none;
+  }
+  #ixFacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

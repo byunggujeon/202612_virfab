@@ -1,6 +1,6 @@
 # Virtual Fab 화면별 구현 범위
 
-[개발 명세](Virtual_Fab_Spec_v1.0.md)의 UI01~UI26을 상단 제어와 기본 업무 메뉴 6개에서 찾는 방법이다. ENGR은 [내 업무와 실험 이력 안내](ENGINEER.md)의 **내 업무** 메뉴도 사용할 수 있다. 화면명은 ZIP의 screens 계약표를 따랐다. 괄호 안은 [화면 코드](virfab/index.html)의 대표 요소 ID다. 각 행은 구현된 사용 경로와 현재 경계를 설명한다. 판정 근거는 [인수시험 보고서](acceptance.csv), [브라우저 시나리오](tests/browser.py), [설계 회귀 시험](tests/test_design.py), [공정·편성 회귀 시험](tests/test_planning.py), [가동률·계측·분기 시험](tests/test_monitoring.py), [Lot별 실험 시험](tests/test_lot_trials.py)에서 따로 확인한다.
+[개발 명세](Virtual_Fab_Spec_v1.0.md)의 UI01~UI26을 상단 제어와 기본 업무 메뉴 7개에서 찾는 방법이다. ENGR은 [내 업무와 실험 이력 안내](ENGINEER.md)의 **내 업무** 메뉴도 사용할 수 있다. 화면명은 ZIP의 screens 계약표를 따랐다. 괄호 안은 [화면 코드](virfab/index.html)의 대표 요소 ID다. 각 행은 구현된 사용 경로와 현재 경계를 설명한다. 판정 근거는 [인수시험 보고서](acceptance.csv), [브라우저 시나리오](tests/browser.py), [설계 회귀 시험](tests/test_design.py), [공정·편성 회귀 시험](tests/test_planning.py), [가동률·계측·분기 시험](tests/test_monitoring.py), [Lot별 실험 시험](tests/test_lot_trials.py)에서 따로 확인한다.
 
 | 번호 | 화면 | 위치와 확인 방법 | 적용 범위와 남은 작업 |
 |---|---|---|---|
@@ -21,10 +21,10 @@
 | UI15 | WIP 배정 | ECO 신청 시 자동 예약·배정 (`approval`) | Lot별 신청은 선택한 UID와 공정만 예약한다. 공통 Plan의 Split은 원본 전체를 예약하고 발행 시 Slot을 대조해 분할한다. 대기 순위 예측은 미지원이다. |
 | UI16 | 검토와 승인 | ECO 검토와 공동 발행 (`sharing`, `approval`) | ENGR 권한, 참여자 승인과 충돌을 확인한다. 모든 변경의 납기 영향 예측은 미지원이다. |
 | UI17 | EPS 상세 | ECO 작업별 권리와 변경 검토 (`jobRights`) | Lot별 신청은 진행 중인 Lot의 미착수 공정에 추가할 수 있다. 발행 후에는 Lot별 신청의 `trialEdit`에서 UID 추가, 조건 변경, 철회와 승인 이력을 확인한다. 공통 Plan의 작업 권리는 `jobRights`에서 편집한다. 시작한 작업의 적용본은 고정한다. |
-| UI18 | 데이터 탐색 | 데이터 공개 시각과 실험·Lot·UID (`sample`) | 조회 조건은 교집합으로 적용한다. 세부 필터 중 장비·Step·Recipe·EPS는 API로도 조회한다. |
+| UI18 | 데이터 탐색 | 데이터 공개 시각과 실험·Lot·UID (`sample`) | 조회 조건은 교집합으로 적용한다. 세부 필터 중 장비·Step·Recipe·EPS는 API로도 조회한다. [Inline 계측](INLINE.md)에서 복수 Lot, 선행 공정과 계측 장비를 지정하고 위치별 기록을 확인한다. |
 | UI19 | 관측 상세 | 데이터 원시 행 및 실행 근거 (`trace`, `reading`) | M23 상세 복귀와 P2 정정·재측정을 지원한다. 일반 계측의 정정은 미지원이다. |
-| UI20 | Map | 데이터 Wafer Map과 P2 위치 (`map`, `p2Map`) | Die 좌표와 측정 위치를 선택한다. Particle Map의 동적 공정 연동은 미지원이다. |
-| UI21 | 통계와 Split 비교 | 데이터 P2 비교와 M23 수율 (`p2Stats`, `yieldPanel`) | 실험군과 실제 Recipe별 수율, 판정 사유와 JSON 내보내기를 제공한다. [공정 조건별 비교](RESEARCH.md)에서 REF/EXP와 차이 지도, 상자 그림, 공정 계측 상관, Excel·CSV를 확인한다. M23의 전기 지표 5종에서 두 지표를 골라 추세, 분포와 산점도를 본다. ENGR·QA는 버전별로 분석을 저장한다. [운전·Lot 통합 비교](OPTIMIZATION.md)에서 동일 UID 대조, I-MR, 공정 능력, 불량 위치와 수율 후보를 확인한다. |
+| UI20 | Map | 데이터 Wafer Map과 P2 위치 (`map`, `p2Map`) | Die 좌표와 측정 위치를 선택한다. Inline 계측의 Wafer Map에서 공통 위치의 차이와 Lot별 전체 지도를 확인한다. Particle Map의 동적 공정 연동은 미지원이다. |
+| UI21 | 통계와 Split 비교 | 데이터 P2 비교와 M23 수율 (`p2Stats`, `yieldPanel`) | Inline 계측에서 방문별 평균, I-MR 관리도, 공정 능력과 장비별 분포를 비교한다. 실험군과 실제 Recipe별 수율, 판정 사유와 JSON 내보내기를 제공한다. [공정 조건별 비교](RESEARCH.md)에서 REF/EXP와 차이 지도, 상자 그림, 공정 계측 상관, Excel·CSV를 확인한다. M23의 전기 지표 5종에서 두 지표를 골라 추세, 분포와 산점도를 본다. ENGR·QA는 버전별로 분석을 저장한다. [운전·Lot 통합 비교](OPTIMIZATION.md)에서 동일 UID 대조, I-MR, 공정 능력, 불량 위치와 수율 후보를 확인한다. |
 | UI22 | 전기 특성 | 데이터 Die별 전류 곡선 (`curve`) | 전기적 특성, Bin, 실패 사유를 확인한다. 추출 구간 직접 편집과 재접촉은 미지원이다. |
 | UI23 | 출고와 인수 | MES 인계 문서 (`shipping`) | 자동 인수와 수동 스캔, 불일치 격리 및 재대조를 지원한다. 외부 스캐너 연동은 미지원이다. |
 | UI24 | 기준 정보 | 운영 관리 Fab 기준 정보 개정 (`masterEditor`) | 장비·Stocker·선로·구간과 Recipe를 검증하고 발행한다. 효력은 새 Run 생성 시점부터다. |
@@ -35,5 +35,5 @@
 
 1. UI13~UI17에서 공통 Plan과 Lot별 신청의 동일 Lot 공동 발행 및 물리 재편을 검토한다. 현재는 다른 Lot에서 발행한 공통 Plan의 변경 Recipe를 새 신청에 복사한다.
 2. UI07에서 PVD 이외의 장비에 대해 각 단계별 독립 고장과 자격 복구를 확장한다.
-3. UI18~UI22에서 일반 계측의 재측정 및 외부 관측의 좌표 대조, 결측 처리와 통계 시각화를 확장한다.
+3. UI18~UI22에서 일반 계측의 재측정 및 외부 관측의 좌표 대조와 결측 처리를 확장한다.
 4. UI01·UI25·UI26에서 복구 지점 간 변경 내용 비교와 관리 기능을 보완한다. AT-055의 수치 기준은 명세와 참조 데이터를 함께 검토한다.

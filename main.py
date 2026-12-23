@@ -10,8 +10,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from virfab import quality, study
-from virfab.commands import Error, require
+from virfab import inline, quality, study
+from virfab.commands import Error, identifier, integer, require
 from virfab.data import encode
 from virfab.store import ROLES, Store, restore
 
@@ -39,6 +39,8 @@ class Handler(BaseHTTPRequestHandler):
         static = {
             "/": ("index.html", "text/html"),
             "/engineer.js": ("engineer.js", "text/javascript"),
+            "/inline.js": ("inline.js", "text/javascript"),
+            "/inline.css": ("inline.css", "text/css"),
             "/dispatch.js": ("dispatch.js", "text/javascript"),
             "/dispatch.css": ("dispatch.css", "text/css"),
             "/tracking.js": ("tracking.js", "text/javascript"),
@@ -94,8 +96,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, store.query(token, path, query))
         length = int(self.headers.get("Content-Length", "0"))
         require(
-            0 < length <= 1000000
-            and self.headers.get_content_type() == "application/json",
+            0 < length <= 1000000 and self.headers.get_content_type() == "application/json",
             "FIELD",
             400,
         )
@@ -103,6 +104,33 @@ class Handler(BaseHTTPRequestHandler):
         require(isinstance(cmd, dict), "FIELD", 400)
         if len(path) == 3 and path[0] == "runs" and path[2] == "notebook":
             return self.reply(200, store.save_note(token, path[1], cmd))
+        if (
+            len(path) == 3
+            and path[0] == "runs"
+            and path[2] in ("inline", "inline.xlsx", "inline.csv")
+        ):
+            if "snapshot" in cmd:
+                require(
+                    set(cmd) == {"snapshot"}
+                    and isinstance(cmd["snapshot"], dict)
+                    and set(cmd["snapshot"]) == {"id", "rev"}
+                    and identifier(cmd["snapshot"]["id"])
+                    and integer(cmd["snapshot"]["rev"], 1),
+                    "FIELD",
+                )
+                report = store.query(token, ["runs", path[1], "analyses"], cmd["snapshot"])
+                require(report["metric_rev"] == inline.REV, "VERSION", 409)
+            else:
+                report = store.query(token, ["runs", path[1], "inline"], cmd)
+            if path[2] == "inline":
+                return self.reply(200, report)
+            fmt = path[2].split(".")[1]
+            mime = (
+                "text/csv"
+                if fmt == "csv"
+                else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
+            return self.reply(200, inline.export(report, fmt), mime)
         if path in (["compare"], ["compare.xlsx"]):
             report = store.query(token, ["compare"], cmd)
             if path == ["compare.xlsx"]:

@@ -302,18 +302,30 @@ def statistics(db, s, filters, ms):
     }
 
 
-def save(db, s, cmd, actor):
+def save(db, s, cmd, actor, master):
+    from . import inline
+
     a = cmd["args"]
     key = cmd["target"]
     require(s["status"] != "CLOSED", "CLOSED", 409)
     require(integer(a["as_of"]) and a["as_of"] <= s["ms"], "FUTURE_DATA")
-    require(a["metric_rev"] == METRIC_REV, "VERSION", 409)
+    require(a["metric_rev"] in (METRIC_REV, inline.REV), "VERSION", 409)
     rev = db.execute(
         "SELECT coalesce(max(rev),0) FROM analyses WHERE run=? AND id=?", (s["id"], key)
     ).fetchone()[0]
     require(rev == cmd["expected_rev"], "STALE", 409, current_rev=rev)
-    report = statistics(db, s, a["filters"], a["as_of"])
-    require(report["trend"], "NO_DATA")
+    if rev:
+        previous = db.execute(
+            "SELECT json_extract(report,'$.metric_rev') FROM analyses WHERE run=? AND id=? AND rev=?",
+            (s["id"], key, rev),
+        ).fetchone()[0]
+        require(previous == a["metric_rev"], "VERSION", 409)
+    if a["metric_rev"] == inline.REV:
+        report = inline.report(db, s, master, a["filters"], a["as_of"])
+        require(report["rows"], "NO_DATA")
+    else:
+        report = statistics(db, s, a["filters"], a["as_of"])
+        require(report["trend"], "NO_DATA")
     db.execute(
         "INSERT INTO analyses VALUES(?,?,?,?,?,?)",
         (s["id"], key, rev + 1, s["ms"], actor, data.encode(report)),
@@ -333,7 +345,8 @@ def saved(db, s, query):
         "items": [
             dict(r)
             for r in db.execute(
-                "SELECT id,rev,ms,actor FROM analyses WHERE run=? ORDER BY rowid DESC", (s["id"],)
+                "SELECT id,rev,ms,actor FROM analyses WHERE run=? AND json_extract(report,'$.metric_rev')=? ORDER BY rowid DESC",
+                (s["id"], query.get("metric_rev", METRIC_REV)),
             )
         ]
     }

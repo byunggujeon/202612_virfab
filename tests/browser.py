@@ -10,6 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from virfab.store import Store
 
+from .browser_inline import browser_inline
 from .scenario import Scenario
 from .test_lot_trials import issue, request
 
@@ -628,6 +629,7 @@ def browser_tests(check):
             server.terminate()
             server.wait(timeout=10)
     browser_desk()
+    browser_inline()
 
 
 def browser_design(page, menu, operation, wait):

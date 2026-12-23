@@ -9,6 +9,7 @@ const menuIcons = [
   "M4 7h10m4 0h2M4 17h2m4 0h10M14 4h4v6h-4zM6 14h4v6H6z",
   "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4",
   "M4 5h4V3h8v2h4v16H4zM8 5v2h8V5M8 12l2 2 5-5M8 18h8",
+  "M3 20V4M3 20H21M5 14L10 9L14 12L21 5M17 5H21V9",
 ];
 nav.forEach((btn, i) => {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

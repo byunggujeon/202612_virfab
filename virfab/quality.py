@@ -18,7 +18,12 @@ LIMITS = {
 
 def capability(values, metric, excluded):
     """Descriptive die capability. Censoring prevents a complete estimate."""
-    low, high = LIMITS[metric]
+    result = limit_indices(values, *LIMITS[metric], excluded)
+    result["die_mean"] = result.pop("mean")
+    return result
+
+
+def limit_indices(values, low, high, excluded):
     n = len(values)
     mean = fmean(values) if n else None
     sigma = stdev(values) if n >= 2 else None
@@ -27,7 +32,7 @@ def capability(values, metric, excluded):
         "excluded": excluded,
         "lsl": low,
         "usl": high,
-        "die_mean": mean,
+        "mean": mean,
         "sd": sigma,
         "cp": None,
         "cpk": None,

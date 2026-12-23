@@ -19,6 +19,8 @@
   <script defer src="/tracking.js"></script>
   <link rel="stylesheet" href="/dispatch.css" />
   <script defer src="/dispatch.js"></script>
+  <link rel="stylesheet" href="/inline.css" />
+  <script defer src="/inline.js"></script>
   <header>
     <strong><span class="fabMark" aria-hidden="true"></span>Virtual Fab</strong
     ><span class="brandSub">NMOS_01</span><span id="identity"></span
@@ -183,7 +185,9 @@
         ><button data-page="6" id="deskNav" hidden>내 업무</button
         ><button data-page="1">MES</button>
         <button data-page="5">Lot 실험</button
-        ><button data-page="2">ECO</button> <button data-page="3">데이터</button
+        ><button data-page="2">ECO</button>
+        <button data-page="7">Inline 계측</button
+        ><button data-page="3">데이터</button
         ><button data-page="4">운영 관리</button>
       </nav>
       <article>
@@ -893,7 +897,8 @@
           <div class="heading">
             <h1>공개 관측 및 전기 특성</h1>
             <div class="actions">
-              <button data-jump="studyPanel">조건 비교</button>
+              <button id="dataInline">Inline 계측</button
+              ><button data-jump="studyPanel">조건 비교</button>
               <button data-jump="comparePanel">통합 비교 · SPC</button>
               <button data-jump="statsPanel">M23 통계</button>
               <button data-jump="plots">Wafer Map</button>
@@ -1586,7 +1591,8 @@
                       <label
                         ><input type="checkbox" id="boardOnly" /> 대상만</label
                       >
-                      <button id="waferOpen">Wafer 이력</button
+                      <button id="boardInline">Inline 계측</button
+                      ><button id="waferOpen">Wafer 이력</button
                       ><button id="boardCsv">조건표 CSV</button>
                     </div>
                   </div>
@@ -1634,6 +1640,250 @@
           <div class="card">
             <div class="heading"><h2>저장한 조건 템플릿</h2></div>
             <div id="deskTemplates"></div>
+          </div>
+        </section>
+        <section id="inlinePanel" hidden>
+          <div class="heading">
+            <div>
+              <h1>Inline 계측 분석</h1>
+              <p id="ixStamp"></p>
+            </div>
+            <div class="actions">
+              <button id="ixSaveOpen">저장·불러오기</button
+              ><button id="ixCSV" disabled>원시 CSV</button
+              ><button id="ixXLSX" disabled>Excel</button>
+            </div>
+          </div>
+          <div id="ixSaveBox" class="card" hidden>
+            <div class="row">
+              <label>분석 ID<input id="ixName" maxlength="96" /></label
+              ><button id="ixSave">새 버전 저장</button>
+              <label>저장된 분석<select id="ixSaved"></select></label
+              ><button id="ixLoad">열기</button>
+            </div>
+            <small
+              >조회 당시의 값과 규격, 관리한계, 이상 이력을 함께 보관합니다.
+              같은 ID로 저장하면 새 버전이 생깁니다.</small
+            >
+          </div>
+          <form class="card" id="ixFilters">
+            <div class="row">
+              <label>계측 Step<select id="ixStep"></select></label>
+              <label>계측 항목<select id="ixMetric"></select></label>
+              <label>실험<select id="ixExperiment"></select></label>
+              <label>Wafer UID<input id="ixUid" placeholder="전체" /></label>
+              <button type="button" id="ixReset">초기화</button
+              ><button class="accent" id="ixQuery">조회</button>
+            </div>
+            <div class="ixOptions">
+              <details id="ixLotsBox">
+                <summary id="ixLotTitle">전체 Lot</summary>
+                <div class="row">
+                  <input
+                    id="ixSearch"
+                    type="search"
+                    aria-label="Lot 검색"
+                    placeholder="Lot 검색"
+                  /><button type="button" id="ixAll">전체로 복귀</button>
+                </div>
+                <div id="ixLots"></div>
+              </details>
+              <details id="ixMore">
+                <summary>기간·장비·Recipe</summary>
+                <div class="row">
+                  <label
+                    >측정 시작 (ms)<input
+                      type="number"
+                      min="0"
+                      id="ixStart"
+                      placeholder="0"
+                  /></label>
+                  <label
+                    >측정 종료 (ms)<input
+                      type="number"
+                      min="0"
+                      id="ixEnd"
+                      placeholder="현재"
+                  /></label>
+                  <label
+                    >공개 시점 (ms)<input
+                      type="number"
+                      min="0"
+                      id="ixAsOf"
+                      placeholder="현재"
+                  /></label>
+                  <label>모델<select id="ix_model"></select></label>
+                </div>
+                <div class="row">
+                  <label>계측 장비<select id="ix_tool"></select></label
+                  ><label>계측 Chamber<select id="ix_chamber"></select></label
+                  ><label>계측 Recipe<select id="ix_recipe"></select></label>
+                </div>
+                <div class="row">
+                  <label>선행 공정<select id="ixSource"></select></label>
+                  <label>공정 장비<select id="ix_source_tool"></select></label
+                  ><label
+                    >공정 Chamber<select id="ix_source_chamber"></select></label
+                  ><label
+                    >공정 Recipe<select id="ix_source_recipe"></select
+                  ></label>
+                </div>
+              </details>
+              <details id="ixLimits">
+                <summary>규격·관리한계</summary>
+                <div class="row" id="ixLimitsRow"></div>
+                <small
+                  >Wafer 방문별 평균 기준입니다. 규격은 비워 두면 판정하지
+                  않습니다. 관리한계는 자동 계산하거나 LCL과 UCL을 함께
+                  입력하세요. CL을 생략하면 두 값의 중간을 사용합니다.</small
+                >
+              </details>
+            </div>
+          </form>
+          <div id="ixMessage" role="status"></div>
+          <div id="ixBody" hidden>
+            <div id="ixFacts"></div>
+            <div id="ixTabs" class="actions">
+              <button data-ix="data">계측 현황</button>
+              <button data-ix="map">Wafer Map</button>
+              <button data-ix="spc">SPC 관리</button>
+              <button data-ix="tools">공정·장비 분석</button>
+            </div>
+            <div id="ixData">
+              <div id="ixCharts" class="ixGrid">
+                <div class="card">
+                  <h2>Wafer 평균 추이</h2>
+                  <div id="ixTrend"></div>
+                </div>
+                <div class="card">
+                  <h2>평균값 분포</h2>
+                  <div id="ixHist"></div>
+                </div>
+              </div>
+              <div class="card">
+                <h2>Lot 비교</h2>
+                <div id="ixByLot"></div>
+                <div id="ixBoxes"></div>
+              </div>
+              <div class="card">
+                <div class="heading">
+                  <h2>Wafer별 결과</h2>
+                  <button id="ixRowsCSV">요약 CSV</button>
+                </div>
+                <small id="ixMethod"></small>
+                <div id="ixVisits"></div>
+              </div>
+              <div class="card" id="ixRawPanel">
+                <div class="heading">
+                  <h2>측정 위치별 상세</h2>
+                  <div class="actions">
+                    <select id="ixRawChoice" aria-label="상세 Wafer"></select
+                    ><button id="ixWafer">Wafer 이력</button>
+                  </div>
+                </div>
+                <div id="ixRaw"></div>
+              </div>
+            </div>
+            <div id="ixMap" hidden>
+              <div class="card">
+                <div class="heading">
+                  <h2>위치별 계측값과 차이</h2>
+                  <div class="actions">
+                    <label>A 기준<select id="ixA"></select></label
+                    ><label>B 비교<select id="ixB"></select></label>
+                  </div>
+                </div>
+                <div id="ixPair"></div>
+                <p id="ixSite" role="status"></p>
+                <small
+                  >실측 위치만 표시합니다. A와 B는 같은 색상 범위를 사용하고
+                  차이는 두 Wafer에 공통으로 있는 유효 위치에서 B − A로
+                  계산합니다. 회색은 유효값이 없는 위치입니다.</small
+                >
+              </div>
+              <div class="card">
+                <div class="heading">
+                  <h2>전체 Wafer 비교</h2>
+                  <label>Lot<select id="ixMapLot"></select></label>
+                </div>
+                <p id="ixScale"></p>
+                <div id="ixGallery"></div>
+              </div>
+            </div>
+            <div id="ixSpc" hidden>
+              <div class="card">
+                <div class="heading">
+                  <h2>개별값 관리도 · I</h2>
+                  <button id="ixSetLimits">규격·관리한계 설정</button>
+                </div>
+                <p id="ixLimitText"></p>
+                <div id="ixI"></div>
+                <h2>이동범위 관리도 · MR</h2>
+                <div id="ixMR"></div>
+                <small
+                  >공정 제어에 사용하는 단위는 시간순 Wafer 방문 평균입니다.
+                  미해결 실패·검출한계 미만이 있는 방문은 관리도에서 제외하며
+                  연속 판정을 끊습니다.</small
+                >
+              </div>
+              <div class="card">
+                <h2>공정 능력</h2>
+                <p id="ixWarnings"></p>
+                <div id="ixCap"></div>
+              </div>
+              <div class="card">
+                <h2>이상 이력</h2>
+                <small
+                  >규격·관리한계 이탈, 이동범위 이탈, 6점 연속 상승·하락, 중심선
+                  한쪽 8점을 표시합니다. 저장 시 해당 조회의 이력이
+                  보관됩니다.</small
+                >
+                <div id="ixAlarms"></div>
+              </div>
+            </div>
+            <div id="ixTools" hidden>
+              <div class="card">
+                <div class="heading">
+                  <h2>장비별 비교</h2>
+                  <div class="actions">
+                    <label>선행 공정<select id="ixSourceQuick"></select></label>
+                    <label
+                      >비교 기준<select id="ixDimension">
+                        <option value="source_tool">공정 장비</option>
+                        <option value="source_chamber">공정 Chamber</option>
+                        <option value="source_recipe">공정 Recipe</option>
+                        <option value="source_pm">공정 장비 PM 전후</option>
+                        <option value="tool">계측 장비</option>
+                        <option value="chamber">계측 Chamber</option>
+                        <option value="recipe">계측 Recipe</option>
+                        <option value="pm">계측 장비 PM 전후</option>
+                        <option value="model">계측 모델</option>
+                      </select></label
+                    >
+                  </div>
+                </div>
+                <p id="ixSourceInfo"></p>
+                <div id="ixGroups"></div>
+                <div id="ixToolBoxes"></div>
+              </div>
+              <div class="card" id="ixDriftCard">
+                <div class="heading">
+                  <h2>누적 처리량과 계측값</h2>
+                  <label>장비<select id="ixDriftTool"></select></label>
+                </div>
+                <div id="ixDrift"></div>
+                <p id="ixDriftInfo"></p>
+                <small
+                  >작업 시작 시점의 장비 누적 처리 장수입니다. PM이 끝나면 0으로
+                  재설정됩니다. 다른 공정 조건과 투입 순서도 결과에 영향을
+                  줍니다.</small
+                >
+              </div>
+              <div class="card">
+                <h2>Wafer별 장비와 실행 근거</h2>
+                <div id="ixTrace"></div>
+              </div>
+            </div>
           </div>
         </section>
       </article>
