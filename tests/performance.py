@@ -8,9 +8,10 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 from threading import Barrier
 from uuid import uuid4
+
+from tools.outputs import report_path
 
 from .scenario import Scenario
 
@@ -101,7 +102,7 @@ if __name__ == "__main__":
             )
             for n in (1, 5, 20)
         ]
-        with Path("performance.csv").open("w", newline="", encoding="utf-8") as f:
+        with report_path("performance.csv").open("w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(rows)

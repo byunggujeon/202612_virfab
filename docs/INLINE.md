@@ -1,12 +1,14 @@
 # 32~35단계 · Inline 계측 분석
 
+[프로젝트 안내](../README.md) · [시험 결과와 예제](../results/README.md)
+
 **Lot 실험 → Lot 선택 → Wafer별 조건과 실적 → Inline 계측**을 누르면 선택한 Lot의 계측 결과가 열린다. 여러 Lot을 함께 볼 때는 왼쪽 **Inline 계측**을 연다. **데이터 → Inline 계측**에서도 지정한 Lot, UID, 실험, 공개 시점과 선택한 Inline 샘플의 Step을 가져올 수 있다.
 
-기존 설치는 [실행 안내](README.md)에 따라 서버를 다시 시작하고 브라우저를 새로고침한다. 별도 DB 변환은 필요 없다. 시뮬레이션에서 공개된 측정값만 사용한다. 가상 시각이 진행되는 동안에도 화면과 스크롤은 유지된다. 새 관측을 포함하려면 공개 시점을 비우고 **조회**를 누른다.
+기존 설치는 [실행 안내](../README.md)에 따라 서버를 다시 시작하고 브라우저를 새로고침한다. 별도 DB 변환은 필요 없다. 시뮬레이션에서 공개된 측정값만 사용한다. 가상 시각이 진행되는 동안에도 화면과 스크롤은 유지된다. 새 관측을 포함하려면 공개 시점을 비우고 **조회**를 누른다.
 
 ## 32단계 · Lot과 Wafer의 계측 결과 찾기
 
-![Gate CD 계측 현황](docs/screens/inline.png)
+![Gate CD 계측 현황](screens/inline.png)
 
 1. FULL 경로에서 Gate CD 계측을 마친 운전을 선택한다. **계측 Step**에서 `M07.09`, **계측 항목**에서 `Lg`를 고른다. M20에서 시작한 운전은 `M21.02`의 결과를 확인한다.
 2. **전체 Lot**에서 비교할 Lot들을 체크한다. 체크를 모두 풀면 전체가 대상이다. **실험**을 지정하면 해당 신청에 연결된 관측만 남는다. 같은 Lot의 미지정 Wafer까지 보려면 실험을 **전체**로 둔다. UID는 전체 식별자를 입력한다.
@@ -39,7 +41,7 @@
 
 ## 33단계 · Wafer Map과 차이 지도
 
-![측정 위치와 두 Wafer의 차이](docs/screens/inline-map.png)
+![측정 위치와 두 Wafer의 차이](screens/inline-map.png)
 
 **Wafer Map**에서 A와 B를 고르거나 아래 **전체 Wafer 비교**에서 Lot을 선택하고 **A로 선택**, **B로 선택**을 누른다. 원 위의 점을 선택해 좌표(mm)와 값을 읽는다.
 
@@ -49,7 +51,7 @@
 
 ## 34단계 · SPC 관리와 이상 이력
 
-![관리한계와 규격을 적용한 I 관리도](docs/screens/inline-spc.png)
+![관리한계와 규격을 적용한 I 관리도](screens/inline-spc.png)
 
 **규격·관리한계**를 열어 Wafer 방문 평균에 적용할 LSL, Target, USL을 입력한 뒤 **조회 → SPC 관리**로 이동한다. 입력하지 않은 규격에는 이탈 판정을 하지 않는다. Target은 목표선이다. 예시의 규격과 관리한계는 화면 동작을 보여 주기 위한 임의 값이다.
 
@@ -60,9 +62,9 @@
 
 ## 35단계 · 공정·장비 분석
 
-![Gate 노광 Recipe별 Gate CD 비교](docs/screens/inline-tools.png)
+![Gate 노광 Recipe별 Gate CD 비교](screens/inline-tools.png)
 
-**공정·장비 분석**에서 선행 공정을 `M07.02 · Gate 노광`, 비교 기준을 **공정 Recipe**로 바꿔 본다. [예시 Excel](inline_gate.xlsx)과 [원시 CSV](inline_gate.csv)는 두 Lot에 각 6장씩 투입해 L의 첫 3장에 노광 조건을 바꾼 결과다. 전체 12장의 60개 위치 기록을 집계했다.
+**공정·장비 분석**에서 선행 공정을 `M07.02 · Gate 노광`, 비교 기준을 **공정 Recipe**로 바꿔 본다. [예시 Excel](../results/examples/inline_gate.xlsx)과 [원시 CSV](../results/examples/inline_gate.csv)는 두 Lot에 각 6장씩 투입해 L의 첫 3장에 노광 조건을 바꾼 결과다. 전체 12장의 60개 위치 기록을 집계했다.
 
 | 적용 Recipe | 방문 수 | Lg 평균 (μm) |
 |---|---:|---:|

@@ -2,14 +2,12 @@
 
 import csv
 from itertools import product
-from pathlib import Path
 from statistics import fmean
 
 from tests.scenario import Scenario
 from tests.test_lot_trials import issue, request
+from tools.outputs import example_path
 from virfab import response, study
-
-ROOT = Path(__file__).resolve().parents[1]
 
 
 def simulate(label, conditions, step, metric, n=4):
@@ -44,7 +42,7 @@ def main():
         "GateCD", [("Dose", "M07.02", "M07.02.extra_ms.500@1", range(5, 9))], "M07.02", "ion_uA", 8
     )
     for fmt in ("xlsx", "csv"):
-        (ROOT / ("gate_study." + fmt)).write_bytes(study.export(gate, gate["por"], fmt))
+        example_path("gate_study." + fmt).write_bytes(study.export(gate, gate["por"], fmt))
     print([(g["recipe"], g["ion_uA"], g["yield_pct"]) for g in gate["groups"]])
     matched = simulate("GateControl", [], "M07.02", "ion_uA", 8)
     ref = {w["uid"]: w for w in matched["wafers"]}
@@ -64,7 +62,7 @@ def main():
     assert all(
         p["ion_uA_delta"] > 0 if p["uid"] >= "L-W05" else p["ion_uA_delta"] == 0 for p in pairs
     )
-    with (ROOT / "gate_paired.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    with example_path("gate_paired.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, fieldnames=list(pairs[0]))
         writer.writeheader()
         writer.writerows(pairs)
@@ -97,7 +95,7 @@ def main():
         }
         rows.append(row)
         print(r["run"], g["valid"], g["ss_mVdec"], g["reasons"], g["yield_pct"], flush=True)
-    with (ROOT / "ss_study.csv").open("w", newline="", encoding="utf-8-sig") as file:
+    with example_path("ss_study.csv").open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)

@@ -3,6 +3,7 @@
 import csv
 from pathlib import Path
 
+from tools.outputs import report_path
 from virfab.store import Store, restore
 
 from .endurance import Scenario, fingerprint, segment, verify_routes
@@ -66,4 +67,4 @@ def production(report):
 
 
 if __name__ == "__main__":
-    production("production.csv")
+    production(report_path("production.csv"))

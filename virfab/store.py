@@ -14,6 +14,7 @@ from . import (
     doe,
     history,
     inline,
+    intake,
     lineage,
     monitoring,
     notebook,
@@ -27,7 +28,9 @@ from . import (
     utilization,
 )
 from .commands import (
+    CLOCK,
     EXTENSIONS,
+    INTAKE,
     SUPPORTED,
     Error,
     apply,
@@ -130,6 +133,7 @@ def visible(s, db, base):
     }
     return dict(
         fields,
+        intake=intake.view(s),
         next_ms=s["queue"][0][0] if s["queue"] else None,
         results=summary(s["publications"]),
         inventory=lineage.inventory(s),
@@ -344,6 +348,8 @@ class Store:
                         obj = catalog.edit(engine, self.master, cmd, actor)
                     else:
                         obj = apply(engine, cmd, actor)
+                        if "intake" in s and cmd["op"] not in CLOCK | INTAKE:
+                            intake.changed(s)
                     if cmd["op"] in ("PLAY", "RATE"):
                         s.update(anchor_ns=time.monotonic_ns(), anchor_ms=s["ms"])
                     self.save(db, s)

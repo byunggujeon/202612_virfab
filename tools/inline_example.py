@@ -1,10 +1,9 @@
 """Reproduce the two-Lot Gate CD example in an isolated temporary Run."""
 
-from pathlib import Path
-
 from tests.scenario import Scenario
 from tests.test_lot_trials import issue, request
 from tests.test_research import linked
+from tools.outputs import example_path
 from virfab import inline
 
 
@@ -31,7 +30,7 @@ def example():
             ucl=9.95,
         )
         for fmt in ("csv", "xlsx"):
-            Path("inline_gate." + fmt).write_bytes(inline.export(result, fmt))
+            example_path("inline_gate." + fmt).write_bytes(inline.export(result, fmt))
         print(result["uids"], result["attempts"], result["chart"]["alerts"])
         for group in result["groups"]["source_recipe"]:
             print(group["group"], group["n"], group["mean"])

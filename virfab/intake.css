@@ -1,0 +1,203 @@
+#inPanel {
+  color: var(--ink);
+  width: min(1020px, 96vw);
+  max-width: 96vw;
+  max-height: 94vh;
+  overscroll-behavior: contain;
+  overflow: auto;
+}
+#inPanel .heading,
+#inPanel .actions,
+#inWipForm,
+.inBar,
+.inPreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#inPanel .heading,
+.inPreview {
+  justify-content: space-between;
+}
+#inPanel h2 {
+  margin: 0 0 6px;
+}
+#inPanel input,
+#inPanel select {
+  margin: 0;
+  display: inline-block;
+}
+#inFacts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(180px, 1.5fr);
+  margin: 18px 0 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #f4f8fa;
+}
+#inFacts div {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 14px;
+  min-width: 0;
+}
+#inFacts b {
+  display: block;
+  font-size: 18px;
+  line-height: 1.35;
+  color: var(--ink);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+#inFacts div:first-child {
+  background: #102f40;
+  color: #b8d8de;
+}
+#inFacts div:first-child b {
+  color: white;
+}
+#inFacts div:last-child b {
+  font-size: 16px;
+}
+#inPanel #inCap {
+  width: 85px;
+  margin-left: 5px;
+}
+.inBar {
+  margin: 14px 0 20px;
+}
+.inBar small {
+  flex: 1 1 280px;
+}
+#inTabs {
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+#inTabs button[aria-pressed="true"] {
+  background: #087869;
+  color: white;
+  border-color: #087869;
+}
+#inMsg {
+  margin: 14px 0;
+  color: #066b5e;
+  font-weight: 600;
+}
+#inMsg.bad {
+  color: #a93722;
+}
+.inGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#inPanel .inGrid :is(input, select) {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+  max-width: none;
+}
+.inChecks {
+  margin: 20px 0 4px;
+}
+#inPanel input[type="checkbox"] {
+  width: 16px;
+  margin-right: 6px;
+}
+.inPreview,
+#inPlan {
+  padding: 16px;
+  background: #ecf8f5;
+  border-radius: 8px;
+  color: #07594f;
+  margin-top: 15px;
+}
+.inPreview div {
+  flex: 1 1 280px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+#inPlan {
+  margin-bottom: 16px;
+}
+#inFoot,
+#inSummary {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 15px;
+  line-height: 1.65;
+}
+#inSummary {
+  padding: 8px 12px;
+  background: #ecf8f5;
+  color: #07594f;
+  margin: 6px 0 10px;
+  border-radius: 6px;
+}
+#inCandidates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 10px 0;
+  max-height: 205px;
+  overflow: auto;
+  margin: 7px 0;
+}
+#inCandidates label {
+  background: #f4f8fa;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+#inCandidates label:has(input:checked) {
+  background: #e6f7f2;
+  border-color: #08836e;
+}
+#inCandidates small {
+  margin-left: auto;
+  text-align: right;
+}
+#inCandidates input {
+  flex-shrink: 0;
+}
+#inPanel #inBooking {
+  margin-bottom: 20px;
+}
+#inPanel .scroll {
+  max-height: 330px;
+}
+@media (max-width: 760px) {
+  #inPanel {
+    padding: 14px;
+  }
+  #inFacts,
+  .inGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #inFacts div {
+    padding: 9px;
+  }
+  #inFacts div:last-child {
+    grid-column: span 2;
+  }
+  #inCandidates {
+    grid-template-columns: 1fr;
+  }
+  #inPanel :is(button, input, select) {
+    font-size: 13px;
+    padding: 8px;
+  }
+  #inPanel input[type="checkbox"] {
+    padding: 0;
+  }
+  #inPanel .actions {
+    gap: 6px;
+  }
+}

@@ -143,6 +143,8 @@ def remove_lots(db, state, lots):
     def belongs(op, target):
         if op in EVENTS or op in ("STALE_MOVE", "YIELD_PORT", "RELIEVE_PORT"):
             return target in moves
+        if op == "AUTO_RELEASE":
+            return target in lots
         if op == "EXPIRE":
             return target in experiments
         if op == "DISPATCH":
@@ -188,6 +190,15 @@ def remove_lots(db, state, lots):
     ):
         for key in keys:
             del state[field][key]
+
+    if "intake" in state:
+        from . import intake
+
+        cfg = state["intake"]
+        for field in ("bookings", "history"):
+            cfg[field] = [r for r in cfg[field] if r.get("lot") not in lots]
+        cfg["rev"] += 1
+        intake.changed(state)
 
     records = db.execute(
         "SELECT position,actor,command_id,op,target FROM audit WHERE run=?", (run,)

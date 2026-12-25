@@ -437,6 +437,9 @@ class Engine:
             self.log(phase, "STALE_MOVE", target, f"{op}@{detail or 0}", seq)
             return
         self.log(phase, op, target, detail, seq)
+        if op == "INTAKE":
+            s["intake"].pop("wake_ms", None)
+            return
         if op == "DISPATCH":
             return
         if op == "EXPIRE":
@@ -562,6 +565,10 @@ class Engine:
         while s["queue"] and s["queue"][0][0] == now:
             _, phase, seq, op, target, detail = heappop(s["queue"])
             self.handle(phase, seq, op, target, detail)
+        if "intake" in s:
+            from . import intake
+
+            intake.process(self)
         self.dispatch()
         if not s["queue"]:
             flow = transport.congestion(s)

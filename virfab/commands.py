@@ -40,7 +40,11 @@ ECO = {
     "CONFIRM_CANCEL",
 }
 EQ = {"SET_PM", "SET_AUTO_PM", "FAIL", "REPAIR", "QUALIFY", "SET_DUMMY"}
+INTAKE = {"SET_INTAKE", "BOOK_INTAKE", "CONTROL_INTAKE"}
 EXTENSIONS = {
+    "SET_INTAKE": {"role": "OP", "arguments": "max_wip,plan?,at_ms?,delay_ms?"},
+    "BOOK_INTAKE": {"role": "OP", "arguments": "lots,at_ms?,delay_ms?"},
+    "CONTROL_INTAKE": {"role": "OP", "arguments": "action,lot?"},
     "APPLY_LOT": {
         "role": "ENGR",
         "arguments": "lot,slot_rev,title,objective,rows,create?,allocation?,copies?,draft?",
@@ -69,6 +73,7 @@ SORT = {
 SUPPORTED = (
     CLOCK
     | LOT
+    | INTAKE
     | ECO
     | EQ
     | OBSERVATION
@@ -152,6 +157,12 @@ def validate(master, roles, cmd):
             "APPROVE": ["valid_until"],
         }.get(op, [])
     )
+    if (
+        op == "SET_INTAKE"
+        and isinstance(cmd["args"].get("plan"), dict)
+        and cmd["args"]["plan"].get("plan_rev") != "FULL"
+    ):
+        require(permitted(master.actions["IMPORT_STATE"], roles), "FORBIDDEN", 403)
     if op == "RELEASE_LOT":
         allowed.update(("handoff", "sort_stops", "auto_split"))
     if op == "CREATE_LOT":
@@ -199,6 +210,7 @@ def clock(engine, cmd):
     elif op == "CLOSE":
         require(
             not s["queue"]
+            and (s.get("intake", {}).get("plan") or {}).get("status") != "ACTIVE"
             and all(l["state"] == "DONE" for l in s["lots"].values())
             and all(
                 e["status"] in ("ISSUED", "CANCELLED", "REFERENCED") and not e.get("change")
@@ -1192,6 +1204,10 @@ def apply(engine, cmd, actor):
     require(s["status"] != "CLOSED", "CLOSED", 409)
     if op in CLOCK:
         return clock(engine, cmd)
+    if op in INTAKE:
+        from . import intake
+
+        return intake.command(engine, cmd, actor)
     if (
         op in ("MOVE", "CANCEL_MOVE")
         or (op in ("FAIL", "REPAIR", "QUALIFY") and name in s["vehicles"])

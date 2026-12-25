@@ -1,8 +1,10 @@
 # Lot별 실험과 수율 분석 · 17~20단계
 
-기존 설치는 Python 3.11에서 `uv sync --frozen`으로 Excel 내보내기 의존성을 설치한다. 서버를 다시 시작하고 브라우저를 새로고침한다. [설치와 계정 안내](README.md)를 참고한다.
+[프로젝트 안내](../README.md) · [시험 결과와 예제](../results/README.md)
 
-**노광 실험을 처음 해 볼 때**는 새 운전에서 **물성 모델 → 공정 연계 실험 · LINKED@1**을 선택한다. seed 101, FULL 경로, Lot L, Wafer 8장으로 시작한다. M07.02에서 W01~04는 기본 POR, W05~08은 누적 노광 +500 ms로 신청한다. 배정·승인·발행 후 투입하고 M23 공개가 끝나면 데이터 메뉴에서 M07.02와 Ion을 선택한다. [보고서 예시](gate_study.xlsx)와 대조할 수 있다.
+기존 설치는 Python 3.11에서 `uv sync --frozen`으로 Excel 내보내기 의존성을 설치한다. 서버를 다시 시작하고 브라우저를 새로고침한다. [설치와 계정 안내](../README.md)를 참고한다.
+
+**노광 실험을 처음 해 볼 때**는 새 운전에서 **물성 모델 → 공정 연계 실험 · LINKED@1**을 선택한다. seed 101, FULL 경로, Lot L, Wafer 8장으로 시작한다. M07.02에서 W01~04는 기본 POR, W05~08은 누적 노광 +500 ms로 신청한다. 배정·승인·발행 후 투입하고 M23 공개가 끝나면 데이터 메뉴에서 M07.02와 Ion을 선택한다. [보고서 예시](../results/examples/gate_study.xlsx)와 대조할 수 있다.
 
 ## 17단계 · 발행 후 조건 변경과 부분 철회
 
@@ -22,7 +24,7 @@
 
 기존 운전과 새 운전의 기본값은 F08이다. Lot별 변경과 비교 보고서는 기본 모델에서도 사용할 수 있다. LINKED@1은 새 운전을 만들 때 선택하며 기존 운전의 물성이나 과거 결과를 다시 계산하지 않는다. P2의 F07 전용 비교는 기존 기준을 따른다.
 
-[Step별 조건표](conditions.csv)의 LINKED@1 열을 참고한다. 이후 도입한 선택형 [LINKED@2와 DOE 실습](OPTIMIZATION.md)도 같은 표에 수록했다. 108개 Step 중 물류·인계 전용 7개를 제외한 101개에 각각 실험 Recipe 5개를 제공한다. POR는 별도다. 41개 Step의 205개 조건에서 추가 시간에 따른 물성 변화를 계산한다.
+[Step별 조건표](../results/examples/conditions.csv)의 LINKED@1 열을 참고한다. 이후 도입한 선택형 [LINKED@2와 DOE 실습](OPTIMIZATION.md)도 같은 표에 수록했다. 108개 Step 중 물류·인계 전용 7개를 제외한 101개에 각각 실험 Recipe 5개를 제공한다. POR는 별도다. 41개 Step의 205개 조건에서 추가 시간에 따른 물성 변화를 계산한다.
 
 | 모델 | 물성 | 물성·시간 | 계측 위치 | 시간만 | 합계 |
 |---|---:|---:|---:|---:|---:|
@@ -46,7 +48,7 @@
 
 ### 공정 입력이 후속 특성에 반영되는 방식
 
-[계산 코드](virfab/response.py)는 UID별 실제 선행 공정 입력을 보존하고 F08 계산에 보정량을 적용한다. 기준 조건에서의 난수와 전기 판정 기준을 유지한다. 문헌은 모델의 원리를 설명한다. 아래 수치와 계수는 가상 Fab의 기준점 주변에서 민감도를 비교하기 위해 정했으며 실장비 데이터로 보정하지 않았다.
+[계산 코드](../virfab/response.py)는 UID별 실제 선행 공정 입력을 보존하고 F08 계산에 보정량을 적용한다. 기준 조건에서의 난수와 전기 판정 기준을 유지한다. 문헌은 모델의 원리를 설명한다. 아래 수치와 계수는 가상 Fab의 기준점 주변에서 민감도를 비교하기 위해 정했으며 실장비 데이터로 보정하지 않았다.
 
 - **세정과 격리막**에서 접촉·린스 시간, M03 마스크, 라이너, 충전, 치밀화와 CMP가 막 두께와 손실량에 반영된다.
 - **포토와 Gate**에서 도포·Bake, 노광, 현상·린스와 초점에 따라 양성 감광막의 선폭 편차를 계산한다. M07의 Gate 길이는 유효 채널 길이와 전류 계산에 연결된다. [Cornell CNF 포토리소그래피 매뉴얼](https://www.cnfusers.cornell.edu/sites/default/files/Area-Resources/PhotolithTechniquesManual.pdf#page=4)과 [Berkeley MOSFET 강의](https://www-inst.cs.berkeley.edu/~ee105/fa15/lectures/Lecture07-MOSFET%28marked%29.pdf#page=4)를 참고했다.
@@ -65,7 +67,7 @@
 3. REF와 EXP의 Die 맵은 좌표별 평균이다. 차이는 EXP − REF로 계산한다. 상자 그림은 Wafer 평균의 최솟값·사분위수·중앙값·최댓값을, 히스토그램은 Die별 분포를 보여 준다.
 4. 산점도에서 공개 계측값과 전기 지표의 관계를 확인한다. 유효한 Wafer 쌍이 3개 이상이고 두 축 모두 값이 변할 때 Pearson 상관계수를 계산한다. 다른 공정도 달라졌다는 경고가 있으면 UID별 이력을 확인한다. 상관계수만으로 개별 조건의 효과를 판정할 수 없다.
 
-[Excel 예시](gate_study.xlsx)는 조건 비교, Wafer, 물성 상관, Die 맵, 분포, 분석 기준의 6개 시트를 포함한다. [CSV 예시](gate_study.csv)는 Wafer별 결과이며 UTF-8 BOM으로 저장한다. API 조회 예는 `GET /api/runs/{id}/study?step=M07.02&metric=ion_uA&experiment=Dose&control=include`다. 내보낼 때는 경로 끝을 `study.xlsx` 또는 `study.csv`로 바꾸고 `&ref=R-M07.02%401`을 추가한다.
+[Excel 예시](../results/examples/gate_study.xlsx)는 조건 비교, Wafer, 물성 상관, Die 맵, 분포, 분석 기준의 6개 시트를 포함한다. [CSV 예시](../results/examples/gate_study.csv)는 Wafer별 결과이며 UTF-8 BOM으로 저장한다. API 조회 예는 `GET /api/runs/{id}/study?step=M07.02&metric=ion_uA&experiment=Dose&control=include`다. 내보낼 때는 경로 끝을 `study.xlsx` 또는 `study.csv`로 바꾸고 `&ref=R-M07.02%401`을 추가한다.
 
 ## 20단계 · 동일 UID 대조와 수율 0% 원인 분석
 
@@ -73,11 +75,11 @@
 
 위 8장 예시에서 한 Lot의 W01~04와 W05~08을 비교하면 평균 Ion은 각각 122.2395 µA와 118.2747 µA다. 이 차이에는 Wafer 고유 편차도 들어 있다.
 
-추가로 동일 seed와 동일 UID를 사용한 전량 POR 운전을 실행했다. [같은 UID끼리 비교한 결과](gate_paired.csv)에서 +500 ms를 적용한 W05~08의 평균 Gate 길이는 0.07625 µm 감소했고 Ion은 평균 0.97821 µA 증가했다. W01~04의 비교 지표는 두 운전에서 일치했다. 이 대조는 재현 스크립트에서 별도 운전 두 건을 연결해 계산한다.
+추가로 동일 seed와 동일 UID를 사용한 전량 POR 운전을 실행했다. [같은 UID끼리 비교한 결과](../results/examples/gate_paired.csv)에서 +500 ms를 적용한 W05~08의 평균 Gate 길이는 0.07625 µm 감소했고 Ion은 평균 0.97821 µA 증가했다. W01~04의 비교 지표는 두 운전에서 일치했다. 이 대조는 재현 스크립트에서 별도 운전 두 건을 연결해 계산한다.
 
 ### SS 기준을 바꾸지 않고 비교한 8개 조합
 
-seed 101, FULL, 같은 UID 4장, 매 운전 2,484개 유효 Die로 M16.01, M17.05, M21.01을 각각 두 수준으로 조합했다. SS 상한은 130 mV/dec다. [전체 8개 조합과 불량 사유](ss_study.csv)에서 열처리 전후 값도 확인할 수 있다.
+seed 101, FULL, 같은 UID 4장, 매 운전 2,484개 유효 Die로 M16.01, M17.05, M21.01을 각각 두 수준으로 조합했다. SS 상한은 130 mV/dec다. [전체 8개 조합과 불량 사유](../results/examples/ss_study.csv)에서 열처리 전후 값도 확인할 수 있다.
 
 | M16 / M17 | M21 | M23 평균 SS (mV/dec) | SS 초과 | 합격 Die | 수율 |
 |---|---|---:|---:|---:|---:|
@@ -90,4 +92,4 @@ seed 101, FULL, 같은 UID 4장, 매 운전 2,484개 유효 Die로 M16.01, M17.0
 
 ### 재현
 
-`uv run --frozen python -m tools.research_example`은 임시 DB에서 노광 실험과 대조 운전, SS 8개 조합을 실행하고 위 예시 파일 4개를 다시 쓴다. [회귀 시험](tests/test_research.py)은 발행 조건 변경, 공정 연계, 공개 시점과 비교 보고서를 검증한다.
+`uv run --frozen python -m tools.research_example`은 임시 DB에서 노광 실험과 대조 운전, SS 8개 조합을 실행하고 위 예시 파일 4개를 다시 쓴다. [회귀 시험](../tests/test_research.py)은 발행 조건 변경, 공정 연계, 공개 시점과 비교 보고서를 검증한다.

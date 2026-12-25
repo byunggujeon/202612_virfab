@@ -39,6 +39,8 @@ class Handler(BaseHTTPRequestHandler):
         static = {
             "/": ("index.html", "text/html"),
             "/engineer.js": ("engineer.js", "text/javascript"),
+            "/intake.js": ("intake.js", "text/javascript"),
+            "/intake.css": ("intake.css", "text/css"),
             "/inline.js": ("inline.js", "text/javascript"),
             "/inline.css": ("inline.css", "text/css"),
             "/dispatch.js": ("dispatch.js", "text/javascript"),

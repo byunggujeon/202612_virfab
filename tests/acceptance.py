@@ -654,6 +654,9 @@ def run():
     )
     parser.add_argument("--report", type=Path)
     args = parser.parse_args()
+    for destination in (args.report, args.endurance):
+        if destination:
+            destination.parent.mkdir(parents=True, exist_ok=True)
     m = Master()
     cases = {
         row["test_id"]: dict(

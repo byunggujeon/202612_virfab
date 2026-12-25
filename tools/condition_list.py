@@ -1,8 +1,8 @@
 """Export the same condition choices used by the default Fab."""
 
 import csv
-from pathlib import Path
 
+from tools.outputs import example_path
 from virfab.conditions import BOTH, MAP, TIME
 from virfab.master import Master
 from virfab.response import BOUND, STRIPS
@@ -109,4 +109,4 @@ def export(path):
 
 
 if __name__ == "__main__":
-    export(Path(__file__).resolve().parents[1] / "conditions.csv")
+    export(example_path("conditions.csv"))

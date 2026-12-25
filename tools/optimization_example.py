@@ -1,13 +1,12 @@
 """Reproduce a three-factor screening experiment in a disposable Fab."""
 
 import csv
-from pathlib import Path
 
 from tests.scenario import Scenario
 from tests.test_lot_trials import issue
+from tools.outputs import example_path
 from virfab import quality, response, study
 
-ROOT = Path(__file__).resolve().parents[1]
 FACTORS = {
     "M16.01": ["R-M16.01@1", "M16.LOW@1"],
     "M17.05": ["R-M17.05@1", "M17.LOW@1"],
@@ -98,7 +97,7 @@ def main():
             and all(g["wafers"] == 3 for g in groups)
         )
         rows = {w["uid"]: w for w in result["sources"][1]["wafers_detail"]}
-        with (ROOT / "doe_assignments.csv").open(
+        with example_path("doe_assignments.csv").open(
             "w", encoding="utf-8-sig", newline=""
         ) as file:
             writer = csv.writer(file, lineterminator="\n")
@@ -128,7 +127,7 @@ def main():
                         w["yield_pct"],
                     ]
                 )
-        (ROOT / "doe_quality.xlsx").write_bytes(study.workbook(quality.sheets(result)))
+        example_path("doe_quality.xlsx").write_bytes(study.workbook(quality.sheets(result)))
         for s in result["sources"]:
             print(s["run"], s["valid"], s["passed"], s["yield_pct"])
             for g in s["groups"]:

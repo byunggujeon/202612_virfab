@@ -1,9 +1,9 @@
 """Compare four dispatch policies with the same Lot inputs in temporary Runs."""
 
 import csv
-from pathlib import Path
 
 from tests.scenario import Scenario
+from tools.outputs import example_path
 from virfab.scheduling import POLICIES
 
 
@@ -65,7 +65,7 @@ def compare():
 
 if __name__ == "__main__":
     results = compare()
-    with Path("dispatch_example.csv").open("w", newline="", encoding="utf-8") as f:
+    with example_path("dispatch_example.csv").open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=results[0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(results)

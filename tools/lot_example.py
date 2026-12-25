@@ -1,10 +1,10 @@
 """Reproduce the 25-wafer Lot example in isolated temporary databases."""
 
 import csv
-from pathlib import Path
 
 from tests.scenario import Scenario
 from tests.test_lot_trials import issue, request
+from tools.outputs import example_path
 
 
 def simulate(treatment):
@@ -86,7 +86,7 @@ def main():
         }
         for u in sorted(trial)
     ]
-    with Path("lot_example.csv").open("w", encoding="utf-8-sig", newline="") as output:
+    with example_path("lot_example.csv").open("w", encoding="utf-8-sig", newline="") as output:
         writer = csv.DictWriter(output, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)

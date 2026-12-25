@@ -545,6 +545,7 @@ async function chooseRun() {
   resetTracking();
   inlineView.reset();
   $("dispatchPanel").close();
+  $("inPanel").close();
   resetMonitoring();
   resetTrialPanel();
   resetWorkspaces();
@@ -647,6 +648,7 @@ async function refresh() {
   await render();
   if ($("waferHistory").open) loadWafer();
   if ($("dispatchPanel").open) drawDispatch();
+  intakeView.render();
 }
 setInterval(async () => {
   if (
@@ -1205,6 +1207,7 @@ function mes() {
     values(state.lots).map((l) => [l.id, l.id + " · " + l.plan_rev]),
   );
   const l = state.lots[$("lot").value];
+  $("inBookOne").disabled = !can("BOOK_INTAKE") || !l || l.state !== "CREATED";
   renderLineage(l);
   renderMesTrials(l);
   const sources =
