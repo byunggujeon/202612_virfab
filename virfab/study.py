@@ -204,6 +204,7 @@ def report(db, s, m, q, ms, *, collect=None):
             )
     return {
         "run": s["id"],
+        "base_model": s["model"],
         "model": s.get("response", s["model"]),
         "run_rev": s["rev"],
         "settings": s.get("settings", {}),

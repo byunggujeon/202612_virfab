@@ -17,6 +17,7 @@
 | 파일 | 확인할 내용 |
 |---|---|
 | [인수 시험](tests/acceptance.csv) | 명세 90개 항목의 예상값, 실제값, 판정, 시험 코드와 빌드 |
+| [수율 모델 개정 후 재검증](tests/acceptance-yield-v2.csv) | F08-UID@2 도입 후 81건 통과, 기존 AT-055 불일치 1건, 8건 미실행 |
 | [기본 부하](tests/endurance.csv) | 가상 30일의 일별 투입·재공·완료 수와 복원 검증 |
 | [자동 분할 적용](tests/production.csv) | M19 자동 분할, 장비별 정비, Stocker 자동 우회 및 전기검사 완료량 |
 | [동시 운전 성능](tests/performance.csv) | 1·5·20개 운전의 처리 시간과 자원 사용량을 측정한 기록 |
@@ -32,6 +33,7 @@
 | 배정 정책 비교 | [네 가지 배정 정책](examples/dispatch_example.csv) | `tools.dispatch_example` |
 | 동일 UID로 장비 고유 편차와 Drift 비교 | [전기검사 셀 2대와 기준값](examples/tool_effects.csv) | `tools.realism_example` |
 | SS 개선 8개 조합의 모의 결과와 발행·실행 대조 | [24장 실험 Excel](examples/yield_experiment.xlsx) | `tools.improvement_example` |
+| 5개 Seed별로 동일한 4장의 조건 8개 비교 | [수율·SS·Ig 모의 결과](examples/yield_window.csv) | `tools.improvement_example` |
 | M21 최종 열처리와 SS 비교 | [실험 효과와 Wafer 통합표](examples/yield_insights.xlsx) | `tools.insights_example` |
 | Inline Gate CD 분석 | [분석 Excel](examples/inline_gate.xlsx) · [측정 위치별 기록](examples/inline_gate.csv) | `tools.inline_example` |
 | 정기 투입과 기존 Lot 예약 | [30일 투입 이력](examples/intake_example.csv) | `tools.intake_example` |

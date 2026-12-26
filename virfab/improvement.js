@@ -258,7 +258,7 @@ const improvementView = (() => {
     const best = trial.rows[0];
     $("labBest").textContent =
       "모의 계산 · " +
-      trial.model +
+      (trial.model === trial.base_model ? trial.model : trial.base_model + " + " + trial.model) +
       " · 최고 수율 " +
       pct(best.yield_pct) +
       " · " +
