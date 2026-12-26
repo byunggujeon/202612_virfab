@@ -167,19 +167,23 @@ def report(master, s, query):
         for row in spans(master, job, now):
             add(job, *row)
     for lot in s["lots"].values():
-        retry = lot.get("remeasure", {})
-        if "start_ms" in retry:
-            job = s["jobs"][retry["job"]]
-            if job["tool"] in units:
-                add(
-                    job,
-                    "CH1",
-                    "REMEASURE",
-                    retry["start_ms"],
-                    retry.get("end_ms", now),
-                    retry["uid"],
-                    True,
-                )
+        for retry in [
+            lot.get("remeasure", {}),
+            *lot.get("inline_retries", []),
+            *lot.get("inline_queue", []),
+        ]:
+            if "start_ms" in retry:
+                job = s["jobs"][retry["job"]]
+                if job["tool"] in units:
+                    add(
+                        job,
+                        "CH1",
+                        "REMEASURE",
+                        retry["start_ms"],
+                        retry.get("end_ms", now),
+                        retry["uid"],
+                        True,
+                    )
     items = []
     for tool, lanes in units.items():
         details = []

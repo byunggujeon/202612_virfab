@@ -142,6 +142,23 @@ def coverage(db, s, query, ms, dies):
                         if p2.revised(s["lots"][job["lot"]], row, ms)["quality"] != "FAILED":
                             good.add(point)
                 valid, received, retry = len(good), len(seen), len(seen - good)
+            elif (
+                pubs
+                and step in data.MEASURE
+                and (len(pubs) > 1 or pubs[0].get("excursion") == "MEASUREMENT")
+            ):
+                latest = {}
+                for pub in pubs:
+                    for row in measurements(db, s, pub, ms):
+                        if row["metric"] == "RESIDUE":
+                            continue
+                        attempts += 1
+                        key = (row["metric"], row["x_mm"], row["y_mm"])
+                        if row["quality"] != "FAILED" or key not in latest:
+                            latest[key] = row["quality"]
+                received = len(latest)
+                retry = sum(status == "FAILED" for status in latest.values())
+                valid = received - retry
             elif pubs:
                 pub = pubs[0]
                 received = attempts = pub["count"] - int(step == "M15.08")

@@ -283,6 +283,52 @@ def back_pressure(s):
     return used + 2 > capacity
 
 
+def dispatch_cost(master, s, lot, candidate):
+    """Compare qualified alternatives without writing tentative OHT reservations."""
+    busy, length, tool, _, _ = candidate
+    origin = lot["location"]
+    if origin == tool:
+        return (0, 0, length, tool)
+    probe = dict(s, free=s["free"].copy())
+    plan = plan_move(master, probe, origin, tool, None)
+    slots = occupancy(s, tool)
+    queued = sum(
+        slot["state"] == "RESERVED"
+        or (slot["state"] == "OCCUPIED" and s["lots"][slot["lot"]]["state"] == "READY")
+        for slot in slots.values()
+    )
+    travel_ms = plan["drop_ms"] - s["ms"] if plan else 0
+    return (int(plan is None), int(busy) + queued, length + travel_ms, tool)
+
+
+def relieve_blocked(master, s, lot, cache):
+    """Vacate a full source only for actual upstream demand during a long block."""
+    origin = lot["location"]
+    if (
+        lot.get("wait") not in ("PM", "UNIT_DOWN", "PM_REQUIRED", "Q_WINDOW")
+        or origin not in master.tools
+        or lot.get("transfer")
+        or lot["dry"]
+        or lot.get("blocked")
+        or lot["holds"]
+        or lot.get("move")
+        or origin in s["jobs"][lot["jobs"][lot["cursor"]]]["tools"]
+        or vacant(s, origin, cache)
+    ):
+        return False
+    for other in s["lots"].values():
+        if (
+            other["state"] == "READY"
+            and other["location"] != origin
+            and not other["holds"]
+            and other["ready_ms"] <= s["ms"]
+            and other.get("wait") == "PORT_FULL"
+            and origin in s["jobs"][other["jobs"][other["cursor"]]]["tools"]
+        ):
+            return buffer(master, s, lot, cache)
+    return False
+
+
 def buffer(master, s, lot, cache=None):
     origin = lot["location"]
     if not lot.get("port") or origin not in master.tools or lot.get("transfer"):
@@ -295,8 +341,15 @@ def buffer(master, s, lot, cache=None):
             continue
         plan = plan_move(master, dict(s, free=s["free"].copy()), origin, dest, None)
         if plan:
-            choices.append((plan["drop_ms"], dest))
-    return bool(choices) and book(master, s, lot, min(choices)[1], cache=cache)
+            # Prefer stores with spare capacity, preserving at least one slot
+            # for a subsequent urgent move whenever the zone allows it.
+            used = len(occupancy(s, dest))
+            capacity = meta["capacity"]
+            choices.append((used + 1 == capacity, plan["drop_ms"], used / capacity, dest))
+    if not choices or not book(master, s, lot, min(choices)[-1], cache=cache):
+        return False
+    s["moves"][lot["move"]]["reason"] = "PORT_RELIEF"
+    return True
 
 
 def deliver(s, m, op):

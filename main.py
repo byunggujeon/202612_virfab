@@ -10,7 +10,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-from virfab import inline, quality, study
+from virfab import electrical, inline, insights, quality, study
 from virfab.commands import Error, identifier, integer, require
 from virfab.data import encode
 from virfab.store import ROLES, Store, restore
@@ -39,10 +39,19 @@ class Handler(BaseHTTPRequestHandler):
         static = {
             "/": ("index.html", "text/html"),
             "/engineer.js": ("engineer.js", "text/javascript"),
+            "/improvement.js": ("improvement.js", "text/javascript"),
+            "/insights.js": ("insights.js", "text/javascript"),
+            "/insights.css": ("insights.css", "text/css"),
+            "/realism.js": ("realism.js", "text/javascript"),
+            "/realism.css": ("realism.css", "text/css"),
+            "/fab.js": ("fab.js", "text/javascript"),
+            "/fab.css": ("fab.css", "text/css"),
             "/intake.js": ("intake.js", "text/javascript"),
             "/intake.css": ("intake.css", "text/css"),
             "/inline.js": ("inline.js", "text/javascript"),
             "/inline.css": ("inline.css", "text/css"),
+            "/electrical.js": ("electrical.js", "text/javascript"),
+            "/electrical.css": ("electrical.css", "text/css"),
             "/dispatch.js": ("dispatch.js", "text/javascript"),
             "/dispatch.css": ("dispatch.css", "text/css"),
             "/tracking.js": ("tracking.js", "text/javascript"),
@@ -69,6 +78,20 @@ class Handler(BaseHTTPRequestHandler):
         store = self.server.store
         query = dict(parse_qsl(url.query))
         if self.command == "GET":
+            if len(path) == 3 and path[0] == "runs" and path[2] == "yield-insights.xlsx":
+                report = store.query(token, ["runs", path[1], "yield-insights"], query)
+                return self.reply(
+                    200, study.workbook(insights.sheets(report)),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
+            if len(path) == 3 and path[0] == "runs" and path[2] == "m23-summary.xlsx":
+                wafer_lot = query.pop("wafer_lot", None)
+                report = store.query(token, ["runs", path[1], "m23-summary"], query)
+                return self.reply(
+                    200,
+                    electrical.workbook(report, wafer_lot),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
             if (
                 len(path) == 3
                 and path[0] == "runs"
@@ -142,8 +165,14 @@ class Handler(BaseHTTPRequestHandler):
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 )
             return self.reply(200, report)
-        if len(path) == 3 and path[0] == "runs" and path[2] == "doe":
-            return self.reply(200, store.query(token, path, cmd))
+        if len(path) == 3 and path[0] == "runs":
+            if path[2] in ("doe", "yield-plan", "yield-screen"):
+                return self.reply(200, store.query(token, path, cmd))
+            if path[2] == "yield-experiment.xlsx":
+                return self.reply(
+                    200, store.query(token, path, cmd),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                )
         if path == ["history", "delete"]:
             return self.reply(200, store.delete_history(token, cmd))
         if path == ["runs"]:

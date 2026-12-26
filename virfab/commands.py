@@ -4,7 +4,7 @@ import hashlib
 import re
 from heapq import heapify
 
-from . import batch, data, handoff, lineage, p2, pvd, transport
+from . import batch, data, handoff, lineage, maintenance, p2, pvd, realism, transport
 from .engine import hold, schedule
 from .physics import MODEL
 from .scheduling import LIMIT
@@ -19,6 +19,9 @@ LOT = {
     "FAB_OUT",
     "RECEIVE",
     "REVIEW_REWASH",
+    "APPROVE_REWASH",
+    "RETRY_INLINE",
+    "ACCEPT_INLINE",
 }
 ECO = {
     "APPLY_LOT",
@@ -39,9 +42,13 @@ ECO = {
     "REQUEST_CANCEL",
     "CONFIRM_CANCEL",
 }
-EQ = {"SET_PM", "SET_AUTO_PM", "FAIL", "REPAIR", "QUALIFY", "SET_DUMMY"}
+EQ = {"SET_TOOL_MODEL", "SET_PM", "SET_AUTO_PM", "FAIL", "REPAIR", "QUALIFY", "SET_DUMMY"}
 INTAKE = {"SET_INTAKE", "BOOK_INTAKE", "CONTROL_INTAKE"}
 EXTENSIONS = {
+    "SET_TOOL_MODEL": {"role": "EQ", "arguments": "settings,fleet_rev?"},
+    "APPROVE_REWASH": {"role": "QA", "arguments": "evidence"},
+    "RETRY_INLINE": {"role": "ENGR/QA", "arguments": "uids,evidence"},
+    "ACCEPT_INLINE": {"role": "QA", "arguments": "evidence"},
     "SET_INTAKE": {"role": "OP", "arguments": "max_wip,plan?,at_ms?,delay_ms?"},
     "BOOK_INTAKE": {"role": "OP", "arguments": "lots,at_ms?,delay_ms?"},
     "CONTROL_INTAKE": {"role": "OP", "arguments": "action,lot?"},
@@ -51,7 +58,7 @@ EXTENSIONS = {
     },
     "AUTO_ALLOCATE": {"role": "ENGR", "arguments": "joint?"},
     "CHECKPOINT": {"role": "ADMIN", "arguments": "checkpoint_id"},
-    "SET_AUTO_PM": {"role": "EQ", "arguments": "enabled"},
+    "SET_AUTO_PM": {"role": "EQ", "arguments": "enabled,limit_wafers?,duration_min?,reset?"},
     "SCAN_SORT": {"role": "OP", "arguments": "moved,scan"},
     "CANCEL_SORT": {"role": "OP", "arguments": "없음"},
     "RESUME_LOT": {"role": "OP", "arguments": "없음"},
@@ -421,8 +428,12 @@ def lot_action(engine, lot, op, args, actor, reason=None):
         require(args["scope"] == "LOT" and nonempty(args["reason_code"]))
         hold(s, lot, args["reason_code"], actor)
         return
-    if op == "REVIEW_REWASH":
-        require(args["uid"] in lot.get("overdue", {}), "PHASE")
+    if op == "APPROVE_REWASH":
+        realism.rewash(engine, lot, args, actor)
+    elif op in ("RETRY_INLINE", "ACCEPT_INLINE"):
+        realism.inline_action(engine, lot, op, args, actor)
+    elif op == "REVIEW_REWASH":
+        require(lot.get("overdue") and args["uid"] in lot["dry"], "PHASE")
         require(
             nonempty(args["evidence"])
             and all(
@@ -569,7 +580,13 @@ def lot_action(engine, lot, op, args, actor, reason=None):
             require(
                 mode == "AUTO" or (mode == "MANUAL" and "M22.01" in lot["steps"]), "INVALID_PLAN"
             )
-            lot.update(state="READY", lifecycle="ACTIVE", ready_ms=args["ready_ms"], handoff=mode)
+            lot.update(
+                state="READY",
+                lifecycle="ACTIVE",
+                ready_ms=args["ready_ms"],
+                release_ms=args["ready_ms"],
+                handoff=mode,
+            )
             schedule(s, max(s["ms"] + 1, lot["ready_ms"]), 50, "DISPATCH", lot["id"])
     lot["rev"] += 1
 
@@ -888,6 +905,8 @@ def resume_job(s, record, lot):
 
 
 def equipment(engine, asset, op, a, actor, reason):
+    if op == "SET_TOOL_MODEL":
+        return realism.configure(engine, asset, a, actor)
     require(not asset.get("sorting"), "LOCKED", 409)
     s = engine.s
     state = asset["status"]
@@ -966,8 +985,22 @@ def equipment(engine, asset, op, a, actor, reason):
         asset.setdefault("dummies", {})[str(slot)] = d
         schedule(s, s["ms"] + 1, 50, "DISPATCH", asset["id"])
     elif op == "SET_AUTO_PM":
-        require(engine.master.tools[asset["id"]]["group"] == "MET" and type(a["enabled"]) is bool)
-        asset["auto_pm"] = {"enabled": a["enabled"], "actor": actor, "ms": s["ms"]}
+        require(type(a["enabled"]) is bool)
+        group = engine.master.tools[asset["id"]]["group"]
+        reset = a.get("reset", False)
+        require(type(reset) is bool and not (reset and {"limit_wafers", "duration_min"} & a.keys()))
+        rule = maintenance.settings(group) if reset else dict(asset["auto_pm"])
+        limit = a.get("limit_wafers", rule["limit_wafers"])
+        minutes = a.get("duration_min", rule["duration_min"])
+        require(integer(limit, 25) and limit <= maintenance.maximum(group), "PM_LIMIT")
+        require(integer(minutes, 1) and minutes <= 1440, "PM_DURATION")
+        asset["auto_pm"] = {
+            "enabled": a["enabled"],
+            "actor": actor,
+            "ms": s["ms"],
+            "limit_wafers": limit,
+            "duration_min": minutes,
+        }
         schedule(s, s["ms"] + 1, 50, "DISPATCH", asset["id"])
     elif op == "SET_PM":
         start, end = a["start_ms"], a["end_ms"]
@@ -996,6 +1029,7 @@ def equipment(engine, asset, op, a, actor, reason):
         asset.update(status="DOWN", cause=a["cause"])
     elif op == "REPAIR":
         require(state == "DOWN" and "unit" not in a and nonempty(a["repair_record"]), "PHASE")
+        asset.pop("auto_repair", None)
         asset.update(status="QUALIFY", repair=a["repair_record"])
     else:
         require(
@@ -1299,6 +1333,7 @@ def apply(engine, cmd, actor):
             require(
                 not lot.get("blocked")
                 and name != lot.get("read_hold")
+                and name != lot.get("inline_review", {}).get("hold")
                 and name != lot.get("transfer", {}).get("hold")
                 and not (obj["code"] == "Q_TIME" and obj["actor"] == "SYSTEM"),
                 "DISPOSITION_REQUIRED",

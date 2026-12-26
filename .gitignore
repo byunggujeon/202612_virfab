@@ -13,6 +13,7 @@ wheels/
 *.db
 *.db-*
 *.db.sha256
+/results/analysis/
 .ruff_cache/
 
 # Superseded local artifacts and pre-cleanup copies

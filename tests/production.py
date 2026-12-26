@@ -25,6 +25,13 @@ def production(report):
         with resumed.connect() as db:
             s = resumed.load(db, "FAB")
             verify_routes(s)
+            assert rows[-1]["all_auto_pm"] > rows[-1]["auto_pm"]
+            assert all(
+                j["age"] + len(j["slot_map"])
+                <= s["equipment"][j["tool"]]["auto_pm"]["limit_wafers"]
+                for j in s["jobs"].values()
+                if j["start_ms"] is not None
+            )
             orders = list(s.get("sorts", {}).values())
             assert len(orders) == rows[-1]["split"] > 0
             assert all(

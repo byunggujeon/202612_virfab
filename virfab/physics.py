@@ -19,7 +19,9 @@ class DomainError(ValueError):
 def clean_threshold(params):
     # F08's default is a normal score. Target removal specifies the corresponding quantile.
     return (
-        NormalDist().inv_cdf(int(params["removal_pct"]) / 100) if "removal_pct" in params else 1.28
+        NormalDist().inv_cdf(float(params["removal_pct"]) / 100)
+        if "removal_pct" in params
+        else 1.28
     )
 
 
@@ -147,7 +149,7 @@ class Model:
                         pplus=float(params.get("dose_pct", 100)) / 100 + 0.025 * w(1) + 0.01 * d(2)
                     )
                 case 10:
-                    temp = 1000 + w(1) + 2 * f
+                    temp = 1000 + w(1) + 2 * f + params.get("thermal_shift", 0)
                     t = float(params.get("soak_s", 30))
                     h = equivalent(t, temp, 3.5, 1000)
                     active = 1 - np.exp(-equivalent(t, temp, 2.1, 1000) / 13)
@@ -218,7 +220,7 @@ class Model:
                 case 17:
                     b = int(params.get("condition", "POR") == "POR")
                     oxide = s["ox"] - (int(params.get("nitride_s", 144)) - s["nit"] / 5)
-                    pad = (int(params.get("oxide_s", 121)) - oxide / 3) * 0.2
+                    pad = (float(params.get("oxide_s", 121)) - oxide / 3) * 0.2
                     damage = (s["D16"] + 0.4 * b + 0.2 * s["por16"] * b) * (
                         1 + 0.035 * w(1) + 0.05 * f + 0.04 * d(2)
                     )

@@ -41,6 +41,12 @@ uv run main.py serve
 4. 상단 배속을 **MAX**로 선택하고 **재생**을 누릅니다. 정지한 경우 **현황**에서 완료 여부와 보류·대기 사유를 확인합니다.
 5. **데이터**에서 해당 Lot과 UID를 선택해 M23 Die 판정, Wafer Map과 전기 특성을 확인합니다. 기본 조건에서는 SS 규격 때문에 전량 검사 후에도 수율이 0%일 수 있습니다.
 
+**데이터 → Lot · Wafer 수율 및 전기 특성 요약**에서 다섯 특성과 Die Spec을 한 번에 비교합니다. Lot을 누르면 아래 Wafer 표가 해당 Lot으로 좁혀집니다. **Inline 계측 → 측정 기간**에서 최근 8시간·24시간·3일 또는 직접 지정한 가상 시간 범위를 조회합니다.
+
+**데이터 → [수율·특성 분석](docs/INSIGHTS.md)**에서 M23 공개 기간과 Lot을 지정합니다. **불량 기여도**에서 이탈 항목을 고르면 공정별 조건 차이와 Inline 상관을 볼 수 있습니다. **Wafer 통합표**에서 UID별 계측값을 확인하고 **장비·정비 전후**와 **실험 효과**에서 기본 조건 또는 기준 Lot과 비교하세요. [예제 Excel](results/examples/yield_insights.xlsx)에서 16개 시트를 확인할 수 있습니다.
+
+**데이터 → 수율·특성 분석 → [개선 실험](docs/IMPROVEMENT.md)**에서 목표 수율과 후보 공정을 정해 모의 계산합니다. 비교할 조합을 고르고 **배정 미리보기 → 신청 초안으로**를 누르면 ECO에서 Wafer별 조건을 검토할 수 있습니다. M23 결과가 공개되면 대상 실험을 선택하고 **실행 검증**에서 배정과 실적을 대조하세요.
+
 [운전 화면 예시](docs/screens/home.png) · [Lot 진행 현황](docs/screens/board.png) · [Wafer 이력](docs/screens/timeline.png)
 
 ## 실험 신청과 분석
@@ -57,16 +63,38 @@ uv run main.py serve
 
 같은 Lot 안의 기준 Wafer까지 비교하려면 **실험** 필터를 **전체**로 두세요. [Gate CD 비교 Excel](results/examples/inline_gate.xlsx)과 [위치별 원시 CSV](results/examples/inline_gate.csv)에서 두 Lot의 예시를 확인할 수 있습니다.
 
+### SS 이탈로 수율이 0%일 때
+
+기본 F08 모델에서 SS가 상한 130 mV/dec를 넘으면 **M21.01 최종 열처리**를 400°C·30분으로 유지하고 분위기를 N₂에서 FGA(`M21.FGA@1`)로 바꿔 비교하세요. **M16.01 보호막 적층**과 **M17.05 Pad 개방**에 저손상 조건(`M16.LOW@1`, `M17.LOW@1`)을 함께 적용하면 SS를 더 낮출 수 있습니다.
+
+동일한 Wafer 75장(seed 1)을 재계산한 예시에서 수율은 기본 조건 0% → FGA 단독 99.69% → FGA와 두 저손상 조건 99.89%였습니다. 신규 Lot에서 **M02.01 초기 세정**의 입자 제거율까지 96%(`M02.01.removal_pct.96@1`)로 높인 경우 99.93%였습니다. 결과는 모델과 Wafer에 따라 달라집니다.
+
+### Lot 자동 투입
+
 **자동 투입**은 운전별로 설정하며 기본값은 꺼짐입니다. **MES → 자동 투입 관리**에서 신규 Lot을 정기 생성하거나 입고된 Lot을 예약합니다. 예약한 실험 Lot은 모든 관련 EPS가 발행되고 가상 시각과 재공량 조건을 충족해야 투입됩니다. [예약과 대기 사유](docs/INTAKE.md)에서 처리 순서를 확인하세요.
+
+### 장비 자동 정비
+
+모든 장비에 [종류별 정비 기준](docs/FAB.md#장비별-정비-기준)이 기본 적용됩니다. **운영 관리 → 장비 선택**에서 EQ가 해당 장비의 정비 주기와 시간을 변경할 수 있습니다. MET-01의 기본값은 127장·가상 45분입니다.
+
+### 장비 편차와 공정 이상
+
+**운영 관리 → 장비 선택 → 장비 편차 · Drift · 확률 고장 · 공정 이상**에서 EQ가 선택 장비나 전체 장비에 모델을 켭니다. 기본값은 꺼짐이며 다음 작업부터 적용됩니다. 장비별 고유 편차와 정비 전후 Drift를 비교하거나 MTBF·MTTR, Particle 증가, 온도 편차, Inline 계측 실패를 설정할 수 있습니다.
+
+**MES → 대상 Lot**에서 일반 Inline 재측정과 QA 승인, Q-Time 초과 후 두께 검토 및 재세정을 진행합니다. [설정 예시와 복구 절차](docs/REALISM.md)에서 적용 범위와 가상 모델의 가정을 확인하세요.
+
+### 생산 추이와 병목 확인
+
+**현황 → 생산 추이·병목 분석**에서 일별 투입·Fab Out·WIP·평균 CT와 시간당 생산량을 확인하세요. **장비별 병목**에서 장비를 누르면 대기 Lot과 사유가 표시됩니다. **Port·Stocker**에서 도착 Port가 가득 찬 Lot과 Stocker 여유를 확인할 수 있습니다. [지표 정의와 화면 예시](docs/FAB.md)
 
 ## 업무별 안내
 
 | 하려는 작업 | 관련 문서 |
 |---|---|
 | 화면과 담당 업무 찾기 | [메뉴와 Lot 관리](docs/WORKSPACE.md) · [ENGR 업무와 Wafer 추적](docs/ENGINEER.md) · [명세 화면 26개](docs/SCREENS.md) |
-| 실험 설계·승인·변경 | [Lot별 신청과 공통 Plan](docs/EXPERIMENTS.md) · [조건 변경과 수율 분석](docs/RESEARCH.md) |
+| 실험 설계·승인·변경 | [수율 개선 실험과 실행 검증](docs/IMPROVEMENT.md) · [Lot별 신청과 공통 Plan](docs/EXPERIMENTS.md) · [조건 변경과 수율 분석](docs/RESEARCH.md) |
 | 생산 운전과 장비 관리 | [자동 투입](docs/INTAKE.md) · [배정과 납기](docs/DISPATCH.md) · [Fab 설계·장비·반송·공정 실습](docs/OPERATIONS.md) |
-| 계측과 품질 비교 | [Inline 계측과 SPC](docs/INLINE.md) · [DOE와 여러 운전 비교](docs/OPTIMIZATION.md) |
+| 계측과 품질 비교 | [수율 추이와 실험 효과](docs/INSIGHTS.md) · [Lot·Wafer 수율과 Spec](docs/ELECTRICAL.md) · [Inline 기간 조회와 SPC](docs/INLINE.md) · [DOE와 여러 운전 비교](docs/OPTIMIZATION.md) |
 | 계정, 이력 정리, 백업과 복원 | [계정과 데이터 관리](docs/ADMIN.md) |
 
 **데이터 보관** · 운전 이력은 SQLite DB에 저장됩니다. 파일로 내보낸 [시험 보고서와 실습 예제](results/README.md)는 별도로 관리합니다. 웹에서 테스트 이력을 삭제하기 전에는 `uv run main.py backup snapshot.db`로 DB를 백업하고 함께 생성된 SHA-256 파일도 보관하세요.
@@ -80,6 +108,8 @@ uv run main.py serve
 | [docs/](docs/) · [results/](results/README.md) | 업무별 문서, 화면 예시, 시험 결과와 분석 파일 |
 | `dist/` · `archive/` | 로컬 배포본과 이전 파일 보관소. 소스 배포 ZIP에는 포함되지 않습니다. |
 
-[개발 명세](Virtual_Fab_Spec_v1.0.md) · [요구사항과 구현 위치](docs/IMPLEMENTATION.md) · [HTTP API](docs/API.md) · [개발 이력](docs/HISTORY.md)
+[개발 명세](Virtual_Fab_Spec_v1.0.md) · [요구사항과 구현 위치](docs/IMPLEMENTATION.md) · [HTTP API 명세](docs/API.md) · [명령 64개와 요청·응답 예제](docs/API-commands.md) · [개발 이력](docs/HISTORY.md)
+
+새 문서는 `docs/`, 화면 자료는 `docs/screens/`에 둡니다. 생성 데이터는 [결과물 저장 규칙](results/README.md)에 따라 시험, 실습 예제, 개별 운전 분석으로 나눕니다. 이전 버전과 정리 대상 파일은 삭제하지 않고 `archive/`에 보관합니다.
 
 전체 회귀 시험은 `uv run --frozen python -m unittest discover`로 실행합니다. [인수 시험](results/tests/acceptance.csv)은 90건 중 89건 통과이며, AT-055의 Gate CD 기준값과 계산값 차이가 남아 있습니다. [시험 결과와 배포 절차](docs/VALIDATION.md)에 재현 명령, 판정 근거와 성능 측정 조건을 정리했습니다.

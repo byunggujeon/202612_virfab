@@ -1,0 +1,139 @@
+#fabPanel #fabFind {
+  width: 185px;
+  margin: 0;
+}
+#fabPanel #fabBusy {
+  width: auto;
+  display: inline;
+  margin: 0 4px 0 0;
+}
+#fabPanel label:has(#fabBusy) {
+  display: flex;
+  align-items: center;
+}
+#fabPanel {
+  max-width: 96vw;
+  width: min(1280px, 96vw);
+  max-height: 92vh;
+  padding: 24px;
+  color: #153446;
+}
+#fabPanel::backdrop {
+  background: rgb(9 30 47 / 46%);
+}
+#fabPanel h2 {
+  margin: 0;
+}
+#fabPanel small,
+#pmHint {
+  color: #496375;
+  line-height: 1.6;
+}
+#fabPanel .heading {
+  margin: 8px 0 12px;
+}
+#fabPanel .scroll {
+  max-height: 40vh;
+}
+#fabPanel th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+#fabPanel td,
+#fabPanel th {
+  text-align: right;
+  padding: 10px 12px;
+}
+#fabPanel tr > :first-child {
+  text-align: left;
+}
+#fabPanel tr:hover {
+  background: #f3f9f9;
+}
+#fabKPIs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+#fabKPIs > div {
+  background: #f1f6f9;
+  border-radius: 9px;
+  padding: 10px 14px;
+}
+#fabKPIs > div:nth-child(2) {
+  background: #e1f5ef;
+  color: #005c4e;
+}
+#fabKPIs strong {
+  font-size: 1.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.fabSpark {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 27px;
+  margin-top: 8px;
+  border-bottom: 1px solid #b8ccd6;
+}
+.fabSpark span {
+  flex: 1;
+  max-width: 30px;
+  background: #4787a6;
+  border-radius: 2px 2px 0 0;
+}
+#fabKPIs > div:nth-child(2) span {
+  background: #00836f;
+}
+#fabViews {
+  border-bottom: 1px solid #d0dee4;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+}
+#fabPanel button[aria-pressed="true"] {
+  background: #10586b;
+  color: white;
+  border-color: #10586b;
+}
+#fabRanking .scroll,
+#fabQueue .scroll {
+  max-height: 24vh;
+}
+#fabRanking button {
+  padding: 4px 9px;
+  font-weight: 600;
+}
+#fabRanking td {
+  padding: 6px 12px;
+}
+#fabPanel #fabStores td:last-child {
+  white-space: normal;
+  text-align: left;
+}
+#fabRule input {
+  max-width: 125px;
+}
+#fabRule {
+  margin-top: 12px;
+}
+@media (max-width: 1040px) {
+  #fabKPIs {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  #fabPanel {
+    padding: 12px;
+  }
+  #fabKPIs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #fabViews {
+    gap: 5px;
+  }
+  #fabViews button {
+    padding: 7px;
+  }
+}

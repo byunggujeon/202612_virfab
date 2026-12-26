@@ -58,9 +58,7 @@ def save_state(db, run, uid, step, state):
     stream = io.BytesIO()
     # NPZ member order affects the stored bytes even when field values are identical.
     np.savez(stream, **{name: state[name] for name in sorted(state)})
-    db.execute(
-        "INSERT INTO physical VALUES(?,?,?,?)", (run, uid, step, stream.getvalue())
-    )
+    db.execute("INSERT INTO physical VALUES(?,?,?,?)", (run, uid, step, stream.getvalue()))
 
 
 def read_state(db, run, uid):
@@ -160,6 +158,8 @@ def measure(model, step, physical, params=None):
 
 
 def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
+    from . import realism
+
     step = job["step"]
     carry = {"M03.08": "trench_nm", "M08.01": "screen_s"}.get(step)
     linked = state.get("response") and job.get("model") != p2.MODEL
@@ -184,13 +184,16 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
     physical = cache.pop(uid, None) if cache is not None else None
     if physical is None:
         physical = read_state(db, run, uid)
-    if step in EFFECT:
+    # M18 combines calculation with Inline. A second reading uses the saved device state.
+    if step in EFFECT and not retry:
         if single:
             fields = p2.process(physical, age, float(job["params"]["select"]))
             save_state(db, run, uid, step, fields)
             return
+        previous_surface = physical.get("surface20")
         before = set(physical)
         params = dict(job["params"], age=age)
+        realism.inputs(job, age, params)
         if linked:
             physical.update(added)
             response.apply(
@@ -204,9 +207,19 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
             )
         else:
             model.apply(physical, EFFECT[step], state["seed"], uid, params)
-        save_state(
-            db, run, uid, step, {k: physical[k] for k in physical.keys() - before}
-        )
+        realism.response(state, job, age, uid, physical)
+        if job.get("rewash_of"):
+            # A second wash acts on the surviving particles. Keep the first visit immutable.
+            physical["surface20"] = previous_surface & (
+                np.random.default_rng(
+                    realism.rng(state, job["id"], uid, "wash").getrandbits(64)
+                ).random(len(model.grid))
+                < (1 - float(params.get("removal_pct", 90)) / 100)
+            )
+        fields = {k: physical[k] for k in physical.keys() - before}
+        if job.get("rewash_of"):
+            fields["surface20"] = physical["surface20"]
+        save_state(db, run, uid, step + ("~wash" if job.get("rewash_of") else ""), fields)
     if cache is not None and step != "M23.01":
         # Match np.load's 0-dimensional arrays even for scalar model outputs.
         cache[uid] = {name: np.asarray(value) for name, value in physical.items()}
@@ -219,14 +232,16 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         source = next(
             state["jobs"][k]
             for k in lot["jobs"]
-            if state["jobs"][k]["step"] == "M15.05"
-            and uid in state["jobs"][k]["completed"]
+            if state["jobs"][k]["step"] == "M15.05" and uid in state["jobs"][k]["completed"]
         )
         failed = lot["snapshot"].get("fail_uid") == uid
         rows = p2.measure(model, state["seed"], physical, uid, failed, retry)
         curves = None
     else:
         rows, curves = measure(model, step, physical, job["params"])
+        if retry:
+            rows = [r for r in rows if r["metric"] != "RESIDUE"]
+        realism.readings(state, job, uid, age, rows, retry)
     metadata = {
         "uid": uid,
         "lot": job["lot"],
@@ -235,9 +250,7 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         "tool": job["tool"],
         "eps": job["eps"],
         "experiment": job["experiment"],
-        "experiments": job.get(
-            "owners", [job["experiment"]] if job["experiment"] else []
-        ),
+        "experiments": job.get("owners", [job["experiment"]] if job["experiment"] else []),
         "recipe": job["recipe"],
         "model": job["model"],
         "attempt": 1,
@@ -254,9 +267,7 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
             names = list(dict.fromkeys(state["eps"][k]["issue"] for k in rights))
             metadata.update(
                 trial_eps=rights,
-                trial_jobs=[
-                    state["lots"][job["lot"]]["trial_jobs"][k][uid] for k in rights
-                ],
+                trial_jobs=[state["lots"][job["lot"]]["trial_jobs"][k][uid] for k in rights],
                 experiments=names,
                 experiment=names[0],
             )
@@ -264,6 +275,16 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         if field in job:
             metadata[field] = job[field]
     obs = f"{job['id']}/{uid}"
+    if job.get("tool_effect") and not single:
+        effect = job["tool_effect"]
+        metadata.update(
+            offset_pct=realism.offset(effect, age),
+            equipment_age=age,
+            excursion="NONE" if retry else effect["event"],
+        )
+    if retry and not single:
+        obs += "/retry"
+        metadata.update(retry_of=state["lots"][job["lot"]]["inline_queue"][0]["id"], attempt=2)
     if single:
         metadata.update(
             arm=source["arm"],
@@ -318,9 +339,7 @@ def publish(db, state, obs):
     data = json.loads(rows)
     meta = json.loads(metadata)
     bins = Counter(r["bin"] for r in data if "bin" in r)
-    state["publications"].append(
-        dict(meta, id=obs, published_ms=ms, count=len(data), bins=bins)
-    )
+    state["publications"].append(dict(meta, id=obs, published_ms=ms, count=len(data), bins=bins))
     return any(r.get("value") == "REVIEW" for r in data), any(
         r.get("quality") == "FAILED" for r in data
     )
@@ -349,9 +368,7 @@ def curve(db, run, obs, index, ms, model):
             "vd_V": vd.tolist(),
             "id_A": {g: visible(current(s, g, vd, index=index)) for g in range(1, 6)},
         }
-        result["body"] = {
-            b: visible(current(s, VG, 0.05, b, index=index)) for b in (0, 1, 2)
-        }
+        result["body"] = {b: visible(current(s, VG, 0.05, b, index=index)) for b in (0, 1, 2)}
     return result
 
 

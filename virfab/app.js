@@ -95,7 +95,10 @@ async function api(path, body) {
   if (
     res.ok &&
     (path === "compare.xlsx" ||
+      path.includes("/yield-insights.xlsx?") ||
+      path.endsWith("/yield-experiment.xlsx") ||
       path.includes("export.csv") ||
+      path.includes("/m23-summary.xlsx?") ||
       /inline[.](csv|xlsx)$/.test(path) ||
       /\/study\.(csv|xlsx)\?/.test(path))
   )
@@ -125,6 +128,11 @@ async function api(path, body) {
     );
   if (res.ok) return data;
   const designErrors = {
+    THICKNESS_REQUIRED:"대상 전 장의 최근 잔존 두께가 938 nm 이상인지 확인하세요.",
+    REMEASURE_REQUIRED:"실패한 모든 UID의 재측정이 필요합니다.",
+    REWORK_LIMIT:"허용된 재작업 횟수 또는 대상 범위를 확인하세요.",
+    PM_LIMIT: "장비별 허용 범위 안에서 정비 주기를 입력하세요.",
+    PM_DURATION: "정비 시간은 1~1,440분 사이 정수입니다.",
     DUPLICATE_SOURCE: "같은 운전과 Lot은 한 번만 선택하세요.",
     DOE_CAPACITY:
       "배정에 " +
@@ -544,7 +552,10 @@ async function chooseRun() {
   resetDesk();
   resetTracking();
   inlineView.reset();
+  electricalView.reset();
   $("dispatchPanel").close();
+  $("fabPanel").close();
+  $("yiPanel").close();
   $("inPanel").close();
   resetMonitoring();
   resetTrialPanel();
@@ -891,7 +902,7 @@ function thermal(l) {
   if (l.overdue) {
     choices(
       "reviewUid",
-      Object.keys(l.overdue).map((uid) => [uid]),
+      Object.keys(l.dry).map((uid) => [uid, uid+(l.overdue[uid]?" · 초과":" · 동시 세정")]),
     );
     action("review", "REVIEW_REWASH", () => {
       const evidence = $("reviewEvidence").value.trim();
@@ -1089,28 +1100,34 @@ function shipping(l) {
   }
 }
 function maintenance(a) {
-  $("autoPMBox").hidden = master.tools[a.id].group !== "MET";
-  if (!$("autoPMBox").hidden) {
-    const enabled = !!a.auto_pm?.enabled;
-    $("autoPMInfo").textContent =
-      (enabled ? "사용 중" : "사용 안 함") +
-      " · 정비 후 누적 " +
-      a.age +
-      " / 127장" +
-      (a.auto_pm ? " · 설정자 " + a.auto_pm.actor : "");
-    $("autoPM").textContent = enabled ? "자동 정비 해제" : "자동 정비 사용";
-    action("autoPM", "SET_AUTO_PM", () =>
-      change("SET_AUTO_PM", a, { enabled: !enabled }),
-    );
-    if (a.automatic_services?.length)
-      table("autoPMHistory", a.automatic_services, [
-        "start_ms",
-        "end_ms",
-        "age",
-        "actor",
-      ]);
-    else $("autoPMHistory").replaceChildren();
-  }
+  configurePM(a);
+  realismView.equipment(a);
+  const enabled = !!a.auto_pm?.enabled;
+  $("autoPMInfo").textContent =
+    (enabled ? "사용 중" : "사용 안 함") +
+    " · 정비 후 누적 " +
+    a.age +
+    " / " +
+    a.auto_pm.limit_wafers +
+    "장 · 정비 " +
+    a.auto_pm.duration_min +
+    "분" +
+    (a.auto_pm
+      ? " · 설정자 " +
+        (a.auto_pm.actor === "SYSTEM" ? "시스템 기본값" : a.auto_pm.actor)
+      : "");
+  $("autoPM").textContent = enabled ? "자동 정비 해제" : "자동 정비 사용";
+  action("autoPM", "SET_AUTO_PM", () =>
+    change("SET_AUTO_PM", a, { enabled: !enabled }),
+  );
+  if (a.automatic_services?.length)
+    table("autoPMHistory", a.automatic_services, [
+      "start_ms",
+      "end_ms",
+      "age",
+      "actor",
+    ]);
+  else $("autoPMHistory").replaceChildren();
   action(
     "bookPM",
     "SET_PM",
@@ -1297,6 +1314,7 @@ function mes() {
   if (l) $("mesPriority").textContent = dispatchSummary(l);
   $("lotDetail").replaceChildren();
   storage(l);
+  realismView.lot(l);
   $("handoffChoice").hidden =
     !l || l.state !== "CREATED" || !l.steps.includes("M22.01");
   $("shipping").hidden = $("thermal").hidden = true;
@@ -1309,6 +1327,8 @@ function mes() {
       "scanCarrier",
       "scanSlots",
       "reviewEvidence",
+      "irEvidence",
+      "washReason",
       "lower",
       "loss",
     ])
@@ -1347,6 +1367,7 @@ function mes() {
     if (
       id === l.transfer?.hold ||
       id === l.read_hold ||
+      id === l.inline_review?.hold ||
       (h.code === "Q_TIME" && h.actor === "SYSTEM")
     ) {
       $("lotDetail").append(node("strong", " · " + h.code));
@@ -2033,6 +2054,7 @@ async function results() {
   const data = await query("results?" + filter());
   if (scope !== run || filters !== filter()) return;
   updateMonitoringResults(data.as_of_ms);
+  electricalView.update(data, filters);
   $("yieldPanel").hidden = !data.items.some((p) => p.step === "M23.01");
   if (
     $("yieldPanel").dataset.context !==

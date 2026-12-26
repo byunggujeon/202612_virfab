@@ -147,6 +147,38 @@ const inlineView = (() => {
     changeMetric();
     facets();
   }
+  // The expanded millisecond inputs remain the source for absolute windows.
+  const dayMs = 86400000;
+  const timeFields = ["ixStart", "ixEnd"];
+  function showWindow(mode) {
+    $("ixPeriod").value = mode;
+    $("ixWindow").hidden = mode !== "custom";
+    for (const id of timeFields) {
+      const ms = $(id).valueAsNumber;
+      const day = $(id + "Day"),
+        time = $(id + "Time");
+      day.disabled = time.disabled = mode !== "custom";
+      day.value = Number.isFinite(ms) ? Math.floor(ms / dayMs) : "";
+      time.valueAsNumber = Number.isFinite(ms) ? ms % dayMs : NaN;
+    }
+  }
+  $("ixPeriod").onchange = () => {
+    const mode = $("ixPeriod").value;
+    $("ixStart").value = mode === "custom" ? 0 : "";
+    $("ixEnd").value = mode === "custom" ? $("ixAsOf").value || state.ms : "";
+    showWindow(mode);
+  };
+  for (const id of timeFields) {
+    $(id).oninput = () => showWindow("custom");
+    const day = $(id + "Day"),
+      time = $(id + "Time");
+    day.oninput = time.oninput = () => {
+      $(id).value =
+        day.value || time.value
+          ? Number(day.value) * dayMs + (time.valueAsNumber || 0)
+          : "";
+    };
+  }
   function setup(filter = {}) {
     const steps = Object.keys(master.inline);
     const pubs = state.publications.filter(
@@ -178,6 +210,7 @@ const inlineView = (() => {
       ["ixExperiment", "experiment"],
     ])
       $(id).value = filter[k] ?? "";
+    showWindow("start" in filter || "end" in filter ? "custom" : "all");
     $("ixSearch").value = "";
     $("ixSearch").oninput();
     selectLots(filter.lots || []);
@@ -220,6 +253,8 @@ const inlineView = (() => {
     }
     for (const k of dimensions)
       if ($("ix_" + k).value) f[k] = $("ix_" + k).value;
+    const mode = $("ixPeriod").value;
+    if (mode !== "all" && mode !== "custom") f.last_hours = Number(mode);
     return f;
   }
   function controls(disabled) {
@@ -254,7 +289,11 @@ const inlineView = (() => {
         r.run,
         stepName(r.filters.step),
         r.filters.metric + " (" + r.unit + ")",
-        fabStamp(r.as_of_ms) + " 기준",
+        "측정 " +
+          fabStamp(r.filters.start ?? 0) +
+          " ~ " +
+          fabStamp(r.filters.end ?? r.as_of_ms),
+        "공개 " + fabStamp(r.as_of_ms) + " 기준",
         saved ? saved.id + " v" + saved.rev : "",
       ]
         .filter(Boolean)
@@ -1144,12 +1183,16 @@ const inlineView = (() => {
         "공정 Recipe": w.source_recipe,
         "공정 근거": w.source_basis,
         "공정 누적": w.source_age,
+        "공정 편차 (%)":w.source_offset_pct?.toFixed(4),
+        "공정 이상":w.source_excursion,
         "직전 PM 종료": fabStamp(w.source_last_pm),
         "계측 장비": w.tool,
         "계측 Chamber": w.chamber,
         "계측 Recipe": w.recipe,
         "계측 근거": w.basis,
         "계측 누적": w.age,
+        "계측 편차 (%)":w.offset_pct?.toFixed(4),
+        "계측 이상":w.excursion,
         "직전 계측 PM": fabStamp(w.last_pm),
         "공정 작업": w.source_job,
         "계측 작업": w.job,

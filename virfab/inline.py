@@ -59,12 +59,20 @@ def validate(master, filters, ms):
             "experiment",
             "start",
             "end",
+            "last_hours",
             *DIMENSIONS,
             *LIMITS,
         },
         "FIELD",
     )
     f = dict(filters)
+    if "last_hours" in f:
+        hours = f.pop("last_hours")
+        require(
+            type(hours) is int and hours in (8, 24, 72) and not {"start", "end"} & f.keys(),
+            "INVALID_WINDOW",
+        )
+        f.update(start=max(0, ms - hours * 3600000), end=ms)
     step = f.get("step")
     require(isinstance(step, str) and step in CATALOG, "FIELD")
     require(isinstance(f.get("metric"), str) and f["metric"] in CATALOG[step]["metrics"], "FIELD")
@@ -115,7 +123,7 @@ def stats(values):
     )
 
 
-def point_stats(raw):
+def site_means(raw):
     # Later successful retries fill the original (site, repeat) slot.
     current = {}
     for row in raw:
@@ -135,6 +143,11 @@ def point_stats(raw):
         {"x": x, "y": y, "v": fmean(vals) if vals else None, "n": len(vals)}
         for (x, y), vals in sites.items()
     ]
+    return points, excluded, len(current) - excluded
+
+
+def point_stats(raw):
+    points, excluded, valid = site_means(raw)
     summary = stats([p["v"] for p in points])
     center = next((p["v"] for p in points if p["x"] == p["y"] == 0), None)
     outer = [p["v"] for p in points if p["v"] is not None and p["x"] ** 2 + p["y"] ** 2 >= 120**2]
@@ -152,7 +165,7 @@ def point_stats(raw):
         delta=edge - center if edge is not None and center is not None else None,
         nu=nu,
         excluded=excluded,
-        valid=len(current) - excluded,
+        valid=valid,
     )
 
 
@@ -177,6 +190,8 @@ def machine(master, s, job, uid, ms, cache):
         "chamber": " → ".join(chambers) or None,
         "basis": "PVD 이력" if "cluster" in job else "시간 모델",
         "age": job.get("age"),
+        "offset_pct": job.get("wafer_offsets", {}).get(uid),
+        "excursion": job.get("tool_effect", {}).get("event"),
         "pm": len(pm),
         "last_pm": pm[-1] if pm else None,
         "start_ms": job["start_ms"],

@@ -175,6 +175,13 @@ class Monitored(Engine):
             "moves": len(s["moves"]),
             "reasons": encode(reasons),
             "action": action,
+            "all_auto_pm": sum(
+                len(a.get("automatic_services", [])) for a in s["equipment"].values()
+            ),
+            "port_relief": sum(
+                m.get("reason") == "PORT_RELIEF" and m["state"] == "DONE"
+                for m in s["moves"].values()
+            ),
             **(
                 {
                     "split": transferred,
@@ -225,11 +232,13 @@ def segment(store, start, end, production=False):
 def fingerprint(store):
     h = hashlib.sha256()
     with store.connect() as db:
+        # Match the primary keys so SQLite streams large physical/curve blobs
+        # in index order instead of sorting copies of the full payloads.
         for sql in (
-            "SELECT state FROM runs",
-            "SELECT * FROM events ORDER BY position",
-            "SELECT * FROM samples ORDER BY id",
-            "SELECT * FROM physical ORDER BY uid,step",
+            "SELECT state FROM runs ORDER BY id",
+            "SELECT * FROM events ORDER BY run,position",
+            "SELECT * FROM samples ORDER BY run,id",
+            "SELECT * FROM physical ORDER BY run,uid,step",
         ):
             for row in db.execute(sql):
                 for item in row:

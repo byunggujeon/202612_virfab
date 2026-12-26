@@ -99,10 +99,21 @@ def verified_path(state, lot):
                     or job["tool"] not in job["tools"]
                 ):
                     return False
-                if not job.get("rework"):
+                if job.get("rewash_of"):
+                    original = state["jobs"][job["rewash_of"]]
+                    if not any(
+                        job_id in r["jobs"] and r["remaining_nm"].get(uid, 0) >= 938
+                        for r in segment.get("rewashes", [])
+                    ) or any(
+                        job[k] != original[k] for k in ("step", "lot", "recipe", "tools", "params")
+                    ):
+                        return False
+                elif not job.get("rework"):
                     steps.append(job["step"])
         planned = [
-            state["jobs"][k]["step"] for k in lot["jobs"] if not state["jobs"][k].get("rework")
+            state["jobs"][k]["step"]
+            for k in lot["jobs"]
+            if not state["jobs"][k].get("rework") and not state["jobs"][k].get("rewash_of")
         ]
         planned = lot.get("trial_route", planned)
         if steps != lot.get("prior_steps", []) + [step for step in planned if step < "M22.01"]:

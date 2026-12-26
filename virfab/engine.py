@@ -3,7 +3,8 @@
 from collections import OrderedDict
 from heapq import heapify, heappop
 
-from . import batch, data, handoff, p2, pvd, transport
+from . import batch, data, handoff, p2, pvd, realism, transport
+from .maintenance import default_auto_pm
 from .physics import MODEL, DomainError
 from .scheduling import (
     LIMIT,
@@ -15,6 +16,21 @@ from .scheduling import (
 )
 
 
+def restore_auto_pm(state, master):
+    """Migrate only unconfigured thresholds. Never rewrite active service events."""
+    due = False
+    for key, asset in state["equipment"].items():
+        rule = default_auto_pm(master.tools[key]["group"])
+        rule.update(asset.get("auto_pm", {}))
+        asset["auto_pm"] = rule
+        if rule["enabled"] and asset["age"] >= rule["limit_wafers"]:
+            due = True
+    if state["status"] != "CLOSED" and (
+        due or any(lot.get("wait") == "PM_REQUIRED" for lot in state["lots"].values())
+    ):
+        schedule(state, state["ms"] + 1, 50, "DISPATCH", state["id"])
+
+
 def initial(master, name, seed):
     assets = {
         name: {
@@ -24,6 +40,7 @@ def initial(master, name, seed):
             "reason": tool.get("exclusion"),
             "job": None,
             "pm": [],
+            "auto_pm": default_auto_pm(tool["group"]),
             "age": 50 if tool["group"] == "MET" else 0,
         }
         for name, tool in master.tools.items()
@@ -120,6 +137,13 @@ class Engine:
             asset["job"] and s["jobs"][asset["job"]]["step"] == "M20.01"
             for asset in s["equipment"].values()
         )
+        # Finish active visits before servicing a tool. A legacy run may already
+        # have started a time-critical M20 clean before the new policy took effect.
+        for asset in s["equipment"].values():
+            if asset["age"] >= asset["auto_pm"]["limit_wafers"]:
+                if lane and self.master.tools[asset["id"]]["group"] in ("BIM", "FGA"):
+                    continue
+                self.auto_pm(asset)
         pressure = False
         for lot in ready_order(self.master, s):
             job = s["jobs"][lot["jobs"][lot["cursor"]]]
@@ -237,6 +261,9 @@ class Engine:
                     self.log(50, "YIELD_PORT", released, tool)
                 full = False
                 busy = asset["status"] == "RUN" or bool(asset["job"])
+                if asset["status"] == "PM":
+                    lot["wait"] = "PM"
+                    continue
                 if asset["status"] not in ("IDLE", "RUN") or asset.get("sorting"):
                     continue
                 if local and busy:
@@ -245,11 +272,16 @@ class Engine:
                 if asset.get("unavailable"):
                     lot["wait"] = "UNIT_DOWN"
                     continue
-                if visit["timing_policy"] == "MET" and asset["age"] + len(targets) > 127:
-                    lot["wait"] = "PM_REQUIRED"
-                    if not busy and asset.get("auto_pm", {}).get("enabled"):
+                if asset["age"] + len(targets) > asset["auto_pm"]["limit_wafers"] and not (
+                    lane and step in ("M20.02", "M21.01")
+                ):
+                    if asset["auto_pm"]["enabled"]:
+                        lot["wait"] = "UNIT_BUSY" if busy else "PM"
                         self.auto_pm(asset)
-                    continue
+                        continue
+                    if visit["timing_policy"] == "MET" and asset["age"] + len(targets) > 127:
+                        lot["wait"] = "PM_REQUIRED"
+                        continue
                 length, ends, setup = duration(
                     self.master, step, job["params"], tool, asset, len(targets)
                 )
@@ -270,6 +302,16 @@ class Engine:
                         lot["wait"] = "Q_PORT"
                         continue
                     reason = batch.window(self.master, s, lot, tool)
+                    if not reason:
+                        # Start downstream PM before drying the first wafer.
+                        for downstream in transport.q_ports(s, lot):
+                            dest = s["equipment"][downstream]
+                            if (
+                                dest["auto_pm"]["enabled"]
+                                and dest["age"] + len(targets) > dest["auto_pm"]["limit_wafers"]
+                            ):
+                                self.auto_pm(dest)
+                                reason = "Q_PM"
                     if reason:
                         lot["wait"] = reason
                         if reason == "Q_TRAFFIC":
@@ -287,13 +329,28 @@ class Engine:
             if not candidates:
                 if full:
                     lot["wait"] = "PORT_FULL"
+                    # Keep a free source port for arrivals. While the destination
+                    # is running, re-evaluate on the next event before detouring.
+                    if (
+                        current in self.master.tools
+                        and transport.vacant(s, current, vacancies)
+                        and any(s["equipment"][t]["status"] == "RUN" for t in tools)
+                    ):
+                        continue
                     if (not lot["dry"] or lot.get("loaded_ms")) and transport.buffer(
                         self.master, s, lot, vacancies
                     ):
                         continue
                 lot["wait"] = lot["wait"] or "RESOURCE"
+                if not full and not lane:
+                    transport.relieve_blocked(self.master, s, lot, vacancies)
                 continue
-            _, length, tool, ends, setup = min(candidates)
+            choice = (
+                candidates[0]
+                if len(candidates) == 1
+                else min(candidates, key=lambda c: transport.dispatch_cost(self.master, s, lot, c))
+            )
+            _, length, tool, ends, setup = choice
             asset = s["equipment"][tool]
             lot.update(wait=None)
             if lot["location"] != tool:
@@ -318,6 +375,7 @@ class Engine:
                 batch.load_boat(self.master, asset, lot, job)
             job.update(
                 state="RUNNING",
+                ready_ms=lot["ready_ms"],
                 started_eps=job["eps"],
                 tool=tool,
                 start_ms=now,
@@ -331,6 +389,7 @@ class Engine:
             )
             lot.update(state="RUNNING", rev=lot["rev"] + 1)
             asset.update(job=job["id"], status="RUN", rev=asset["rev"] + 1)
+            realism.start(self, asset, job, length)
             if visit["timing_policy"] == "PVD":
                 pvd.start(s, job, lot)
                 self.log(50, "TRACK_IN", job["id"], None)
@@ -343,8 +402,16 @@ class Engine:
             self.log(50, "TRACK_IN", job["id"], None)
 
     def auto_pm(self, asset):
+        if (
+            not asset["auto_pm"]["enabled"]
+            or asset["status"] != "IDLE"
+            or asset["job"]
+            or asset.get("sorting")
+            or asset.get("unavailable")
+        ):
+            return
         now = self.s["ms"]
-        end = now + 45 * 60000
+        end = now + asset["auto_pm"]["duration_min"] * 60000
         if any(now < b and a < end for a, b in asset["pm"]):
             return
         asset["pm"].append([now, end])
@@ -354,6 +421,7 @@ class Engine:
                 "start_ms": now,
                 "end_ms": end,
                 "age": asset["age"],
+                "limit_wafers": asset["auto_pm"]["limit_wafers"],
                 "actor": asset["auto_pm"]["actor"],
             }
         )
@@ -364,16 +432,20 @@ class Engine:
         s = self.s
         now = s["ms"]
         for lot in s["lots"].values():
-            request = lot.get("remeasure")
+            inline = lot.get("inline_queue")
+            request = inline[0] if inline else lot.get("remeasure")
             if not request or request["status"] != "WAITING" or request["ready_ms"] > now:
                 continue
             job = s["jobs"][request["job"]]
             asset = s["equipment"][job["tool"]]
             if (
-                lot["state"] != "READY"
+                lot["state"] not in (("READY", "WAIT_RESULT") if inline else ("READY",))
                 or lot["location"] != asset["id"]
-                or lot["holds"] != [lot["read_hold"]]
+                or lot["holds"] != [lot["inline_review"]["hold"] if inline else lot["read_hold"]]
                 or asset["status"] != "IDLE"
+                or (
+                    asset["auto_pm"]["enabled"] and asset["age"] >= asset["auto_pm"]["limit_wafers"]
+                )
                 or any(now < b and now + p2.READ_MS > a for a, b in asset["pm"])
             ):
                 continue
@@ -466,7 +538,9 @@ class Engine:
         job = s["jobs"][target]
         lot = s["lots"][job["lot"]]
         asset = s["equipment"][job["tool"]]
-        if op == "PVD_END":
+        if op in ("RANDOM_FAIL", "AUTO_REPAIR"):
+            realism.service(self, op, job, detail)
+        elif op == "PVD_END":
             pvd.finish(self, job, detail)
         elif op == "DRY":
             lot["dry"][detail] = now
@@ -476,6 +550,10 @@ class Engine:
                 self.expire_q(lot)
         elif op == "WAFER_END":
             job["completed"][detail] = now
+            if "tool_effect" in job:
+                job.setdefault("wafer_offsets", {})[detail] = realism.offset(
+                    job["tool_effect"], asset["age"]
+                )
             try:
                 obs = data.finish_wafer(
                     self.db, s, self.model, job, detail, asset["age"], cache=self.physical
@@ -491,6 +569,14 @@ class Engine:
             schedule(s, now, 40, "PUBLISH", target, obs)
             asset.update(status="IDLE", job=None, age=asset["age"] + 1, rev=asset["rev"] + 1)
             lot.update(state="READY", rev=lot["rev"] + 1, ready_ms=now)
+            if lot.get("inline_queue"):
+                if lot["cursor"] == len(lot["jobs"]):
+                    lot["state"] = "WAIT_RESULT"
+                request = lot["inline_queue"].pop(0)
+                request.update(status="DONE", end_ms=now, sample=obs)
+                lot.setdefault("inline_retries", []).append(request)
+                lot["inline_review"]["samples"][detail]["retry"] = obs
+                return
             lot["remeasure"].update(status="DONE", end_ms=now)
             key = lot.pop("read_hold")
             lot["holds"].remove(key)
@@ -502,7 +588,9 @@ class Engine:
             review, failed = data.publish(self.db, s, detail)
             if review:
                 hold(s, lot, "RESIDUE_REVIEW", "SYSTEM")
-            if failed:
+            if job["step"] in data.MEASURE and job["model"] != p2.MODEL:
+                realism.review_inline(s, lot, job, s["publications"][-1], failed)
+            elif failed:
                 lot["read_hold"] = hold(s, lot, "REMEASURE_REQUIRED", "SYSTEM")
         elif op == "LOT_END":
             job.update(state="DONE", end_ms=now, rev=job["rev"] + 1)
@@ -547,7 +635,9 @@ class Engine:
                 if lot.get("handoff") != "MANUAL":
                     schedule(s, now, 30, "RECEIVE", target)
             if lot["cursor"] == len(lot["jobs"]):
-                if lot["holds"]:
+                # PUBLISH follows LOT_END in the same millisecond. Retain the port for review.
+                effect = job.get("tool_effect", {})
+                if lot["holds"] or effect.get("review") or effect.get("event") == "MEASUREMENT":
                     lot.update(state="WAIT_RESULT")
                 else:
                     lot.update(

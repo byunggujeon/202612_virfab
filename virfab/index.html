@@ -21,8 +21,17 @@
   <script defer src="/dispatch.js"></script>
   <link rel="stylesheet" href="/inline.css" />
   <script defer src="/inline.js"></script>
+  <link rel="stylesheet" href="/electrical.css" />
+  <script defer src="/electrical.js"></script>
+  <link rel="stylesheet" href="/insights.css" />
+  <script defer src="/improvement.js"></script>
+  <script defer src="/insights.js"></script>
   <link rel="stylesheet" href="/intake.css" />
   <script defer src="/intake.js"></script>
+  <link rel="stylesheet" href="/fab.css" />
+  <script defer src="/fab.js"></script>
+  <link rel="stylesheet" href="/realism.css" />
+  <script defer src="/realism.js"></script>
   <header>
     <strong><span class="fabMark" aria-hidden="true"></span>Virtual Fab</strong
     ><span class="brandSub">NMOS_01</span><span id="identity"></span
@@ -200,6 +209,7 @@
               <p id="runDescription"></p>
             </div>
             <div class="actions">
+              <button id="fabOpen">생산 추이·병목 분석</button>
               <button id="overviewMes">Lot 입고</button
               ><button class="accent" id="overviewTrials">Lot 실험 관리</button>
             </div>
@@ -386,6 +396,17 @@
             ><span id="mesPriority"></span>
           </div>
           <div id="lotDetail"></div>
+          <div id="irPanel" class="card" hidden>
+            <h2>일반 Inline 재측정</h2>
+            <div id="irInfo"></div>
+            <div id="irActions" class="row">
+              <label>재측정 범위<select id="irUid"></select></label>
+              <label>검토 근거<input id="irEvidence" /></label>
+              <button id="irRetry">재측정 요청</button>
+              <button id="irAccept">QA 검토 완료</button>
+            </div>
+            <div id="irHistory"></div>
+          </div>
           <div id="mesTrials"></div>
           <div class="card" id="storage" hidden>
             <h2>FOUP 반송과 보관</h2>
@@ -485,7 +506,7 @@
                 저장해도 보류는 유지됩니다.
               </p>
               <div class="row">
-                <label>초과 UID<select id="reviewUid"></select></label>
+                <label>재세정 대상 UID<select id="reviewUid"></select></label>
                 <label
                   >세정 후 하한 (nm)<input
                     id="lower"
@@ -504,7 +525,11 @@
                 <button id="review">검토 기록</button>
               </div>
               <div id="reviews"></div>
+              <small id="washRule"></small>
+              <div class="row"><label>QA 승인 근거<input id="washReason" /></label>
+              <button id="washApprove">재세정 승인 및 재투입</button></div>
             </div>
+            <div id="washHistory"></div>
             <details id="boatPanel">
               <summary>Boat 배치와 Dummy 이력</summary>
               <div id="boat"></div>
@@ -903,6 +928,7 @@
           <div class="heading">
             <h1>공개 관측 및 전기 특성</h1>
             <div class="actions">
+              <button id="yiOpen" class="accent">수율·특성 분석</button>
               <button id="dataInline">Inline 계측</button
               ><button data-jump="studyPanel">조건 비교</button>
               <button data-jump="comparePanel">통합 비교 · SPC</button>
@@ -927,6 +953,34 @@
             ><button id="export">CSV 다운로드</button>
           </div>
           <div id="summary"></div>
+          <details class="card" id="m23Panel" open>
+            <summary>Lot · Wafer 수율 및 전기 특성 요약</summary>
+            <p id="m23Status" role="status"></p>
+            <div id="m23Body" hidden>
+              <div class="row">
+                <label>특성 통계
+                  <select id="m23Stat">
+                    <option value="mean">평균</option>
+                    <option value="median">중앙값</option>
+                    <option value="p05">P05</option>
+                    <option value="p95">P95</option>
+                    <option value="sd">표본 표준편차</option>
+                  </select>
+                </label>
+                <label><input type="checkbox" id="m23Counts" checked /> 이탈 수 표시</label>
+                <button id="m23Excel">요약 Excel</button>
+              </div>
+              <p>Die Spec은 개별 Die의 합격 기준입니다. 이탈 수는 실제 판정 사유를 세며 한 Die가 여러 항목에 포함될 수 있습니다.</p>
+              <h3>Lot별 요약</h3>
+              <div class="scroll" id="m23Lots"></div>
+              <div class="row">
+                <h3 id="m23Title"></h3>
+                <button id="m23All">전체 Wafer 보기</button>
+              </div>
+              <div class="scroll" id="m23Wafers"></div>
+              <p>Lot을 선택하면 아래 Wafer 표가 좁혀집니다. 수율은 PASS ÷ (PASS + FAIL)이며 특성 통계에는 수치가 있는 Die만 포함합니다. 한계 미만은 별도 집계합니다.</p>
+            </div>
+          </details>
           <details id="studyPanel" class="card">
             <summary>공정 조건별 비교 보고서 · REF / EXP</summary>
             <p>
@@ -1430,14 +1484,46 @@
                 <button id="bookPM">정비 예약</button>
               </div>
             </details>
-            <div class="card" id="autoPMBox" hidden>
+            <details id="toolModel" class="card">
+              <summary>장비 편차 · Drift · 확률 고장 · 공정 이상</summary>
+              <p id="toolModelState"></p>
+              <form id="toolModelForm">
+                <div class="row">
+                  <label>장비 모델<select id="tmEnabled"><option value="0">사용 안 함</option><option value="1">사용</option></select></label>
+                  <label>고유 편차 (%)<input id="tmBias" type="number" min="-3" max="3" step="any" placeholder="자동 산정" /></label>
+                  <label>정비 한도에서 Drift (%)<input id="tmDrift" type="number" min="-5" max="5" step="any" required /></label>
+                  <label>MTBF (가동 시간)<input id="tmMtbf" type="number" min="0" max="1000000" step="any" required /></label>
+                  <label>MTTR (분)<input id="tmMttr" type="number" min="0.01" max="10080" step="any" required /></label>
+                </div>
+                <small>편차를 비워 두면 Seed와 장비 ID로 ±0.4% 내에서 고정합니다. Drift는 정비 후 0으로 돌아갑니다. MTBF 0은 확률 고장을 끕니다. 자동 복구 후 중단된 작업은 MES에서 QA가 승인합니다.</small>
+                <div class="row">
+                  <label>공정 이상<select id="tmEvent"><option value="NONE">없음</option><option value="PARTICLE">Particle 증가</option><option value="TEMPERATURE">온도 편차</option><option value="MEASUREMENT">Inline 계측 실패</option></select></label>
+                  <label>작업당 발생률 (%)<input id="tmChance" type="number" min="0" max="100" step="any" required /></label>
+                  <label id="tmMagnitudeLabel"><span id="tmUnit"></span><input id="tmMagnitude" type="number" step="any" /></label>
+                  <label>일반 Inline 검토<select id="tmReview"><option value="0">실패 시 보류</option><option value="1">계측 후 항상 보류</option></select></label>
+                  <label>적용 범위<select id="tmScope"><option value="one">선택 장비</option><option value="all">전체 장비</option></select></label>
+                  <button class="accent" id="tmSave">다음 작업부터 적용</button>
+                </div>
+                <small id="tmHelp"></small>
+              </form>
+              <h3>장비별 현재 상태</h3>
+              <div id="tmFleet"></div>
+              <h3>선택 장비의 실행 이력</h3>
+              <div id="tmVisits"></div>
+            </details>
+            <div class="card" id="autoPMBox">
               <h2>누적 처리량 기준 예방 정비</h2>
               <div id="autoPMInfo"></div>
-              <small
-                >다음 Lot 투입으로 127장을 넘게 되면 45분간 정비 및 자격 확인을
-                진행합니다. 이미 시작한 정비는 해제해도 마칩니다.</small
-              >
-              <button id="autoPM"></button>
+              <small>한도에 도달하거나 다음 작업으로 한도를 넘기 전에 정비합니다.
+                이미 시작한 정비는 기존 종료 시각까지 진행합니다.</small>
+              <div class="row" id="fabRule">
+                <label>정비 주기 (장)<input type="number" id="pmLimit" min="25" required /></label>
+                <label>정비 시간 (분)<input type="number" id="pmMinutes" min="1" max="1440" required /></label>
+                <button class="accent" id="pmApply">기준 저장</button>
+                <button id="pmReset">종류별 기본값 복원</button>
+                <button id="autoPM"></button>
+              </div>
+              <small id="pmHint"></small>
               <div id="autoPMHistory"></div>
             </div>
             <details id="dummyEditor" hidden>
@@ -1678,8 +1764,23 @@
               <label>계측 항목<select id="ixMetric"></select></label>
               <label>실험<select id="ixExperiment"></select></label>
               <label>Wafer UID<input id="ixUid" placeholder="전체" /></label>
+              <label>측정 기간
+                <select id="ixPeriod">
+                  <option value="all">전체 기간</option>
+                  <option value="8">최근 8시간</option>
+                  <option value="24">최근 24시간</option>
+                  <option value="72">최근 3일</option>
+                  <option value="custom">직접 지정</option>
+                </select>
+              </label>
               <button type="button" id="ixReset">초기화</button
               ><button class="accent" id="ixQuery">조회</button>
+            </div>
+            <div class="row" id="ixWindow" hidden>
+              <label>시작 (가상 일수)<input id="ixStartDay" type="number" min="0" /></label>
+              <label>시작 시각<input id="ixStartTime" type="time" step="0.001" /></label>
+              <label>종료 (가상 일수)<input id="ixEndDay" type="number" min="0" /></label>
+              <label>종료 시각<input id="ixEndTime" type="time" step="0.001" /></label>
             </div>
             <div class="ixOptions">
               <details id="ixLotsBox">
@@ -1695,7 +1796,7 @@
                 <div id="ixLots"></div>
               </details>
               <details id="ixMore">
-                <summary>기간·장비·Recipe</summary>
+                <summary>기간(ms)·공개 시점·장비·Recipe</summary>
                 <div class="row">
                   <label
                     >측정 시작 (ms)<input
@@ -2070,6 +2171,188 @@
       </div>
       <div id="inLog" hidden><div id="inHistory"></div></div>
       <div id="inFoot"></div>
+    </dialog>
+    <dialog id="yiPanel" aria-labelledby="yiTitle">
+      <div class="heading">
+        <div>
+          <h2 id="yiTitle">수율·특성 분석</h2>
+          <small id="yiStatus" role="status"></small>
+        </div>
+        <div class="row">
+          <button id="yiExport" disabled>분석 Excel</button>
+          <button id="yiClose">닫기</button>
+        </div>
+      </div>
+      <form class="row" id="yiForm">
+        <label>M23 공개 기간<select id="yiPeriod">
+          <option value="0">전체 기간</option>
+          <option value="1">최근 24시간</option>
+          <option value="7">최근 7일</option>
+          <option value="30">최근 30일</option>
+          <option value="custom">직접 지정</option>
+        </select></label>
+        <label hidden id="yiFromBox">시작 (ms)<input id="yiFrom" type="number" min="0" value="0" /></label>
+        <label hidden id="yiToBox">종료 (ms)<input id="yiTo" type="number" min="0" placeholder="현재" /></label>
+        <label>대상 Lot<select id="yiLot"></select></label>
+        <label>대상 실험<select id="yiExperiment"></select></label>
+        <label>분석 공정<select id="yiStep"></select></label>
+        <label>비교 지표<select id="yiMetric"></select></label>
+        <label>불량 항목<select id="yiCause"></select></label>
+        <label>비교 기준<select id="yiRef"></select></label>
+        <button type="submit" class="accent" id="yiRun">조회</button>
+      </form>
+      <div id="yiBody" hidden>
+        <div id="yiKpis"></div>
+        <div id="yiTabs" class="row" aria-label="수율 분석 항목">
+          <button data-yi="trend">수율 추이</button>
+          <button data-yi="fail">불량 기여도</button>
+          <button data-yi="inline">Wafer 통합표</button>
+          <button data-yi="tool">장비·정비 전후</button>
+          <button data-yi="effect">실험 효과</button>
+          <button data-yi="lab">개선 실험</button>
+          <button data-yi="audit">실행 검증</button>
+        </div>
+        <div id="yiTrend">
+          <div class="heading"><strong>수율 및 주요 특성</strong>
+            <div class="row"><label>집계 단위<select id="yiGroup"><option value="day">일별</option>
+            <option value="week">주별</option><option value="lot">Lot별</option></select></label>
+            <label>추이 지표<select id="yiSeries"></select></label></div>
+          </div>
+          <div id="yiPlot"></div>
+          <div id="yiTrendRows"></div>
+          <small>가상 0일부터 7일씩 묶습니다. 공개된 결과가 있는 구간만 표시하며, 증감은 앞 행 대비 수율 차이입니다. Lot은 마지막 공개 시각 순입니다. 검사 중인 Lot은 잠정값입니다.</small>
+        </div>
+        <div id="yiFail" hidden>
+          <strong>불량 항목별 수율 손실</strong>
+          <div id="yiReasons"></div>
+          <small>한 Die가 여러 항목에서 탈락하면 각 항목에 1건으로 표시하고, 손실은 항목 수로 균등하게 나눕니다. 손실은 원인 제거 시 회복될 수율을 예측하는 값이 아닙니다.</small>
+          <h3 id="yiCauseTitle"></h3>
+          <div id="yiCandidates"></div>
+          <h3>Inline 계측값과의 관계</h3>
+          <div id="yiRelations"></div>
+          <small>Wafer별 Pearson r은 유효한 쌍이 3개 미만이거나 값이 일정하면 계산하지 않습니다. 표본 수와 함께 확인하세요. 공정 후보와 상관은 인과관계를 확정하지 않습니다.</small>
+        </div>
+        <div id="yiInline" hidden>
+          <div class="heading"><strong>Wafer별 Inline · M23 통합표</strong>
+            <div class="row"><label>계측 Step<select id="yiMeasure"></select></label>
+            <label>Lot 또는 UID<input id="yiFind" type="search" /></label></div></div>
+          <div id="yiJoined"></div>
+          <small>UID를 선택하면 실제 실행 조건과 계측 출처를 확인할 수 있습니다. 같은 UID의 최종 계측 방문에서 유효 위치별 평균을 사용하며, 미계측과 유효 수치 없음은 —로 표시합니다.</small>
+          <div id="yiTrace"></div>
+        </div>
+        <div id="yiTool" hidden>
+          <strong id="yiCoverage"></strong>
+          <div id="yiMachines"></div>
+          <h3>동일 장비의 정비 전후</h3>
+          <div id="yiServices"></div>
+          <small>선택한 공정의 실제 작업 시작 시각으로 직전·직후 정비 주기를 구분합니다. 연속 정비 사이의 Wafer는 앞 정비의 이후이자 다음 정비의 이전입니다. 다른 Recipe·Lot 구성도 영향을 줄 수 있습니다.</small>
+        </div>
+        <div id="yiLab" hidden>
+          <div class="heading">
+            <div><strong id="labGoal"></strong><small id="labGap"></small></div>
+            <div class="row">
+              <label>목표 수율 (%)<input type="number" id="labTarget" min="0" max="100" step="any" value="99" /></label>
+              <button id="labDownload">개선 실험 Excel</button>
+            </div>
+          </div>
+          <div id="labOptions"></div>
+          <div class="row">
+            <button id="labDefaults">제안 조건 복원</button>
+            <button id="labRun" class="accent">조건별 모의 계산</button>
+            <strong id="labStatus" role="status"></strong>
+          </div>
+          <small>각 공정의 기본 조건(POR)과 선택한 조건을 조합합니다. 같은 가상 Wafer 4장에 현재 Run의 모델과 Seed를 적용합니다. 모의 계산은 장비 편차·Drift·고장·공정 이상과 일정을 제외합니다. 실제 장비 이력은 실행 검증에서 확인하세요.</small>
+          <div id="labResults" hidden>
+            <h3 id="labBest"></h3>
+            <div id="labTable"></div>
+            <small>증감은 모의 POR 대비 %p입니다. 악화 항목은 불량 Die 수가 증가한 특성입니다. 수율이 같으면 선택 항목 불량률이 낮고 변경 공정이 적은 순서로 표시합니다.</small>
+            <h3>검증용 Wafer 배정</h3>
+            <div class="row" id="labDesign">
+              <label>검증할 조건<select id="labArm"></select></label>
+              <label>신청 대상<select id="labLot"></select></label>
+              <label>시작 Slot<input type="number" id="labStart" min="1" max="25" value="1" /></label>
+              <label>조합별 반복<input type="number" id="labRepeat" min="1" max="12" value="3" /></label>
+              <label>배정 Seed<input type="number" id="labSeed" min="0" value="101" /></label>
+              <button id="labPreview">배정 미리보기</button>
+              <button id="labApply" class="accent" disabled>신청 초안으로</button>
+            </div>
+            <small id="labNeed"></small>
+            <strong id="labPlanStatus" role="status"></strong>
+            <div id="labSlots"></div>
+          </div>
+        </div>
+        <div id="yiAudit" hidden>
+          <div class="heading"><strong id="labAuditTitle"></strong><div class="row"><label>검증 목표 수율 (%)<input id="labThreshold" type="number" min="0" max="100" step="any" value="99" /></label><button id="labAuditSave">검증 Excel</button></div></div>
+          <small>상단에서 발행한 Lot 실험을 선택하세요. 이 표는 같은 실험에서 모든 인자에 POR를 명시한 Wafer가 기준입니다. 비교 기준 Lot과 공정 단독 필터는 적용하지 않습니다.</small>
+          <div id="labActual"></div>
+          <small id="labAuditNote"></small>
+          <div id="labEvidence"></div>
+        </div>
+        <div id="yiEffect" hidden>
+          <strong id="yiBaseline"></strong>
+          <div id="yiEffects"></div>
+          <div id="yiEffectMetrics"></div>
+          <small id="yiMethod"></small>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="fabPanel" aria-labelledby="fabTitle">
+      <div class="heading">
+        <div>
+          <h2 id="fabTitle">생산 추이·병목 분석</h2>
+          <small id="fabTime" role="status"></small>
+        </div>
+        <div class="row">
+          <label>분석 기간<select id="fabDays">
+            <option value="1">오늘</option>
+            <option value="7" selected>최근 7일</option>
+            <option value="14">최근 14일</option>
+            <option value="30">최근 30일</option>
+            <option value="90">최근 90일</option>
+          </select></label>
+          <button id="fabRefresh">새로고침</button>
+          <button id="fabClose">닫기</button>
+        </div>
+      </div>
+      <div id="fabBody" hidden>
+        <div id="fabKPIs"></div>
+        <div class="row" id="fabViews" aria-label="분석 보기">
+          <button id="fabDaily">일별 생산</button>
+          <button id="fabBottleneck">장비별 병목</button>
+          <button id="fabPorts">Port·Stocker</button>
+        </div>
+        <div id="fabTrend">
+          <p id="fabSummary"></p>
+          <div id="fabDaysTable"></div>
+          <small>가상 0일은 운전 시작일입니다. 투입은 M22.01을 거치는 제조 Lot 기준입니다.
+          WIP는 Fab Out 전 재공 Wafer입니다. CT는 투입부터 Fab Out까지의 장당 평균 시간이며,
+          WPH는 시간당 Fab Out 장수입니다. 전기검사 완료는 M23 기준으로 별도 집계합니다.</small>
+        </div>
+        <div id="fabTools" hidden>
+          <div class="row">
+            <input type="search" placeholder="장비 ID 검색" aria-label="장비 ID 검색" id="fabFind" />
+            <label>순위 기준<select id="fabRank">
+              <option value="current_wait_ms">현재 누적 대기</option>
+              <option value="mean_wait_ms">평균 대기시간</option>
+              <option value="utilization">가동률</option>
+              <option value="occupancy">점유율</option>
+              <option value="service_ms">정비 시간</option>
+            </select></label>
+            <label><input type="checkbox" id="fabBusy" /> 대기 Lot 있는 장비만</label>
+          </div>
+          <div id="fabRanking"></div>
+          <small>장비를 선택하면 현재 대기 Lot이 표시됩니다. 복수 후보의 대기는 후보 수로 나누어 순위에 반영합니다.
+          평균 대기는 기간 내 착수한 작업의 준비부터 시작까지 보류·실제 운송 시간을 뺀 값입니다.</small>
+          <div class="heading"><strong id="fabSelected"></strong><button id="fabManage">장비 관리 열기</button></div>
+          <div id="fabQueue"></div>
+        </div>
+        <div id="fabStorage" hidden>
+          <p id="fabRelief"></p>
+          <div id="fabStores"></div>
+          <h3>장비 Port 만석 대기</h3>
+          <div id="fabBlocked"></div>
+        </div>
+      </div>
     </dialog>
     <dialog id="dispatchPanel" aria-labelledby="dispatchTitle">
       <div class="heading">

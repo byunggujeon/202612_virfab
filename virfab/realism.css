@@ -1,0 +1,56 @@
+#toolModel summary {
+  font-weight: 700;
+  color: #10586b;
+}
+#toolModel small,
+#washRule {
+  display: block;
+  color: #466173;
+  line-height: 1.6;
+  margin: 10px 0;
+}
+#toolModel .row,
+#irActions {
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#toolModel input,
+#toolModel select {
+  display: block;
+  max-width: 180px;
+  width: 100%;
+  margin-top: 4px;
+}
+#toolModel #tmBias,
+#toolModel #tmDrift,
+#toolModel #tmMtbf,
+#toolModel #tmMttr,
+#toolModel #tmChance,
+#toolModel #tmMagnitude {
+  width: 142px;
+}
+#toolModel .scroll,
+#irHistory .scroll,
+#washHistory .scroll {
+  max-height: 280px;
+  margin: 10px 0;
+}
+#toolModel th,
+#irHistory th {
+  position: sticky;
+  top: 0;
+  background: #eaf2f7;
+}
+#toolModelState,
+#irInfo {
+  border-radius: 9px;
+  background: #e4f7ef;
+  color: #005c4e;
+  padding: 12px 14px;
+  margin: 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+#irPanel input {
+  min-width: 220px;
+}

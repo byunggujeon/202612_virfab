@@ -1,0 +1,89 @@
+#m23Panel {
+  min-width: 0;
+}
+#m23Panel p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+#m23Panel h3 {
+  margin: 8px 0;
+  font-size: 16px;
+}
+#m23Panel label:has(#m23Counts) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+#m23Panel .scroll {
+  max-height: 405px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#m23Panel table {
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+}
+#m23Panel :is(th, td) {
+  padding: 7px 10px;
+  text-align: right;
+}
+#m23Panel th {
+  vertical-align: top;
+}
+#m23Panel th strong {
+  display: block;
+  color: #006961;
+  margin-top: 5px;
+}
+#m23Panel :is(th, td) button {
+  padding: 0;
+  min-height: 0;
+  font: inherit;
+  font-weight: 650;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+#m23Panel :is(th, td) button:hover {
+  text-decoration: underline;
+}
+#m23Panel :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
+}
+#m23Panel th:first-child {
+  z-index: 3;
+}
+#m23Panel td:first-child {
+  background: white;
+}
+#m23Lots td button {
+  color: #066b64;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#m23Lots tbody tr {
+  cursor: pointer;
+}
+#m23Lots :is(tr.chosen, tbody tr:hover) td {
+  background: #def3ef;
+}
+#m23Panel td small {
+  display: block;
+  color: #63788a;
+  font-size: 12px;
+  margin-top: 2px;
+}
+#m23Panel td small.outside {
+  color: #a83517;
+  font-weight: 650;
+}
+#ixFilters #ixWindow {
+  margin-top: 12px;
+}
+#ixFilters #ixWindow label {
+  flex: 0 1 auto;
+}

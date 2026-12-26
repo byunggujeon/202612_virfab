@@ -46,6 +46,20 @@ class InlineTests(unittest.TestCase):
                     self.assertEqual(r["chart"] is None, metric == "RESIDUE")
                     self.assertTrue(all(v["metric"] == metric for w in r["rows"] for v in w["raw"]))
 
+    def test_recent_period_uses_publication_cutoff(self):
+        a = self.a
+        before = a.get("inline", **GATE)["rows"][0]["published_ms"]
+        for hours in [8, 24, 72]:
+            r = a.get("inline", **GATE, as_of=before, last_hours=hours)
+            start = max(0, before - hours * 3600000)
+            exact = a.get("inline", **GATE, as_of=before, start=start, end=before)
+            self.assertEqual(r, exact)
+            self.assertTrue(r["rows"])
+            self.assertNotIn("last_hours", r["filters"])
+        for params in [{"last_hours": 1}, {"last_hours": 8, "end": 10}]:
+            with self.assertRaises(Error):
+                a.get("inline", **GATE, **params)
+
     def test_time_scope_and_experiment(self):
         a = self.a
         r = a.get("inline", **GATE, lots=["L"], experiment="Dose")

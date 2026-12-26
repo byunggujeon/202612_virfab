@@ -12,10 +12,14 @@ from . import (
     catalog,
     checkpoints,
     doe,
+    electrical,
+    fab,
     history,
+    improvement,
     inline,
     intake,
     lineage,
+    maintenance,
     monitoring,
     notebook,
     p2,
@@ -43,7 +47,7 @@ from .commands import (
     validate,
 )
 from .data import curve, encode, summary
-from .engine import Engine, initial, restore_deadlines
+from .engine import Engine, initial, restore_auto_pm, restore_deadlines
 from .master import Master
 from .physics import MODEL, Model
 from .scheduling import LIMIT, POLICIES, dispatch_report
@@ -182,6 +186,8 @@ class Store:
         s = json.loads(row[0])
         require(s["model"] == MODEL, "VERSION", 409)
         restore_deadlines(s)
+        if any("limit_wafers" not in a.get("auto_pm", {}) for a in s["equipment"].values()):
+            restore_auto_pm(s, catalog.resolve(db, self.master, s["master_rev"]))
         if "stations" not in s:
             transport.setup(s, catalog.resolve(db, self.master, s["master_rev"]))
         return s
@@ -463,6 +469,8 @@ class Store:
                 or endpoint
                 in (
                     "results",
+                    "m23-summary",
+                    "yield-insights",
                     "yield",
                     "observations",
                     "curves",
@@ -500,6 +508,17 @@ class Store:
                 if endpoint == "journey":
                     return tracking.journey(master, s, query.get("lot"))
                 return tracking.wafer(master, db, s, query.get("uid"))
+            if endpoint in ("yield-insights", "yield-screen", "yield-plan", "yield-experiment.xlsx"):
+                master = catalog.resolve(db, self.master, s["master_rev"])
+                if endpoint == "yield-screen":
+                    return improvement.screen(s, master, self.model, query)
+                if endpoint == "yield-plan":
+                    return improvement.plan(s, master, query)
+                if endpoint == "yield-experiment.xlsx":
+                    return improvement.export(db, s, master, self.model, query)
+                return improvement.report(db, s, master, query, ms)
+            if endpoint == "fab":
+                return fab.report(catalog.resolve(db, self.master, s["master_rev"]), s, query)
             if endpoint == "utilization":
                 return utilization.report(
                     catalog.resolve(db, self.master, s["master_rev"]), s, query
@@ -527,6 +546,13 @@ class Store:
                 m = catalog.resolve(db, self.master, s["master_rev"])
                 return {
                     "tools": m.tools,
+                    "pm_defaults": {
+                        k: dict(
+                            maintenance.settings(t["group"]),
+                            maximum=maintenance.maximum(t["group"]),
+                        )
+                        for k, t in m.tools.items()
+                    },
                     "inline": inline.CATALOG,
                     "templates": self.master.tools,
                     "stockers": m.tables["stockers"],
@@ -588,7 +614,7 @@ class Store:
                 ]
                 cursor = items[limit - 1]["position"] if len(items) > limit else None
             else:
-                if endpoint in ("observations", "results", "yield"):
+                if endpoint in ("observations", "results", "yield", "m23-summary"):
                     pubs = [
                         p
                         for p in s["publications"]
@@ -617,6 +643,10 @@ class Store:
                         )
                         and ("sample" not in query or p["id"] == query["sample"])
                     ]
+                    if endpoint == "m23-summary":
+                        require(query.keys() <= {"lot", "uid", "experiment", "as_of"})
+                        filters = {k: v for k, v in query.items() if k != "as_of"}
+                        return electrical.report(db, s, pubs, ms, filters)
                     if endpoint == "yield":
                         group = query.get("group_by", "lot")
                         step = query.get("source_step", "M23.01")

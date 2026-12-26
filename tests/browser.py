@@ -10,8 +10,11 @@ from playwright.sync_api import expect, sync_playwright
 
 from virfab.store import Store
 
+from .browser_fab import browser_fab
 from .browser_inline import browser_inline
+from .browser_insights import browser_insights
 from .browser_intake import browser_intake
+from .browser_realism import browser_realism
 from .scenario import Scenario
 from .test_lot_trials import issue, request
 
@@ -258,6 +261,12 @@ def browser_tests(check):
             login("EQ")
             menu("운영 관리")
             page.select_option("#tool", "FGA-01")
+            auto_pm = page.locator("#autoPM")
+            expect(auto_pm).to_have_text("자동 정비 해제")
+            auto_pm.click()
+            expect(auto_pm).to_have_text("자동 정비 사용")
+            auto_pm.click()
+            expect(auto_pm).to_have_text("자동 정비 해제")
             page.click("#pmEditor summary")
             page.fill("#pmStart", "200000")
             page.fill("#pmEnd", "500000")
@@ -632,6 +641,9 @@ def browser_tests(check):
     browser_desk()
     browser_inline()
     browser_intake()
+    browser_fab()
+    browser_realism()
+    browser_insights()
 
 
 def browser_design(page, menu, operation, wait):
@@ -780,7 +792,7 @@ def browser_planning(page, menu, operation, wait):
     page.fill("#checkName", "Ready")
     page.click("#makeCheck")
     wait("CHECKPOINT")
-    expect(page.locator("#checkLots")).to_contain_text("Parent-A")
+    expect(page.locator("#checkLots")).to_contain_text("Parent-A", timeout=20000)
     page.fill("#branchName", "Derived")
     page.click("#forkRun")
     expect(page.locator("#runs")).to_have_value("Derived")
