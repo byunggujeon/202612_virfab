@@ -160,7 +160,8 @@ def screen(s, master, model, q):
     )
     return {
         "run": s["id"],
-        "model": s.get("response") or physics.MODEL,
+        "base_model": s["model"],
+        "model": s.get("response") or s["model"],
         "seed": s["seed"],
         "settings": s.get("settings", {}),
         "master_rev": s["master_rev"],

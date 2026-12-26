@@ -5,7 +5,7 @@ import json
 
 from .commands import Error, identifier, require
 from .data import encode
-from .physics import MODEL
+from .physics import MODELS
 
 
 def sources(s, keys):
@@ -61,7 +61,7 @@ def read(db, run, key):
         s = json.loads(raw)
         require(
             s["id"] == run
-            and s["model"] == MODEL
+            and s["model"] in MODELS
             and s["status"] == "PAUSED"
             and signature(db, raw, keys) == expected,
             "BAD_CHECKPOINT",
@@ -116,7 +116,9 @@ def command(db, s, cmd, actor):
         require(not db.execute("SELECT 1 FROM runs WHERE id=?", (new,)).fetchone(), "EXISTS", 409)
         child, keys = read(db, run, key)
         require(
-            child["master_rev"] == s["master_rev"] and child["ms"] <= s["ms"], "BAD_CHECKPOINT", 409
+            child["master_rev"] == s["master_rev"]
+            and child["model"] == s["model"]
+            and child["ms"] <= s["ms"], "BAD_CHECKPOINT", 409
         )
         for table, cols, where, args, _ in sources(child, keys):
             db.execute(

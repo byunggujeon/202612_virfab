@@ -77,7 +77,7 @@
             required /></label
         ><label
           >물성 모델<select id="responseChoice" name="response">
-            <option value="">기준 F08</option>
+            <option value="">기준 F08-UID@2 · 공정 최적화</option>
             <option value="LINKED@1">공정 연계 실험 · LINKED@1</option>
             <option value="LINKED@2">PR 박리·후속 세정 연계 · LINKED@2</option>
           </select></label
@@ -90,6 +90,10 @@
             <option value="SPT">SPT · 다음 공정이 짧은 Lot</option>
           </select></label
         >
+        <p>
+          새 운전은 F08-UID@2를 사용합니다. 기본 조건의 목표 수율은 Lot 기준
+          20~50%이며 공정 조합과 Wafer 편차에 따라 달라집니다.
+        </p>
         <div id="modelSettings" hidden>
           <p>
             이 운전에 공통으로 적용할 모의 조건입니다. 민감도 계수는 실측 보정

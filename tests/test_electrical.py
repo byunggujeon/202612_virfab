@@ -53,7 +53,7 @@ class ElectricalTests(unittest.TestCase):
         )
         self.assertEqual(a.get("m23-summary", uid="absent")["lots"], [])
 
-    def test_waiting_partial_and_zero_yield(self):
+    def test_waiting_and_partial_yield(self):
         a = self.a
         out = self.state["lots"]["A"]["fab_out_ms"]
         self.assertFalse(a.get("m23-summary", lot="A", as_of=out - 1)["lots"])
@@ -68,8 +68,11 @@ class ElectricalTests(unittest.TestCase):
         report = a.get("m23-summary", lot="A", as_of=first)
         lot = report["lots"][0]
         self.assertEqual((lot["published"], lot["wafers"], lot["valid"]), (1, 2, 621))
-        self.assertEqual(lot["yield_ratio"], 0)
-        self.assertEqual(lot["metrics"]["ss_mVdec"]["out"], 621)
+        rows = a.get("observations", lot="A", step="M23.01", as_of=first, limit=1000)["items"]
+        self.assertEqual(lot["yield_ratio"], sum(r["bin"] == "PASS" for r in rows) / 621)
+        self.assertEqual(
+            lot["metrics"]["ss_mVdec"]["out"], sum("SS" in r["reasons"] for r in rows)
+        )
         self.assertEqual(sum(r["valid"] for r in report["wafers"]), 621)
 
     def test_hold_without_numeric_results(self):

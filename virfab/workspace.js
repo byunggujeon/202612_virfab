@@ -178,8 +178,9 @@ function drawQueue(lots) {
     });
 }
 function dashboard(lots, assets) {
-  $("runDescription").textContent =
-    run + "  ·  " + (state.response || state.model) + "  ·  Seed " + state.seed;
+  const model = [state.model, state.response].filter(Boolean).join(" + ");
+  const legacy = state.model === "F08-UID@1" ? " · 이전 수율 모델" : "";
+  $("runDescription").textContent = run + "  ·  " + model + legacy + "  ·  Seed " + state.seed;
   const pendingCount = lots.filter(trialWaiting).length;
   const held = lots.filter((l) => l.holds.length);
   const out = assets.filter((a) =>

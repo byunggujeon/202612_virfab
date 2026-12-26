@@ -36,7 +36,7 @@ class InsightsTests(unittest.TestCase):
         self.assertEqual(len(r["trends"]["lot"]), 2)
         self.assertEqual(len(r["correlations"]), 19)
         self.assertEqual(r["candidates"][0]["step"], "M21.01")
-        self.assertGreater(r["candidates"][0]["gap_pp"], 90)
+        self.assertTrue(15 < r["candidates"][0]["gap_pp"] < 60)
         self.assertAlmostEqual(
             sum(d["loss_pp"] for d in r["reasons"]), 100 - r["totals"]["yield_pct"]
         )
@@ -78,8 +78,8 @@ class InsightsTests(unittest.TestCase):
         (c,) = r["comparisons"]
         self.assertEqual((c["target"], c["n_base"], c["n_target"]), ("M21.FGA@1", 4, 4))
         self.assertAlmostEqual(c["p"], 2 / 70)
-        self.assertLess(c["difference"], -15)
-        self.assertIsNone(c["relative_pct"])
+        self.assertTrue(-4 < c["difference"] < -0.5)
+        self.assertAlmostEqual(c["relative_pct"], 100 * c["delta_pp"] / r["base"]["yield_pct"])
         self.assertTrue(all(w["changes"]["M21.01"] == c["target"] for w in r["wafers"]))
         reference = self.a.get("yield-insights", experiment="Gas", reference="Ref", lot="L")
         self.assertEqual({w["lot"] for w in reference["controls"]}, {"Ref"})

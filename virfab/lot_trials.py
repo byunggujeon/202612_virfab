@@ -13,7 +13,6 @@ from .commands import (
     prepare_jobs,
     require,
 )
-from .physics import MODEL
 from .scheduling import LIMIT, schedule
 
 OPEN = ("SUBMITTED", "RESERVED", "ALLOCATED", "APPROVED")
@@ -146,7 +145,7 @@ def submit(engine, cmd, actor):
             },
         )
         if cfg["plan_rev"] != "FULL":
-            snapshot = {"source": "SIM_INPUT", "model_rev": MODEL, "uid_map": slots, "units": "F08"}
+            snapshot = {"source": "SIM_INPUT", "model_rev": state["model"], "uid_map": slots, "units": "F08"}
             if prior:
                 snapshot.update(model_rev=p2.MODEL, prior=prior, units="F07")
             lot_action(engine, lot, "IMPORT_STATE", snapshot, actor)

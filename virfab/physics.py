@@ -8,7 +8,9 @@ import numpy as np
 
 K = 8.617333262e-5
 Q = 1.602176634e-19
-MODEL = "F08-UID@1"
+LEGACY_MODEL = "F08-UID@1"
+MODEL = "F08-UID@2"
+MODELS = (LEGACY_MODEL, MODEL)
 NITRIDE_NM = 630
 
 
@@ -63,7 +65,10 @@ def leakage(values):
 
 
 class Model:
-    def __init__(self, grid):
+    def __init__(self, grid, version=MODEL):
+        if version not in MODELS:
+            raise DomainError("VERSION")
+        self.version = version
         self.grid = grid
         self.x, self.y = np.array(grid).T / 14.7
         self.r = self.x**2 + self.y**2
@@ -87,6 +92,8 @@ class Model:
             return rng(k, 1).standard_normal(len(self.grid))
 
         x, y, r, f, e = self.x, self.y, self.r, self.f, self.e
+        # The archived F08 reference uses root slots and its original coefficients.
+        legacy = root_slot is not None or self.version == LEGACY_MODEL
         s = state
         with np.errstate(over="raise", invalid="raise", divide="raise"):
             match module:
@@ -213,7 +220,7 @@ class Model:
                     a = int(params.get("condition", "POR") == "POR")
                     s.update(
                         por16=a,
-                        D16=0.3 + 0.6 * a,
+                        D16=0.3 + 0.6 * a if legacy else 0.52 + 0.14 * a,
                         ox=float(params.get("oxide_nm", 300)) + 3 * w(1) + 4 * f + d(2),
                         nit=float(params.get("nitride_nm", NITRIDE_NM)) + 4 * w(3) + 6 * f + d(4),
                     )
@@ -221,8 +228,12 @@ class Model:
                     b = int(params.get("condition", "POR") == "POR")
                     oxide = s["ox"] - (int(params.get("nitride_s", 144)) - s["nit"] / 5)
                     pad = (float(params.get("oxide_s", 121)) - oxide / 3) * 0.2
-                    damage = (s["D16"] + 0.4 * b + 0.2 * s["por16"] * b) * (
-                        1 + 0.035 * w(1) + 0.05 * f + 0.04 * d(2)
+                    # Residual interface traps, including a deposition/etch interaction.
+                    etch_load, interaction, common = (
+                        (0.4, 0.2, 0.035) if legacy else (0.12, 0.02, 0.015)
+                    )
+                    damage = (s["D16"] + etch_load * b + interaction * s["por16"] * b) * (
+                        1 + common * w(1) + 0.05 * f + 0.04 * d(2)
                     )
                     s.update(
                         Damage=damage,
@@ -232,7 +243,8 @@ class Model:
                 case 18:
                     c = 1000 * np.log(10) * K * 298.15 * Q * 1e11 / s["cox"]
                     ch = s["channel"] * (s["Bch"] / 90) ** (-0.08)
-                    base = 108 + 0.75 * w(1) + 0.85 * r + 0.6 * d(2)
+                    common, local, fixed = (0.75, 0.6, 0.5) if legacy else (0.30, 2.05, 0.417)
+                    base = 108 + common * w(1) + 0.85 * r + local * d(2)
                     charge = 1.5e10 * s["Damage"] * Q / s["cox"]
                     vt = (
                         2.4
@@ -244,9 +256,12 @@ class Model:
                     s.update(
                         charge=charge,
                         coef=c,
-                        sspre=base + c * (0.5 + s["Damage"]),
+                        sspre=base + c * (fixed + s["Damage"]),
                         vtpre=vt,
-                        igpre=0.18 + 0.88 * s["Damage"],
+                        # Empirical trap-assisted leakage (pA) before passivation.
+                        igpre=0.18 + (
+                            0.88 * s["Damage"] if legacy else 7.4 * (s["Damage"] / 0.8) ** 3
+                        ),
                     )
                 case 19:
                     surface = d(1) > 2.8
@@ -260,8 +275,13 @@ class Model:
                     def recovery(a, b):
                         return 1 - np.exp(-h * (a if params.get("gas", "N2") == "FGA" else b))
 
-                    factor = recovery(0.05, 0.01)
-                    ig = 0.18 + 0.88 * s["Damage"] * (1 - recovery(0.018, 0.005))
+                    # Finite hydrogen supply: more residual traps reduce FGA effectiveness.
+                    fga_rate = 0.05 if legacy else 0.01 + 0.005 * (
+                        0.8 / np.maximum(s["Damage"], 0.45)
+                    ) ** 3
+                    factor = recovery(fga_rate, 0.01)
+                    traps = 0.88 * s["Damage"] if legacy else s["igpre"] - 0.18
+                    ig = 0.18 + traps * (1 - recovery(0.018, 0.005))
                     s.update(
                         recovery=factor,
                         Bpass=h,

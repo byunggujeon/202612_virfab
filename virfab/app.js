@@ -1234,7 +1234,7 @@ function mes() {
             other.state === "DONE" &&
             other.lifecycle === "MODULE_DONE" &&
             !other.holds.length &&
-            other.snapshot?.model_rev === user.model &&
+            other.snapshot?.model_rev === state.model &&
             master.steps[other.steps.at(-1)].successor === l.steps[0] &&
             JSON.stringify(values(other.slot_map).sort()) ===
               JSON.stringify(values(l.slot_map).sort()),
@@ -1267,7 +1267,7 @@ function mes() {
       change("IMPORT_STATE", l, {
         source: source ? "LOT_OUTPUT" : "SIM_INPUT",
         ...(source ? { source_lot: source.id, source_rev: source.rev } : {}),
-        model_rev: prior ? user.p2_model : user.model,
+        model_rev: prior ? user.p2_model : state.model,
         uid_map: l.slot_map,
         units: prior ? "F07" : "F08",
         ...(prior ? { prior } : {}),

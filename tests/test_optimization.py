@@ -175,7 +175,9 @@ class OptimizationTests(unittest.TestCase):
         self.assertEqual(r["sources"][3]["valid"], 1242)
         self.assertTrue(r["sources"][1]["groups"][0]["matched_best"])
         self.assertFalse(r["sources"][2]["groups"][0]["matched_best"])
-        self.assertEqual(r["sources"][0]["groups"][0]["reasons"]["SS"], 3 * 621)
+        por, gas = (src["groups"][0] for src in r["sources"][:2])
+        self.assertTrue(0 < gas["reasons"]["SS"] < por["reasons"]["SS"] < 3 * 621)
+        self.assertTrue(0 < gas["reasons"]["IG"] < por["reasons"]["IG"])
 
     def test_capability_and_censoring(self):
         caps = quality.capability([2.3, 2.4, 2.5], "vth_V", 0)

@@ -4,7 +4,7 @@ from heapq import heapify
 
 from . import data, lineage
 from .commands import Error, create_lot, identifier, integer, lot_action, require
-from .physics import MODEL, DomainError
+from .physics import DomainError
 from .scheduling import LIMIT, schedule
 
 
@@ -314,7 +314,7 @@ def generate(engine, cfg, plan):
                 engine,
                 lot,
                 "IMPORT_STATE",
-                {"source": "SIM_INPUT", "units": "F08", "model_rev": MODEL, "uid_map": slots},
+                {"source": "SIM_INPUT", "units": "F08", "model_rev": s["model"], "uid_map": slots},
                 plan["actor"],
             )
         except (DomainError, FloatingPointError):

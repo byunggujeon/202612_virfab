@@ -49,7 +49,7 @@ from .commands import (
 from .data import curve, encode, summary
 from .engine import Engine, initial, restore_auto_pm, restore_deadlines
 from .master import Master
-from .physics import MODEL, Model
+from .physics import MODEL, MODELS, Model
 from .scheduling import LIMIT, POLICIES, dispatch_report
 
 ROLES = {"VIEW", "OP", "ENGR", "ECO", "EQ", "QA", "ADMIN"}
@@ -151,7 +151,8 @@ class Store:
     def __init__(self, path):
         self.path = Path(path)
         self.master = Master()
-        self.model = Model(self.master.grid)
+        self.models = {v: Model(self.master.grid, v) for v in MODELS}
+        self.model = self.models[MODEL]
         with self.connect() as db:
             require(
                 db.execute("PRAGMA user_version").fetchone()[0] in (0, 1), "VERSION"
@@ -184,7 +185,7 @@ class Store:
         row = db.execute("SELECT state FROM runs WHERE id=?", (run,)).fetchone()
         require(row, "NOT_FOUND", 404)
         s = json.loads(row[0])
-        require(s["model"] == MODEL, "VERSION", 409)
+        require(s["model"] in MODELS, "VERSION", 409)
         restore_deadlines(s)
         if any("limit_wafers" not in a.get("auto_pm", {}) for a in s["equipment"].values()):
             restore_auto_pm(s, catalog.resolve(db, self.master, s["master_rev"]))
@@ -224,7 +225,7 @@ class Store:
                     continue
                 s = self.load(db, name)
                 engine = Engine(
-                    catalog.resolve(db, self.master, s["master_rev"]), self.model, s, db
+                    catalog.resolve(db, self.master, s["master_rev"]), self.models[s["model"]], s, db
                 )
                 auto(engine)
                 # Amortize JSON writes for a large MAX run. Stop between timestamps.
@@ -336,7 +337,7 @@ class Store:
                     ms, start = s["ms"], s["watermark"]
                     engine = Engine(
                         catalog.resolve(db, self.master, s["master_rev"]),
-                        self.model,
+                        self.models[s["model"]],
                         s,
                         db,
                     )
@@ -511,11 +512,11 @@ class Store:
             if endpoint in ("yield-insights", "yield-screen", "yield-plan", "yield-experiment.xlsx"):
                 master = catalog.resolve(db, self.master, s["master_rev"])
                 if endpoint == "yield-screen":
-                    return improvement.screen(s, master, self.model, query)
+                    return improvement.screen(s, master, self.models[s["model"]], query)
                 if endpoint == "yield-plan":
                     return improvement.plan(s, master, query)
                 if endpoint == "yield-experiment.xlsx":
-                    return improvement.export(db, s, master, self.model, query)
+                    return improvement.export(db, s, master, self.models[s["model"]], query)
                 return improvement.report(db, s, master, query, ms)
             if endpoint == "fab":
                 return fab.report(catalog.resolve(db, self.master, s["master_rev"]), s, query)
@@ -595,7 +596,7 @@ class Store:
                 return p2.compare(db, s, exp, ms)
             if endpoint == "curves":
                 result = curve(
-                    db, run, query["sample"], int(query["index"]), ms, self.model
+                    db, run, query["sample"], int(query["index"]), ms, self.models[s["model"]]
                 )
                 require(result, "NOT_FOUND", 404)
                 return result
@@ -746,7 +747,7 @@ def restore(source, destination):
             s = json.loads(raw)
             catalog.resolve(db, master, s["master_rev"])
             require(
-                s["model"] == MODEL
+                s["model"] in MODELS
                 and db.execute(
                     "SELECT COUNT(*) FROM events WHERE run=?", (name,)
                 ).fetchone()[0]

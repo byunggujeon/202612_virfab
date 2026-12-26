@@ -58,7 +58,9 @@ class Improvement(unittest.TestCase):
         self.assertEqual(before, a.get())
         best, por = result["rows"]
         self.assertEqual(best["changes"], GAS)
-        self.assertTrue(best["meets"])
+        self.assertFalse(best["meets"])
+        self.assertTrue(20 <= por["yield_pct"] <= 50)
+        self.assertLess(por["yield_pct"], best["yield_pct"])
         self.assertEqual(best["improved"], 4)
         self.assertEqual(por["delta_pp"], 0)
         self.assertLess(best["ss_mVdec"], por["ss_mVdec"])
@@ -114,7 +116,8 @@ class Improvement(unittest.TestCase):
         self.assertEqual((check["planned"], check["matched"], check["baseline"]), (8, 8, 4))
         baseline, gas = check["rows"]
         self.assertTrue(baseline["por"])
-        self.assertGreater(gas["delta_pp"], 90)
+        self.assertTrue(15 < gas["delta_pp"] < 60)
+        self.assertLess(gas["yield_pct"], 90)
         self.assertAlmostEqual(gas["p"], 2 / 70)
         self.assertEqual(
             {h["recipe"] for h in result["diagnosis"]["suggestions"]}, set(THREE.values())

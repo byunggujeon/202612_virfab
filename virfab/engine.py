@@ -382,7 +382,7 @@ class Engine:
                 setup_ms=setup,
                 rev=job["rev"] + 1,
                 resources=self.master.cells.get(tool, [tool]),
-                model=job.get("model", MODEL),
+                model=job.get("model", s["model"]),
                 attempt=2 if job.get("rework") else 1,
                 slot_map=dict(lot["slot_map"]),
                 age=asset["age"],

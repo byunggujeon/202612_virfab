@@ -6,7 +6,6 @@ from heapq import heapify
 
 from . import batch, data, handoff, lineage, maintenance, p2, pvd, realism, transport
 from .engine import hold, schedule
-from .physics import MODEL
 from .scheduling import LIMIT
 
 CLOCK = {"PLAY", "PAUSE", "RATE", "STEP", "ADVANCE", "CLOSE"}
@@ -477,7 +476,7 @@ def lot_action(engine, lot, op, args, actor, reason=None):
                 )
             else:
                 require(
-                    args["model_rev"] == MODEL
+                    args["model_rev"] == s["model"]
                     and args["units"] == "F08"
                     and not ({"prior", "fail_uid"} & args.keys()),
                     "PREREQUISITE",
@@ -496,7 +495,7 @@ def lot_action(engine, lot, op, args, actor, reason=None):
                     and source["state"] == "DONE"
                     and source["lifecycle"] == "MODULE_DONE"
                     and not source["holds"]
-                    and source["snapshot"]["model_rev"] == MODEL
+                    and source["snapshot"]["model_rev"] == s["model"]
                     and engine.master.steps[source["steps"][-1]]["successor"] == lot["steps"][0]
                     and set(source["slot_map"].values()) == set(lot["slot_map"].values()),
                     "PREREQUISITE",

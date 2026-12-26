@@ -226,6 +226,7 @@ def cohort(db, state, master, spec, step, metric, minimum, index):
         rev=state["rev"],
         seed=state["seed"],
         master=state["master_rev"],
+        base_model=state["model"],
         model=state.get("response", state["model"]),
         settings=state.get("settings", {}),
         plan=lot["plan_rev"],
@@ -235,7 +236,7 @@ def cohort(db, state, master, spec, step, metric, minimum, index):
     )
 
 
-MATCH = ("master", "model", "settings", "plan", "seed")
+MATCH = ("master", "model", "base_model", "settings", "plan", "seed")
 
 
 def matched_candidates(sources):
