@@ -1,6 +1,6 @@
 # Virtual Fab HTTP API 명세
 
-**2026-12-26 · Python 3.11 · 기준 빌드 `571f4cb715add8a5`**
+**2026-12-27 · Python 3.11 · 기준 빌드 `6806ff0a9564ec5f`**
 [프로젝트 안내](../README.md) · [개발 명세](../Virtual_Fab_Spec_v1.0.md) · [명령 64개 상세 사전](API-commands.md) · [시험 결과와 예제](../results/README.md)
 
 HTTP 클라이언트를 작성하는 개발자와 연동 AI를 위한 문서다. 기본 주소는 `http://127.0.0.1:8011/api`다. **조회는 경로별로 호출하고, 운전 변경은 공통 명령 경로에 `op`를 보낸다.** Run 생성, 개인 초안, 이력 삭제에는 각각 전용 진입점이 있다. 계정 관리와 DB 백업·복원은 [로컬 CLI](ADMIN.md)에서 수행한다.
@@ -64,6 +64,8 @@ ADMIN도 다른 업무 역할을 별도로 받아야 한다. SYSTEM은 내부 �
 
 ## 2. 4장짜리 Lot을 신청해 M23 수율까지 확인하기
 
+신규 Run의 `model`은 `F08-UID@2`다. 기존 `F08-UID@1` Run의 실행·복원·분기에는 생성 시점 계산식이 유지된다. `statistics`, `study`, `yield-screen`과 운전 비교의 `sources`에서 `base_model`로 F08 버전을 확인한다. `model`은 LINKED를 선택한 경우 확장 버전을 나타낼 수 있다. 같은 UID를 짝지을 때 두 버전이 모두 일치해야 한다. 아래 수치는 신규 Run 기준이다.
+
 앞 절에서 `VF_TOKEN`을 설정한 터미널에서 Python 3.11로 실행한다. 표준 라이브러리만 사용한다. **실행할 때마다 새 Run 하나와 실험 이력이 저장된다.** 기존 운전과 분리된 실습 서버를 사용한다. 짧은 M20 경로에서 2장은 기본 N₂, 2장은 FGA를 적용한다. 발행은 실제로 반환된 승인 ID와 개정을 사용한다. 응답을 잃은 상황의 재시도는 [4절](#write)을 따른다.
 
 ```python
@@ -126,18 +128,18 @@ print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
 ```json
 {
   "effective": 4,
-  "failed": 1244,
+  "failed": 1205,
   "held": 0,
-  "ig_pA": 1.2947963227404045,
+  "ig_pA": 6.302562218196457,
   "ioff_pA": 10.906246042673107,
-  "ion_uA": 122.81801599436392,
+  "ion_uA": 121.20316800322061,
   "lots": 1,
-  "passed": 1240,
-  "ss_mVdec": 135.81086247987116,
+  "passed": 1279,
+  "ss_mVdec": 129.6134504025765,
   "valid": 2484,
-  "vth_V": 2.32559702294686,
+  "vth_V": 2.3513670950080514,
   "wafers": 4,
-  "yield_pct": 49.9194847020934
+  "yield_pct": 51.489533011272144
 }
 ```
 
@@ -204,14 +206,14 @@ print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
 | `GET /api/runs/{run}/p2` | M15 P2 | experiment, 시점 | as_of_ms · attempts · expected · experiment · failed · groups · inspected · lots · pairs · repeat_sd_nm · residue · unresolved · valid |
 | `GET /api/runs/{run}/inline` | 간단한 Inline | step, metric, 문자열 필터?, 시점 | as_of_ms · attempts · chart · excluded · filters · groups · lots · metric_rev · options · rows · run · summary · uids · unit |
 | `POST /api/runs/{run}/inline` | 전체 Inline·SPC | Inline 필터 또는 snapshot | as_of_ms · attempts · chart · excluded · filters · groups · lots · metric_rev · options · rows · run · summary · uids · unit |
-| `GET /api/runs/{run}/statistics` | M23 통계 | x?, y?, time?, 범위 필터?, 시점 | as_of_ms · correlation · excluded_pairs · filters · histogram · lots · master_rev · metric_rev · model · pair_count · points · policy · reason · run · summary · time · trend · units · x · y |
+| `GET /api/runs/{run}/statistics` | M23 통계 | x?, y?, time?, 범위 필터?, 시점 | as_of_ms · base_model · correlation · excluded_pairs · filters · histogram · lots · master_rev · metric_rev · model · pair_count · points · policy · reason · run · summary · time · trend · units · x · y |
 | `GET /api/runs/{run}/analyses` | 목록 또는 저장된 보고서 | metric_rev? 또는 id, rev | items |
 | `GET /api/runs/{run}/yield` | 조건별 수율 | 공개 필터, group_by?, source_step?, metric? | as_of_ms · group_by · items · metric · source_step |
 | `GET /api/runs/{run}/m23-summary` | Lot·Wafer 요약 | lot?, uid?, experiment?, 시점 | as_of_ms · filters · lots · metrics · run · wafers |
-| `GET /api/runs/{run}/study` | Recipe 연구 비교 | step?, metric?, lot?, uid?, experiment?, control?, 시점 | as_of · confounds · correlations · filters · grid · groups · maps · master · metric · model · por · run · run_rev · seed · settings · step · wafers |
+| `GET /api/runs/{run}/study` | Recipe 연구 비교 | step?, metric?, lot?, uid?, experiment?, control?, 시점 | as_of · base_model · confounds · correlations · filters · grid · groups · maps · master · metric · model · por · run · run_rev · seed · settings · step · wafers |
 | `POST /api/compare` | Run·Lot 비교 | sources, step, metric, minimum | metric · minimum · pairs · sources · step · warnings |
 | `GET /api/runs/{run}/yield-insights` | 수율·특성·실행 검증 | start?, 시점, step?, lot?, experiment?, reference?, metric?, reason? | as_of_ms · base · candidates · comparisons · controls · correlations · diagnosis · filters · matched · reasons · reference · run · services · spec · tools · totals · trends · verification · wafers |
-| `POST /api/runs/{run}/yield-screen` | 수율 모의 비교 | changes, reason, target | cohort · equipment_model · master_rev · model · reason · rows · run · seed · settings · steps · target |
+| `POST /api/runs/{run}/yield-screen` | 수율 모의 비교 | changes, reason, target | base_model · cohort · equipment_model · master_rev · model · reason · rows · run · seed · settings · steps · target |
 | `POST /api/runs/{run}/yield-plan` | 개선 실험 배정 | changes, lot, seed, start, repeats | assignments · combinations · remaining · rows · steps |
 
 ### 다운로드
@@ -594,7 +596,7 @@ print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
   "lot": "L",
   "measured_ms": 14451281,
   "metric": "sspost",
-  "model": "F08-UID@1",
+  "model": "F08-UID@2",
   "obs_id": "L/M21.02/L-W01/0",
   "published_ms": 14451281,
   "quality": "OK",
@@ -609,7 +611,7 @@ print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
   ],
   "uid": "L-W01",
   "unit": "mV/dec",
-  "value": 142.658,
+  "value": 128.445,
   "x_mm": 0,
   "y_mm": 0
 }
@@ -841,12 +843,12 @@ Lot별 삭제가 연관 데이터에 미치는 영향과 복구 절차는 [테�
 |---|---|
 | 첫 연결 | /me에 필요한 역할과 ops, /runs에 기존 Run 목록 |
 | 재전송 | 동일 CREATE_RUN ID와 본문은 최초 응답 재사용, 같은 ID의 다른 reason은 KEY_CONFLICT |
-| 신청과 발행 | 신청 직후 ALLOCATED, 승인 후 APPROVED, 발행 후 ISSUED. 4장·유효 Die 2484개·PASS 1240개 |
+| 신청과 발행 | 신청 직후 ALLOCATED, 승인 후 APPROVED, 발행 후 ISSUED. 4장·유효 Die 2484개·PASS 1279개 |
 | 공개와 저장 | Inline 조회 후 SAVE_ANALYSIS, snapshot으로 같은 행을 조회. 공개 직전 as_of에서 해당 표본이 제외되는지 확인 |
 | 파일 | CSV의 헤더와 데이터, XLSX의 ZIP 구조와 시트, 필터·시각 일치 |
 | 권한과 삭제 | 별도 테스트 DB의 ADMIN 미리보기로만 삭제 검증. 다른 역할·오래된 version 요청의 거절 확인 |
 
-작성 시 임시 DB와 로컬 HTTP 서버에서 위 경로 표의 54개 조합을 호출했다. [명령 사전](API-commands.md)에는 64개 op마다 명령 처리기를 통과한 성공 예를 하나씩 실었다. 각 예는 개별 사전 상태를 전제로 한다. 모든 오류·역할·조합을 전수 검증했다는 의미는 아니다.
+초판 작성 시 임시 DB와 로컬 HTTP 서버에서 위 경로 표의 54개 조합을 호출했다. [명령 사전](API-commands.md)에는 64개 op마다 명령 처리기를 통과한 성공 예를 하나씩 실었다. 각 예는 개별 사전 상태를 전제로 한다. 모든 오류·역할·조합을 전수 검증했다는 의미는 아니다.
 
 - [일반 명령과 실험](../virfab/commands.py) · [Lot별 권리 검사](../virfab/lot_trials.py) · [발행 후 변경](../virfab/trial_changes.py) · [공통 Plan](../virfab/issuance.py)
 - [운영·복구](ADMIN.md) · [장비 효과](REALISM.md) · [실험 사용법](EXPERIMENTS.md) · [조회 시험](../tests/test_monitoring.py) · [통합 시험 시나리오](../tests/scenario.py)

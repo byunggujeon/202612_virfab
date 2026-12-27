@@ -8,7 +8,7 @@
 
 [9~14단계 실습](OPERATIONS.md)에서 장비 한 대로 시작하는 예제와 수율 비교 절차를 설명한다. **Lot별 실험 신청**에서는 원래 Lot을 유지하며 실험을 여러 건 발행한다. **공통 Plan**에서는 여러 Lot을 함께 편성하거나 별도 FOUP으로 나눌 수 있다. [26개 화면별 구현 범위](SCREENS.md)에 메뉴 위치와 미지원 항목을 정리했다.
 
-[17~20단계 실습과 결과](RESEARCH.md)에서 발행 후 Wafer별 변경, 공정 조건과 전기 특성의 연계, REF/EXP 보고서, 기본 수율 0%의 원인 분석을 다룬다. [노광 실험 Excel](../results/examples/gate_study.xlsx)과 [SS 실험 결과](../results/examples/ss_study.csv)를 바로 확인할 수 있다.
+[17~20단계 실습과 결과](RESEARCH.md)에서 발행 후 Wafer별 변경, 공정 조건과 전기 특성의 연계, REF/EXP 보고서, 기본 수율과 세 공정의 상호작용을 다룬다. [노광 실험 Excel](../results/examples/gate_study.xlsx)과 [SS 실험 결과](../results/examples/ss_study.csv)를 바로 확인할 수 있다.
 
 [21~24단계 DOE·통합 비교·SPC 실습](OPTIMIZATION.md)에서 24장 Lot의 전요인 실험을 설계하고 동일 UID로 후보를 재검증한다. [Wafer별 배정과 실적](../results/examples/doe_assignments.csv), [5개 운전 통합 분석 Excel](../results/examples/doe_quality.xlsx)을 제공한다.
 
@@ -33,3 +33,5 @@
 [49~53단계 시뮬레이터 현실성 향상](REALISM.md)은 **운영 관리**에서 Run별로 선택해 사용한다. 49단계는 동일 종류 장비 간 고유 편차, 50단계는 누적 장수에 따른 Drift와 정비 후 회복, 51단계는 MTBF·MTTR 기반 고장과 자동 수리·재자격, 52단계는 Particle·온도·계측 이상을 추가했다. 53단계는 **MES**에서 일반 Inline 재측정과 QA 승인, Q-Time 초과 후 잔존 두께 검토 및 재세정을 지원한다.
 
 [수율 개선 실험과 실행 검증](IMPROVEMENT.md)을 **데이터 → 수율·특성 분석**에 통합했다. 불량 항목별 공정 후보와 목표 수율을 정하고 최대 8개 조합을 모의 계산한다. 신규·기존 Lot의 Wafer별 배정을 ECO 초안으로 옮길 수 있다. 실행 검증은 M23 공개 결과를 발행 당시 조건과 대조하고, 장비별 편차와 이상·중단·재세정 이력을 함께 표시한다.
+
+2026-12-27에 새 Run의 기본 물성식을 `F08-UID@2`로 변경했다. M16과 M17의 손상, M21의 회복이 SS와 Ig에 함께 반영된다. 이전 Run에는 생성 당시 물성식을 적용한다. [8개 조합의 측정 결과](IMPROVEMENT.md#예제-결과-해석)를 참고한다.

@@ -79,6 +79,7 @@ FILES = (
     "results/examples/yield_window.csv",
     "results/examples/tool_effects.csv",
     "results/tests/acceptance.csv",
+    "results/tests/acceptance-yield-v2.csv",
     "results/tests/endurance.csv",
     "results/tests/performance.csv",
     "results/tests/production.csv",

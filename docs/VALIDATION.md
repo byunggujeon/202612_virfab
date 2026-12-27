@@ -6,6 +6,10 @@
 
 ## 검증
 
+2026-12-27 수율 모델 개정 빌드 `6806ff0a9564ec5f`에서 단위·회귀 시험 178건이 통과했다. [수율 시험](../tests/test_yield_model.py)은 Seed별 8개 조합, FULL Lot의 전 Die 합격, 이전 Run의 복원·분기를 확인한다. 수율 분석 브라우저 시험도 통과했다. [인수 시험 재실행](../results/tests/acceptance-yield-v2.csv)은 `python -m tests.acceptance --reference` 범위에서 81건 PASS, AT-055 1건 FAIL, 8건 미실행이다.
+
+### 이전 빌드의 전체 검증 기록
+
 빌드 `571f4cb715add8a5`에서 **89건 PASS, 1건 FAIL, 미실행 0건**을 기록했다. 동적 시험(D) 68건, 참조 시험(R) 21건이 통과했다. 별도 단위·회귀 시험 175건도 통과했다. AT-055의 기준값 불일치가 남아 전체 인수 조건은 충족하지 못했다.
 
 [장비 모델 회귀 시험](../tests/test_realism.py) 9건은 장비별 설정과 권한, 정비 후 편차 회복, 온도·입자 영향, 백업 복원 후 확률 고장 복구, 수동 수리 우선, 12개 일반 Inline Step의 재측정, 정상 판독 재검토, EPS 대조, Q-Time 초과 후 재세정을 검증한다. [브라우저 시험](../tests/browser_realism.py)은 임시 DB에서 설정 변경, UID별 두께 검토와 재세정 승인, 계측 실패 후 재측정 요청 및 QA 승인을 실행한다.

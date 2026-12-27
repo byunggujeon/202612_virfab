@@ -1,6 +1,6 @@
 # Virtual Fab v1.0 개발 명세서 · NMOS_01
 
-**2026-12-26 구현 기준** · 단일 PC용 가상 연구 Fab · 기준 빌드 `571f4cb715add8a5` · 한국어 웹 UI
+**2026-12-27 구현 기준** · 단일 PC용 가상 연구 Fab · 기준 빌드 `6806ff0a9564ec5f` · 한국어 웹 UI
 
 > 개발 AI에 전달할 지시문
 >
@@ -15,7 +15,7 @@
 
 **빠른 찾아보기** · [Lot별 신청과 권리](#ch09) · [조건 사전](#appC) · [화면과 탐색](#ch11) · [명령 64개](#appF) · [실행 예제](#appG) · [분석·수율 개선](#ch10) · [인수 판정](#ch15)
 
-**검증 경계** · 기준 빌드의 단위·회귀 시험은 175건 통과, 원형 인수 시험은 89건 통과·1건 실패다. AT-055의 기준값 불일치는 [15장](#ch15)에 남긴다. 가상 물성식과 장비 이상 계수는 교육용 가정이다. 실제 생산 수율을 보증하지 않는다.
+**검증 경계** · 단위·회귀 시험 178건이 통과했다. 인수 시험 재실행에서 81건 통과, 1건 실패, 8건 미실행이다. AT-055의 기준값 불일치는 [15장](#ch15)에 남긴다. 가상 물성식과 장비 이상 계수는 교육용 가정이다. 실제 생산 수율을 보증하지 않는다.
 
 ## 문서 지도
 
@@ -250,12 +250,31 @@ Recipe는 계산식이 연결된 항목을 복제하고 값과 단위를 검증�
 
 ### 04.1 동일 입력의 재현
 
-F08-UID@1은 각 UID에 대해 621개 위치 배열과 Wafer 공유 스칼라를 유지한다. Seed, 모듈 번호, UID의 UTF-8 SHA-256 앞 16바이트를 big-endian 정수로 해석한 값, 잡음 원인 인덱스, 종류, 버전 1을 순서대로 NumPy `default_rng`에 준다. Wafer 공통 성분은 스칼라 표준정규, Die 성분은 기준 순서의 621개 표준정규다. 같은 UID를 비교할 때 Lot 순서와 분할이 바뀌어도 난수 원인은 바뀌지 않는다. 참조의 root_slot·결함 좌표는 고정 사례에서만 사용한다.
+F08-UID@2는 각 UID에 대해 621개 위치 배열과 Wafer 공유 스칼라를 유지한다. Seed, 모듈 번호, UID의 UTF-8 SHA-256 앞 16바이트를 big-endian 정수로 해석한 값, 잡음 원인 인덱스, 종류, 버전 1을 순서대로 NumPy `default_rng`에 준다. Wafer 공통 성분은 스칼라 표준정규, Die 성분은 기준 순서의 621개 표준정규다. 같은 UID를 비교할 때 Lot 순서와 분할이 바뀌어도 난수 원인은 바뀌지 않는다. 참조의 root_slot·결함 좌표는 고정 사례에서만 사용한다.
 
 - 물성은 공정 실적 시점에만 확정한다. 마스터 Recipe setting에서 key=value를 풀고 발행된 하나의 override를 덮는다. 기본 타이밍·물성 파라미터와 LINKED 공통값을 확정하고, 장비 입력 보정 후 물성식을 호출하고 출력 보정을 적용한다. 확정 Recipe 자체를 보정값으로 변경하지 않는다.
 - M03.08의 trench_nm, M08.01의 screen_s는 다음 물성 계산 때까지 유지한다. LINKED 직접 계산 Step이 아닌 시간 인자도 출처 Step과 함께 전달한다. 선행 계산은 현재 경로 첫 Step보다 앞선 물성 모듈만 순서대로 처리한다. P2의 입력·판독은 별도 계약이다.
 - 동적 계산은 부록 D의 F08 → LINKED 확장 → 선택한 장비 효과 조합을 따른다. 세부 보정 순서는 부록 D·E의 호출 규칙이 우선한다. 같은 Wafer 재측정에서 M18의 물성 계산을 반복하면 안 된다. M15 잔류는 모델의 검토 표시다.
 - 내부 물성은 1차 관측과 분리한다. 표본 수, 결측·검출한계 표시, 모델 버전과 Die Spec을 함께 노출한다. 7회 전류식 반복과 외부 접촉 횟수를 혼동하지 않는다. M23은 기본 접촉 1회, 임의 재접촉·계측 오류 생성은 구현 범위 밖이다.
+
+#### 기본 수율과 다인자 최적화
+
+신규 Run은 `model=F08-UID@2`를 저장한다. 생성 화면에 설계 목표를 안내하고 상단에는 Run ID, 물성 버전, LINKED 선택과 Seed를 표시한다. 이전 버전이면 “이전 수율 모델”을 덧붙인다. 정상 장비, FULL 경로, 기본 Recipe에서 여러 Wafer를 합친 Lot 수율 목표는 20~50%다. M16 보호막 적층과 M17 Pad 개방의 손상 및 M21 열처리의 회복을 함께 최적화하면 100%에 도달할 수 있어야 한다. M23의 다섯 규격과 HOLD·검출한계 처리 규칙은 유지한다. 개별 Die 판정에서 PASS를 합산한다. Seed·Recipe·목표 수율을 이용한 강제 합격, 불량 가산, 상하한 보정은 금지한다.
+
+아래 식은 교육용 가상 계수다. `w(i)`와 `d(i)`는 각 모듈 안의 Wafer 공통 및 Die별 표준정규값이다. `r`과 `f`는 부록 D의 위치항이다. `a`와 `b`는 각각 M16과 M17의 기본 조건이면 1, LOW면 0이다.
+
+| 시점 | 모델 규칙 |
+|---|---|
+| M16.01 | `D16 = 0.52 + 0.14a` |
+| M17.05 | `D = (D16 + 0.12b + 0.02ab) × (1 + 0.015w(1) + 0.05f + 0.04d(2))`. 두 기본 조건이 겹치면 손상이 추가된다. |
+| M18 | `c = 1000 ln(10) K × 298.15 × Q × 10¹¹ / Cox`. `SSpre = 108 + 0.30w(1) + 0.85r + 2.05d(2) + c(0.417 + D)` mV/dec. `Igpre = 0.18 + 7.4(D/0.8)³` pA. |
+| M21.01 | 위치별 온도에서 400°C 기준 등가 시간 `h`(분)를 계산한다. N₂는 `k = 0.01`, FGA는 `k = 0.01 + 0.005(0.8/max(D, 0.45))³`. `SSpost = SSpre − cD(1 − exp(−hk))`. 손상이 클수록 FGA의 추가 회복률은 낮다. |
+| M21.01 누설 | `Ig = 0.18 + (Igpre − 0.18) exp(−hλ)`. λ는 FGA 0.018, N₂ 0.005다. 산화막 두께·매립 결함·Die 편차의 지수항을 곱한다. |
+| M23.01 | 최종 전기 특성으로 SS ≤ 130 mV/dec, abs(Ig) ≤ 10 pA, Ioff ≤ 100 pA, Ion ≥ 90 µA, 2.1 ≤ Vth ≤ 2.7 V를 판정한다. 불량 사유가 둘 이상이어도 FAIL Die는 한 번만 센다. |
+
+**검증 방법** · 장비 효과를 끄고 Seed 1, 101, 81220 각각에서 같은 가상 4장에 M16.01, M17.05, M21.01의 2³ 조합을 실행한다. 유효 2,484개, HOLD 0장, POR 20~50%, 각 단독 변경 90% 미만, 세 인자를 함께 바꾼 경우만 99% 이상을 확인한다. 같은 조건에서 인자를 하나씩 더 개선할 때 수율이 증가해야 한다. [10장](#ch10)의 24장 분할 시험과 별개로 Seed 101의 FULL Lot `L` 1~3번 전체에 `M16.LOW@1`, `M17.LOW@1`, `M21.FGA@1`을 발행하면 1,863개 모두 PASS다. 이 범위는 고정 검증 사례에 적용한다.
+
+**호환성** · 예전 `F08-UID@1` Run, 그 안의 신규 Lot, 복원·분기는 이전 계수를 유지한다. 원본 F08의 root_slot 참조 시험도 이전 식을 사용한다. 실행·자동 운전·모의 비교·곡선·보고서가 Run에 저장된 버전을 따라야 한다. F08 입력의 model_rev는 해당 Run과 같아야 한다. LINKED 확장 버전과 기초 물성식 버전을 구분해 동일 UID 대조에 둘 다 사용한다. P2의 F07 입력 계약은 유지한다.
 
 ### 04.2 물성 계산이 일어나는 Step
 
@@ -807,7 +826,7 @@ Step별 조건표는 원본 7개와 신규 498개를 합친 505개 Recipe와 물
 4. **전체 실험의 Wafer별 조건과 진행 상태**를 펼친다. 발행한 조건과 관련 실험 ID를 Slot별로 확인한다. W06에는 Oxide와 RTA, W11에는 RTA와 Metal이 함께 적용된다. W21~25는 모든 공정에서 기본 조건을 따른다. 같은 UID의 같은 공정에 서로 다른 Recipe가 신청되면 거절한다. 같은 Recipe는 한 번 처리하고 각 신청과 연결한다.
 5. **MAX → 재생**으로 완료한다. MES 작업표의 cohort는 회차, batch_uids는 실제 대상, lot_eps는 UID별 실험 지시다. **실험 결과 보기**는 해당 UID가 실험 조건을 실행한 시점부터의 공개 관측을 보여 준다. 같은 관측이 여러 실험에 연결돼도 전체 집계는 한 번만 센다. 미지정 Wafer도 비교하려면 데이터 메뉴에서 실험 필터를 전체로 바꾸고 Lot을 지정한다. **M23 수율 → 그룹 비교**에서 실행 Recipe와 기준 방문을 지정한다.
 
-Wafer별 비교 CSV는 동일한 seed와 UID로 실행한 기본 조건과 위 세 실험의 결과다. `uv run --frozen python -m tools.lot_example`으로 임시 DB에서 재현한다. 두 운전 모두 25장 × 621 Die의 전기검사를 완료했다. 두 경우 모두 모든 Die가 SS 상한 130 mV/dec를 초과해 수율은 0%였다. 기본 조건과 실험 조건의 평균 SS는 각각 144.2404, 144.9797 mV/dec였다. 조건이 겹친 결과의 차이를 개별 실험의 효과로 단정할 수 없다.
+Wafer별 비교 CSV는 동일한 seed와 UID로 실행한 기본 조건과 위 세 실험의 결과다. `uv run --frozen python -m tools.lot_example`으로 임시 DB에서 재현한다. 두 운전 모두 25장 × 621 Die의 전기검사를 완료했다. 기본 조건과 실험 조건의 평균 SS는 각각 130.6628, 131.1336 mV/dec이고 수율은 33.12%, 27.56%였다. 조건이 겹친 결과의 차이를 개별 실험의 효과로 단정할 수 없다.
 
 #### 적용 범위와 대기
 
@@ -823,7 +842,7 @@ Wafer별 비교 CSV는 동일한 seed와 UID로 실행한 기본 조건과 위 �
 4. 엔지니어가 **신청**하면 서버가 자동 예약·배정한다. 신청자 본인이 **ENGR 승인**, ECO가 **EPS 발행**을 수행한다. 승인된 내용을 확인한 후 발행한다. 역할이 다르면 해당 계정으로 다시 로그인해 같은 Run과 실험을 연다.
 5. **MES 열기 → 투입**으로 실행을 허용한다. 같은 Run에 추가 실험과 기본 제조 Lot을 편성할 수 있다. 기본 제조 Lot은 실험에 연결하기 전에 투입하면 기본 Plan으로 실행된다.
 6. **한 시점**은 다음 가상 시각의 모든 사건을 확정한다. **MAX → 재생**은 처리할 사건이 없어질 때까지 진행한다. Lot의 보류는 개별 사유별로 해제한다. 대기 중인 작업이 있으면 현황에서 사유를 확인한다.
-7. **데이터**에서 기준 시각, UID와 방문을 선택한다. M23은 Die 선택, 방향키 이동, Id–Vg 곡선과 CSV 다운로드를 지원한다. 관측의 EPS와 Recipe를 MES 실행 이력과 대조할 수 있다. 모든 제품에 POR 및 N2를 적용하면 SS 기준으로 수율이 0%일 수 있다. M20 또는 FULL 경로에서 M21.FGA@1을 선택해 가스 영향을 비교할 수 있다.
+7. **데이터**에서 기준 시각, UID와 방문을 선택한다. M23은 Die 선택, 방향키 이동, Id–Vg 곡선과 CSV 다운로드를 지원한다. 관측의 EPS와 Recipe를 MES 실행 이력과 대조할 수 있다. F08-UID@2에서는 기본 조건에서 SS와 Ig가 주요 불량 원인이다. M20 또는 FULL 경로에서 M21.FGA@1을 선택해 가스 영향을 비교할 수 있다.
 8. **운영 관리**에서 장비 고장과 수리·재자격, 사건·반송 이력을 확인한다. **Fab 기준 정보 개정**에서 시험 셀 또는 등록 조건의 Recipe를 복제할 수 있다. 셀은 기존 셀의 접근 지선을 사용하고 별도 Analyzer와 Card를 가진다. Recipe ID에는 개정 번호를 포함한다. 초안 검증 후 ADMIN이 발행하면 새 운전 생성 시 선택할 수 있다.
 
 ### 공동 실험과 EPS 변경 실습
@@ -1179,7 +1198,7 @@ Inline 표의 계측 항목을 누르거나 통합표의 계측 Step을 선택�
 
 **양측 p**는 상단 비교 지표의 Wafer 평균 차이를 검정한다. Wafer마다 같은 가중치를 주므로 Die 수가 다르면 전체 수율의 차이와 다를 수 있다. 각 군의 유효 Wafer가 3장 이상이고 전체 값에 변동이 있을 때만 계산한다. 군 크기를 유지하며 가능한 재배정이 5,000개 이하면 전수, 그 밖에는 seed 101로 4,096회 추출한다. 추출 시 p는 (관측 차이 이상인 횟수 + 1) ÷ 4,097이다. 다중 비교와 Lot 내부 상관을 보정하지 않았다. p < 0.05는 탐색 기준이며 실험 배정, 장비와 다른 Step의 차이도 확인해야 한다.
 
-실습 예제는 seed 101로 M20부터 시작한 가상 Run이다. L의 1~4번에 기본 조건, 5~8번에 M21.FGA@1을 적용했다. **대상 실험 Gas · 비교 지표 SS · 비교 기준 공정 POR**에서 SS 평균은 144.28에서 127.59 mV/dec로 낮아졌다. 수율은 0%에서 98.95%로 올랐다. SS 비교의 전수 순열 검정은 70가지 중 2가지가 관측 차이 이상이었다. 이 수치는 예제의 모델과 배정에서 얻은 결과다.
+실습 예제는 seed 101로 M20부터 시작한 가상 Run이다. L의 1~4번에 기본 조건, 5~8번에 M21.FGA@1을 적용했다. **대상 실험 Gas · 비교 지표 SS · 비교 기준 공정 POR**에서 SS 평균은 130.52에서 129.12 mV/dec로 낮아졌다. 수율은 35.19%에서 62.60%로 올랐다. SS 비교의 전수 순열 검정은 70가지 중 2가지가 관측 차이 이상이었다. 이 수치는 예제의 모델과 배정에서 얻은 결과다.
 
 ### 10.5 개선 실험과 실행 검증 탭
 
@@ -1235,16 +1254,24 @@ Inline 표의 계측 항목을 누르거나 통합표의 계측 Step을 선택�
 
 ### 예제 결과 해석
 
-Seed 101, 가상 FULL Lot 24장, 장비 모델을 끈 상태의 예제다. 각 조합에 배정한 3장 모두 발행 조건과 실제 방문 조건이 일치했다.
+F08-UID@2, Seed 101, 장비 효과를 끈 FULL Lot `Trial` 24장에 세 인자를 두 수준씩 배정했다. 조합마다 서로 다른 3장, 유효 Die 1,863개를 검사했다. 24장 모두 발행한 조건대로 실행됐다.
 
-| M16 보호막 | M17 Pad 개방 | M21 열처리 | 실행 수율 |
-|---|---|---|---:|
-| POR | POR | N₂ | 0.000% |
-| POR | POR | FGA | 99.839% |
-| LOW | LOW | N₂ | 99.893% |
-| LOW | LOW | FGA | 100.000% |
+| M16 보호막 | M17 Pad 개방 | M21 열처리 | 합격 Die | 수율 |
+|---|---|---|---:|---:|
+| POR | POR | N₂ | 726 | 38.969% |
+| POR | POR | FGA | 1,276 | 68.492% |
+| POR | LOW | N₂ | 1,506 | 80.837% |
+| LOW | POR | N₂ | 1,555 | 83.468% |
+| POR | LOW | FGA | 1,796 | 96.404% |
+| LOW | POR | FGA | 1,827 | 98.068% |
+| LOW | LOW | N₂ | 1,823 | 97.853% |
+| LOW | LOW | FGA | 1,862 | 99.946% |
 
-표에는 8개 조합 중 4개를 발췌했다. 목표가 99%라면 M21만 바꾼 조건도 이 실험에서 목표를 넘었다. 세 공정을 모두 바꾼 조합과는 유효 Die 1,863개 중 PASS 3개 차이다. 반복이 조합별 3장뿐이므로 두 조건의 차이가 다른 Lot에서도 유지되는지는 추가 검증이 필요하다.
+기본 조건에서 M21만 FGA로 바꾸면 SS와 Ig 불량이 줄어도 수율은 68.49%에 머문다. 두 인자 변경은 96.40~98.07%다. 99% 목표는 세 조건을 함께 바꾼 경우에만 넘었다. 이때도 한 Die는 불합격이다. 조합별 3장으로는 양측 순열 검정의 p가 0.1보다 작아질 수 없으므로 다음 Lot에서 반복한다.
+
+**단일 조건 점검** · Seed 101에서 기본 F08의 개선 실험에 표시되는 물성 변경 Recipe 89개를 동일한 가상 4장에 하나씩 적용했다. POR은 35.63%였고, 단독 변경 최고 수율은 M16.LOW@1의 82.13%였다. M21.01에서 FGA는 69.57%, N₂ 유지 시간 25분과 35분은 각각 25.56%, 45.05%, N₂ 온도 390°C와 410°C는 각각 27.86%, 43.96%였다. 변경하지 않은 항목은 400°C, 30분, N₂를 사용했다.
+
+배정된 Wafer의 차이를 제거하려면 각 Seed에서 동일한 가상 Wafer 4장을 8개 조건으로 재계산한다. Seed 1, 42, 101, 2026, 81220에서 기본 수율은 28.26~36.59%, FGA 단독은 62.20~70.77%, 세 조건은 99.72~99.88%였다. 별도 FULL Lot `L` 3장 전부에 세 조건을 적용한 Seed 101 시험에서는 1,863개가 모두 합격했다. 100%는 가능한 관측값이며 다른 Lot에서 보장되지 않는다.
 
 ### 10.6 조건별 가설 선택과 순위의 재현
 
@@ -1286,7 +1313,7 @@ Excel 예시는 조건 비교, Wafer, 물성 상관, Die 맵, 분포, 분석 기
 - 비교 공정 M21.01, 전기 지표 SS, 후보별 최소 Wafer 수 3으로 **통합 분석**을 누른다. 각 공개 시점까지 M23 실적이 있고 비교 공정을 완료한 Wafer만 집계한다. 중복 철회·재발행 기록이 있어도 최종 검사와 실제 작업 이력을 사용한다.
 - 첫 표의 Δ는 첫 행 대비 수율 차이다. 조합 표의 Δ는 같은 운전·Lot·실행 경로의 전량 기본 조건 대비 수율 차이다. 단위는 모두 %p이며 대응 기준이 없으면 비워 둔다.
 - 선택한 공정의 Recipe와 함께 다른 공정의 변경 내역도 확인한다. 조합 ID `2.4`는 두 번째 조회 대상의 네 번째 조합을 가리킨다. DOE 미리보기의 조합 번호와 별도다.
-- 동일 UID 대조는 첫 행과 Fab 기준 개정, 물성 모델, 공통 설정, 경로, 물리 Seed가 같을 때 동일 UID와 실제 방문 순서를 대조한다. 동일 UID여도 장비 상태나 처리 순서가 달라질 수 있다. 서로 다른 Lot의 동일 Slot 번호만으로 Wafer를 짝짓지 않는다.
+- 동일 UID 대조는 첫 행과 Fab 기준 개정, F08 버전, LINKED 설정, 공통 설정, 경로, 물리 Seed가 같을 때 동일 UID와 실제 방문 순서를 대조한다. 동일 UID여도 장비 상태나 처리 순서가 달라질 수 있다. 서로 다른 Lot의 동일 Slot 번호만으로 Wafer를 짝짓지 않는다.
 - **Excel 내보내기**는 화면에 적용된 공개 시점을 사용한다. 예시 파일에는 운전과 Lot, 실행 조합, Wafer, 동일 UID, I-MR, 불량 사유, 반복 위치, 기준의 8개 시트가 있다.
 
 ### 23단계 · 시간 전용 조건 150개 검토
@@ -1786,7 +1813,7 @@ CREATE TABLE IF NOT EXISTS notebook(
 - 예를 들어 한도가 500장이고 고유 편차가 +0.2%, Drift가 +1%라면 250장 처리 후 다음 장은 +0.7%를 적용한다. 정비 직후 첫 장은 +0.2%다.
 - **장비별 현재 상태**에서 고유·합산 편차와 고장 횟수를 비교한다. **선택 장비의 실행 이력**은 작업별 시작 누적량, 처리 장수, 편차 범위, 발생한 이상과 중단 횟수를 보여 준다. **Inline 계측**의 실행 근거에서 선행·계측 장비를 구분하고, **데이터 → 수율·특성 분석 → 장비·정비 전후**에서 결과를 비교한다.
 
-전기검사 장비 비교 CSV는 Seed 101의 가상 Wafer 4장을 같은 조건으로 생성한 후 검사 셀과 장비 모델 설정만 바꾼 결과다. Compare-W01의 621개 Die 평균 Ion은 모델을 끄면 두 셀 모두 122.742396 µA다. 자동 고유 편차와 Drift 1%를 켜면 ETEST-01은 122.443574 µA, ETEST-02는 122.767474 µA다. 이 사례에서는 전기 특성이 달라져도 수율은 모두 0%다. `uv run python -m tools.realism_example`로 재생성할 수 있다.
+전기검사 장비 비교 CSV는 Seed 101의 가상 Wafer 4장을 같은 조건으로 생성한 후 검사 셀과 장비 모델 설정만 바꾼 결과다. Compare-W01의 621개 Die 평균 Ion은 모델을 끄면 두 셀 모두 121.887783 µA다. 자동 고유 편차와 Drift 1%를 켜면 ETEST-01은 121.591048 µA, ETEST-02는 121.912686 µA다. 이 사례에서는 전기 특성이 달라져도 Compare-W01의 수율은 네 경우 모두 26.57%다. `uv run python -m tools.realism_example`로 재생성할 수 있다.
 
 | 적용 구간 | 편차를 반영하는 항목 |
 |---|---|
@@ -1889,7 +1916,9 @@ scope가 runs 또는 all이면 lots 필드를 생략한다. 완료한 실험, �
 
 ### 15.1 무엇을 통과로 기록할 것인가
 
-기준 빌드 `571f4cb715add8a5`에서 175개 단위·회귀 시험과 압축 해제 후 선별 실행한 146개 시험이 통과했다. 두 집합은 겹치므로 더하지 않는다. 인수 시험은 90개 중 PASS 89개, FAIL 1개, 미실행 0개다. REQ-07은 6/7, 다른 9개 요구군은 원형 시험을 통과했다. 이 수치는 기능 완성률과 다르다. 새로운 구현에는 판정을 복사하지 말고 NOT_RUN부터 다시 평가한다.
+수율 모델 개정 빌드 `6806ff0a9564ec5f`에서 단위·회귀 시험 178건이 통과했다. 인수 시험은 `--reference`로 실행해 81건이 통과했고 AT-055가 실패했다. AT-072~075, 080, 081, 089, 090은 재실행하지 않았다. 부록 J는 이전 전체 인수 시험 기록이다.
+
+이전 빌드 `571f4cb715add8a5`에서 175개 단위·회귀 시험과 압축 해제 후 선별 실행한 146개 시험이 통과했다. 두 집합은 겹치므로 더하지 않는다. 인수 시험은 90개 중 PASS 89개, FAIL 1개, 미실행 0개다. REQ-07은 6/7, 다른 9개 요구군은 원형 시험을 통과했다. 이 수치는 기능 완성률과 다르다. 새로운 구현에는 판정을 복사하지 말고 NOT_RUN부터 다시 평가한다.
 
 - **D**는 임의 Run·수량·조합의 실제 동적 실행, **R**은 원본 지정 Seed·입력·판정 근거로 재계산하거나 이력을 대조하는 시험이다. 모델 계산에 fixture의 결과를 주입하지 않는다. 각 ID의 조건·기대값은 부록 J에 있다.
 - 수량·ID·순서·Bin·정수 ms는 정확히 일치해야 한다. 자릿수를 명시한 실수는 마지막 자리의 반 단위+10⁻⁹, 그 외는 절대 10⁻⁸ 또는 상대 10⁻⁶ 중 큰 허용치다. 경계 판정은 별도 대조한다.
@@ -2492,7 +2521,7 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 
 생략에 따른 오차를 막기 위해 물성 및 통계의 계산 핵심을 Python 참조 절차로 지정한다. 코드 블록은 명시한 모듈 단위다. 영구 저장, 스레드와 UI는 본문 계약대로 별도 구현한다. 표준정규의 호출 순서, 상수, 조건 경계, 전류 수렴 횟수, 단위와 그룹화 시점을 유지한다.
 
-### D.1 physics · F08-UID@1
+### D.1 physics · F08-UID@2 및 이전 모델
 
 `root_slot=None`이 일반 경로다. 참조 시험에서는 fixtures의 원 Wafer 순번과 결함 지점을 별도로 준다. `devices`가 반환한 Die별 행과 곡선 자료를 분리해 보관한다.
 
@@ -2507,11 +2536,15 @@ import numpy as np
 
 K = 8.617333262e-5
 Q = 1.602176634e-19
-MODEL = "F08-UID@1"
+LEGACY_MODEL = "F08-UID@1"
+MODEL = "F08-UID@2"
+MODELS = (LEGACY_MODEL, MODEL)
 NITRIDE_NM = 630
+
 
 class DomainError(ValueError):
     pass
+
 
 def clean_threshold(params):
     # F08's default is a normal score. Target removal specifies the corresponding quantile.
@@ -2521,8 +2554,10 @@ def clean_threshold(params):
         else 1.28
     )
 
+
 def equivalent(t, temp, activation, reference):
     return t * np.exp(-activation / K * (1 / (temp + 273.15) - 1 / (reference + 273.15)))
+
 
 def etch(al, tin, ti, rate, select, main_s=100, finish_s=122):
     left = al - 500 * main_s * rate / 60
@@ -2530,6 +2565,7 @@ def etch(al, tin, ti, rate, select, main_s=100, finish_s=122):
         raise DomainError("MODEL_DOMAIN")
     clear = (left / 5 + tin / 2 + ti / 2.5) / rate
     return clear, np.maximum(0, finish_s - clear) * 0.4 * rate * select
+
 
 def bin_device(vth, ss, ion, ioff, ig):
     if any(x is None or not math.isfinite(x) for x in (vth, ss, ion, ioff, ig)):
@@ -2547,6 +2583,7 @@ def bin_device(vth, ss, ion, ioff, ig):
     ]
     return ("FAIL" if reasons else "PASS"), reasons
 
+
 def leakage(values):
     if not values:
         return None
@@ -2554,8 +2591,12 @@ def leakage(values):
     mean = sum(v for v in values if v != "LT_0.50") / len(values)
     return [mean, mean + 0.5 * count / len(values)] if count else mean
 
+
 class Model:
-    def __init__(self, grid):
+    def __init__(self, grid, version=MODEL):
+        if version not in MODELS:
+            raise DomainError("VERSION")
+        self.version = version
         self.grid = grid
         self.x, self.y = np.array(grid).T / 14.7
         self.r = self.x**2 + self.y**2
@@ -2579,6 +2620,8 @@ class Model:
             return rng(k, 1).standard_normal(len(self.grid))
 
         x, y, r, f, e = self.x, self.y, self.r, self.f, self.e
+        # The archived F08 reference uses root slots and its original coefficients.
+        legacy = root_slot is not None or self.version == LEGACY_MODEL
         s = state
         with np.errstate(over="raise", invalid="raise", divide="raise"):
             match module:
@@ -2705,7 +2748,7 @@ class Model:
                     a = int(params.get("condition", "POR") == "POR")
                     s.update(
                         por16=a,
-                        D16=0.3 + 0.6 * a,
+                        D16=0.3 + 0.6 * a if legacy else 0.52 + 0.14 * a,
                         ox=float(params.get("oxide_nm", 300)) + 3 * w(1) + 4 * f + d(2),
                         nit=float(params.get("nitride_nm", NITRIDE_NM)) + 4 * w(3) + 6 * f + d(4),
                     )
@@ -2713,8 +2756,12 @@ class Model:
                     b = int(params.get("condition", "POR") == "POR")
                     oxide = s["ox"] - (int(params.get("nitride_s", 144)) - s["nit"] / 5)
                     pad = (float(params.get("oxide_s", 121)) - oxide / 3) * 0.2
-                    damage = (s["D16"] + 0.4 * b + 0.2 * s["por16"] * b) * (
-                        1 + 0.035 * w(1) + 0.05 * f + 0.04 * d(2)
+                    # Residual interface traps, including a deposition/etch interaction.
+                    etch_load, interaction, common = (
+                        (0.4, 0.2, 0.035) if legacy else (0.12, 0.02, 0.015)
+                    )
+                    damage = (s["D16"] + etch_load * b + interaction * s["por16"] * b) * (
+                        1 + common * w(1) + 0.05 * f + 0.04 * d(2)
                     )
                     s.update(
                         Damage=damage,
@@ -2724,7 +2771,8 @@ class Model:
                 case 18:
                     c = 1000 * np.log(10) * K * 298.15 * Q * 1e11 / s["cox"]
                     ch = s["channel"] * (s["Bch"] / 90) ** (-0.08)
-                    base = 108 + 0.75 * w(1) + 0.85 * r + 0.6 * d(2)
+                    common, local, fixed = (0.75, 0.6, 0.5) if legacy else (0.30, 2.05, 0.417)
+                    base = 108 + common * w(1) + 0.85 * r + local * d(2)
                     charge = 1.5e10 * s["Damage"] * Q / s["cox"]
                     vt = (
                         2.4
@@ -2736,9 +2784,12 @@ class Model:
                     s.update(
                         charge=charge,
                         coef=c,
-                        sspre=base + c * (0.5 + s["Damage"]),
+                        sspre=base + c * (fixed + s["Damage"]),
                         vtpre=vt,
-                        igpre=0.18 + 0.88 * s["Damage"],
+                        # Empirical trap-assisted leakage (pA) before passivation.
+                        igpre=0.18 + (
+                            0.88 * s["Damage"] if legacy else 7.4 * (s["Damage"] / 0.8) ** 3
+                        ),
                     )
                 case 19:
                     surface = d(1) > 2.8
@@ -2752,8 +2803,13 @@ class Model:
                     def recovery(a, b):
                         return 1 - np.exp(-h * (a if params.get("gas", "N2") == "FGA" else b))
 
-                    factor = recovery(0.05, 0.01)
-                    ig = 0.18 + 0.88 * s["Damage"] * (1 - recovery(0.018, 0.005))
+                    # Finite hydrogen supply: more residual traps reduce FGA effectiveness.
+                    fga_rate = 0.05 if legacy else 0.01 + 0.005 * (
+                        0.8 / np.maximum(s["Damage"], 0.45)
+                    ) ** 3
+                    factor = recovery(fga_rate, 0.01)
+                    traps = 0.88 * s["Damage"] if legacy else s["igpre"] - 0.18
+                    ig = 0.18 + traps * (1 - recovery(0.018, 0.005))
                     s.update(
                         recovery=factor,
                         Bpass=h,
@@ -2779,7 +2835,9 @@ class Model:
             ):
                 raise DomainError("MODEL_DOMAIN: " + field)
 
+
 VG = np.arange(201) * 0.025
+
 
 def current(s, vg, vd, vsb=0, index=slice(None)):
     def column(key):
@@ -2808,6 +2866,7 @@ def current(s, vg, vd, vsb=0, index=slice(None)):
         previous = value
     return np.where(error < 1e-10, value, np.nan)
 
+
 def extract(curve):
     cross = np.flatnonzero(curve >= 150e-9)
     if not len(cross) or not cross[0] or not np.isfinite(curve).all():
@@ -2824,6 +2883,7 @@ def extract(curve):
     if (x @ y) ** 2 < 0.995 * (x @ x) * (y @ y):
         return vt, None
     return vt, 1000 * (x @ y) / (x @ x)
+
 
 def devices(s, grid, *, reference=False, failed=()):
     curves = current(s, VG, 0.05)
@@ -2845,6 +2905,7 @@ def devices(s, grid, *, reference=False, failed=()):
                 record[key] = "LT_0.50"
         records.append(dict(record, die_x=point[0], die_y=point[1], bin=status, reasons=reasons))
     return records, curves
+
 
 def particle_scan(seed, kind):
     """Return simulation causes and independent inspection records separately."""
@@ -4017,17 +4078,17 @@ def finish(engine, job, index):
 **공개와 조회** · 4장 모두 DONE Lot에 속하고 M21.02 및 M23.01 공개 묶음은 합계 8개다. GET `/api/runs/SpecRun/yield-insights?experiment=Gas&reason=SS`에서 verification.planned=4, matched=4, baseline=2다. 첫 M23 공개 직전으로 조회하면 배정은 보이지만 일치 실적은 0이다. 각 군 2장이므로 p를 표시하지 않는다. 다음 JSON은 순서대로 첫 공개 메타데이터, 첫 관측 행, M23 총계다.
 
 ```jsonl
-{"arrived_ms":14451281,"attempt":1,"bins":{},"count":15,"eps":null,"experiment":"Gas","experiments":["Gas"],"id":"L/M21.02/L-W01","job":"L/M21.02","lot":"L","measured_ms":14451281,"model":"F08-UID@1","published_ms":14451281,"recipe":"R-M21.02@1","step":"M21.02","tool":"MON-01","trial_eps":["Gas/L/M21.01/R1@1"],"trial_jobs":["L/M21.01"],"uid":"L-W01"}
-{"arrived_ms":14451281,"attempt":1,"bins":{},"count":15,"eps":null,"experiment":"Gas","experiments":["Gas"],"id":"L/M21.02/L-W01","job":"L/M21.02","lot":"L","measured_ms":14451281,"metric":"sspost","model":"F08-UID@1","obs_id":"L/M21.02/L-W01/0","published_ms":14451281,"quality":"OK","recipe":"R-M21.02@1","step":"M21.02","tool":"MON-01","trial_eps":["Gas/L/M21.01/R1@1"],"trial_jobs":["L/M21.01"],"uid":"L-W01","unit":"mV/dec","value":142.658,"x_mm":0,"y_mm":0}
-{"effective":4,"failed":1244,"held":0,"ig_pA":1.2947963227404045,"ioff_pA":10.906246042673107,"ion_uA":122.81801599436392,"lots":1,"passed":1240,"ss_mVdec":135.81086247987116,"valid":2484,"vth_V":2.32559702294686,"wafers":4,"yield_pct":49.9194847020934}
+{"arrived_ms":14451281,"attempt":1,"bins":{},"count":15,"eps":null,"experiment":"Gas","experiments":["Gas"],"id":"L/M21.02/L-W01","job":"L/M21.02","lot":"L","measured_ms":14451281,"model":"F08-UID@2","published_ms":14451281,"recipe":"R-M21.02@1","step":"M21.02","tool":"MON-01","trial_eps":["Gas/L/M21.01/R1@1"],"trial_jobs":["L/M21.01"],"uid":"L-W01"}
+{"arrived_ms":14451281,"attempt":1,"bins":{},"count":15,"eps":null,"experiment":"Gas","experiments":["Gas"],"id":"L/M21.02/L-W01","job":"L/M21.02","lot":"L","measured_ms":14451281,"metric":"sspost","model":"F08-UID@2","obs_id":"L/M21.02/L-W01/0","published_ms":14451281,"quality":"OK","recipe":"R-M21.02@1","step":"M21.02","tool":"MON-01","trial_eps":["Gas/L/M21.01/R1@1"],"trial_jobs":["L/M21.01"],"uid":"L-W01","unit":"mV/dec","value":128.445,"x_mm":0,"y_mm":0}
+{"effective":4,"failed":1205,"held":0,"ig_pA":6.302562218196457,"ioff_pA":10.906246042673107,"ion_uA":121.20316800322061,"lots":1,"passed":1279,"ss_mVdec":129.6134504025765,"valid":2484,"vth_V":2.3513670950080514,"wafers":4,"yield_pct":51.489533011272144}
 ```
 
 | UID | 명시 조건 | 실행 조건 | 검증 | 수율 % |
 | --- | --- | --- | --- | --- |
-| L-W01 | R-M21.01@1 | R-M21.01@1 | 일치 | 0.0 |
-| L-W02 | R-M21.01@1 | R-M21.01@1 | 일치 | 0.0 |
-| L-W03 | M21.FGA@1 | M21.FGA@1 | 일치 | 99.8389694041868 |
-| L-W04 | M21.FGA@1 | M21.FGA@1 | 일치 | 99.8389694041868 |
+| L-W01 | R-M21.01@1 | R-M21.01@1 | 일치 | 39.452495974235106 |
+| L-W02 | R-M21.01@1 | R-M21.01@1 | 일치 | 23.027375201288244 |
+| L-W03 | M21.FGA@1 | M21.FGA@1 | 일치 | 67.4718196457327 |
+| L-W04 | M21.FGA@1 | M21.FGA@1 | 일치 | 76.00644122383252 |
 
 **거절 시험** · 첫 요청을 같은 actor·id·본문으로 다시 보내 초기 성공 응답과 동일한 JSON을 얻되 Run을 추가하지 않는다. 같은 키의 seed만 변경하면 409 KEY_CONFLICT다. 신규 명령 ID로 과거 slot_rev를 제출하면 STALE, 동일 셀에 상충하는 두 Recipe를 배정하면 INVALID_SPLIT이다. 각각 전후 재공, EPS와 관측 수가 같아야 한다.
 
@@ -4217,16 +4278,16 @@ Excel은 in-memory XlsxWriter로 작성한다. 사용자가 입력한 문자열�
 
 | M16.01 | M17.05 | M21.01 | 일치 장수 | 유효 | PASS | 수율 % | 양측 p |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| R-M16.01@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 0 | 0.0 | — |
-| R-M16.01@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1860 | 99.838969 | 0.1 |
-| M16.LOW@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 1861 | 99.892646 | 0.1 |
-| M16.LOW@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1860 | 99.838969 | 0.1 |
-| M16.LOW@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1863 | 100.0 | 0.1 |
-| R-M16.01@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 0 | 0.0 | — |
-| M16.LOW@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 490 | 26.301664 | 0.1 |
-| R-M16.01@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1861 | 99.892646 | 0.1 |
+| R-M16.01@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 726 | 38.969404 | — |
+| R-M16.01@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1276 | 68.491680 | 0.1 |
+| M16.LOW@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 1823 | 97.852925 | 0.1 |
+| M16.LOW@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1827 | 98.067633 | 0.1 |
+| M16.LOW@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1862 | 99.946323 | 0.1 |
+| R-M16.01@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 1506 | 80.837359 | 0.1 |
+| M16.LOW@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 1555 | 83.467525 | 0.1 |
+| R-M16.01@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1796 | 96.403650 | 0.1 |
 
-[14장](#ch14)의 모델을 추가 검증하려면 Seed 101로 M23 단축 프로파일의 Compare 4장을 독립 Run마다 같은 UID로 새로 만든다. Pair 실험으로 ETEST-01 또는 ETEST-02를 지정한다. 장비 모델을 꺼 두면 Compare-W01의 평균 Ion은 양쪽 모두 122.742396 µA다. 각 장비에 자동 고유 편차와 Drift 1%를 켜면 각각 122.443574 µA, 122.767474 µA다. 수율은 모두 0%다. 전기 특성의 변동과 PASS 변동을 구분한다.
+[14장](#ch14)의 모델을 추가 검증하려면 Seed 101로 M23 단축 프로파일의 Compare 4장을 독립 Run마다 같은 UID로 새로 만든다. Pair 실험으로 ETEST-01 또는 ETEST-02를 지정한다. 장비 모델을 꺼 두면 Compare-W01의 평균 Ion은 양쪽 모두 121.887783 µA다. 각 장비에 자동 고유 편차와 Drift 1%를 켜면 각각 121.591048 µA, 121.912686 µA다. Compare-W01의 수율은 네 경우 모두 26.57%다. 전기 특성의 변동과 PASS 변동을 구분한다.
 
 ---
 
@@ -4316,7 +4377,7 @@ Excel은 in-memory XlsxWriter로 작성한다. 사용자가 입력한 문자열�
 
 ## 부록 J. 원본 인수 시험 90건과 기준 판정
 
-조건·조작·기대값은 원본 contracts/tests.csv, 모드와 판정은 기준 빌드의 보고서에서 가져왔다. 표의 ‘기대’는 원본의 식별자와 표현을 보존한다. PI·PNA는 09장의 ENGR 호환 규칙을 적용한다. 기준 판정은 새 구현의 상태를 미리 결정하지 않는다. 개별 동적 검증 범위와 미지원 경계를 함께 확인한다.
+조건·조작·기대값은 원본 contracts/tests.csv, 모드와 판정은 이전 빌드 `571f4cb715add8a5`의 전체 보고서에서 가져왔다. 표의 ‘기대’는 원본의 식별자와 표현을 보존한다. PI·PNA는 09장의 ENGR 호환 규칙을 적용한다. 기준 판정은 새 구현의 상태를 미리 결정하지 않는다. 개별 동적 검증 범위와 미지원 경계를 함께 확인한다.
 
 | ID | 요구 | 모드 | 조건 | 조작 | 기대 | 기준 판정 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -4429,14 +4490,14 @@ AT-014는 CH4 고장 중 CH3의 TiN 실적 보존, 대체 차단 및 재자격 �
 
 ## 부록 K. 확장 기능의 회귀 시험과 검수 시나리오
 
-원본 90개 시험만으로 후속 개발 동작을 충분히 확인할 수 없다. 아래 표는 기준 빌드의 독립 시험 175건을 모듈·테스트 메서드별로 나눈 재구현 체크리스트다. 공통 접두어 `test_`를 생략했다. 동일 시나리오에서 정상 응답뿐 아니라 거절 시 DB·Slot·EPS·실적 불변 여부를 검증한다.
+원본 90개 시험만으로 후속 개발 동작을 충분히 확인할 수 없다. 아래 표는 기준 빌드의 독립 시험 178건을 모듈·테스트 메서드별로 나눈 재구현 체크리스트다. 공통 접두어 `test_`를 생략했다. 동일 시나리오에서 정상 응답뿐 아니라 거절 시 DB·Slot·EPS·실적 불변 여부를 검증한다.
 
 | 모듈 | 건 | 검증 주제 |
 | --- | --- | --- |
 | test_conditions | 7 | catalog_is_bounded_and_single_factor · revisions_preserve_limits_and_reject_unknown_settings · physical_conditions_reach_the_response_model · all_conditions_in_one_lot · linked_catalog · strip_catalog · p2_only_allows_reference_and_select |
 | test_design | 7 | empty_then_install_and_reopen · rail_and_guards · mid_module_and_compound_split · robot_interruption · analysis_published_only · copy_verified_module_output · full_flow_with_replaced_equipment |
 | test_dispatch | 7 | dispatch_order_and_first_actual_job · default_and_validation · deadline_omit_clear_and_audit · permissions_and_stale · q_warning_and_inclusive_limit · loaded_q_does_not_trigger_stale_alarm · priority_does_not_interrupt_work_or_erase_holds |
-| test_electrical | 4 | both_levels_match_existing_results · waiting_partial_and_zero_yield · hold_without_numeric_results · workbook |
+| test_electrical | 4 | both_levels_match_existing_results · waiting_and_partial_yield · hold_without_numeric_results · workbook |
 | test_engineer | 4 | legacy_tokens_keep_identity_and_other_roles · lot_auto_allocation_requires_owner_then_eco · existing_incomplete_requests_resume_without_resubmission · conflict_rolls_back_submission_and_joint_binding |
 | test_fab | 8 | profiles_limits_and_reset · legacy_migration_does_not_cancel_service_or_clear_override · boundary_and_future_release · wip_carry_and_legacy_time · wait_and_utilization · shared_wait_is_not_doubled_and_excludes_transit_and_holds · booking_cost_preserves_calendar_and_prefers_clear_queue · proactive_buffer_requires_real_pressure_and_respects_holds |
 | test_handoff | 4 | scope_and_hold_during_exit · legacy_auto_shipment · legacy_dry_times · dummy_limit_and_replacement |
@@ -4459,6 +4520,7 @@ AT-014는 CH4 고장 중 CH3의 TiN 실적 보존, 대체 차단 및 재자격 �
 | test_sorting | 2 | resume_after_transfer_and_history · conflicts |
 | test_transport | 6 | acceptance · cancel_before_pickup · fail_before_pickup_and_resume_from_storage · separate_rail_interruptions · legacy_loaded_run · cleanup |
 | test_workspace | 8 | private_and_versioned · batch_stale_draft_rolls_back_then_consumes · batch_missing_slot_rolls_back · route_and_published_events · change_events_are_uid_specific · common_plan_and_missing_snapshot · hold_and_release · uid_through_split_and_merge |
+| test_yield_model | 3 | full_lot_can_pass_without_bypassing_die_limits · legacy_snapshot_fork_and_new_run_are_independent · process_window_across_seeds |
 
 ### 확장 경계값
 

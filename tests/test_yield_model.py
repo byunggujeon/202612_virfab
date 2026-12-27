@@ -59,6 +59,16 @@ class YieldModelTests(unittest.TestCase):
                     for factor in keys:
                         self.assertGreater(row["yield_pct"], rows[keys - {factor}]["yield_pct"])
                 self.assertLess(rows[frozenset(GAS)]["ss_mVdec"], por["ss_mVdec"])
+                if seed == 101:
+                    # Check the other selectable anneal settings, including hotter/longer N2.
+                    for recipe, variant in a.store.master.variants.items():
+                        if variant["step"] != "M21.01" or recipe == GAS["M21.01"]:
+                            continue
+                        trial = a.get(
+                            "yield-screen", reason="SS", target=99, changes={"M21.01": recipe}
+                        )
+                        changed = next(r for r in trial["rows"] if r["changes"])
+                        self.assertLess(changed["yield_pct"], 90, recipe)
 
     def test_legacy_snapshot_fork_and_new_run_are_independent(self):
         # Emulate a saved v1 Run before starting this version of the server.
@@ -111,4 +121,3 @@ class YieldModelTests(unittest.TestCase):
                 self.assertTrue(control < treated < 90)
                 self.assertFalse(screen["rows"][0]["meets"])
         self.assertEqual(a.store.query(a.token, ["runs", "Old"], {})["model"], LEGACY_MODEL)
-

@@ -2,7 +2,7 @@
 
 [HTTP API 명세](API.md) · [4장 실험 예제](API.md#demo) · [개정 규칙](API.md#write) · [오류 대응](API.md#errors)
 
-기준 빌드 `571f4cb715add8a5`의 64개 op를 업무별로 정리했다. CREATE_RUN은 `POST /api/runs`, 다른 명령은 `POST /api/runs/{run}/commands`로 보낸다. `target`은 각각의 업무 ID, `id`는 재전송용 요청 ID다. `args`가 비어도 본문에서 키를 생략할 수 없다.
+기준 빌드 `6806ff0a9564ec5f`의 64개 op를 업무별로 정리했다. CREATE_RUN은 `POST /api/runs`, 다른 명령은 `POST /api/runs/{run}/commands`로 보낸다. `target`은 각각의 업무 ID, `id`는 재전송용 요청 ID다. `args`가 비어도 본문에서 키를 생략할 수 없다.
 
 각 JSON은 분리된 테스트 Run에서 **실제로 성공한 단일 명령**이다. 별도의 연속 실행 스크립트는 [본문 2절](API.md#demo)에 있다. 현재 Run 기준으로 ID, UID, Slot, rev, epoch, 시각, 해시와 승인 근거를 갱신한다. 예제의 해시·개정 번호를 기본값으로 저장하지 않는다. `reason`은 실제 작업 사유로 바꾼다. 특히 CLOSE, SCRAP과 전체 장비 설정은 목적과 대상이 맞는지 먼저 확인한다.
 
@@ -407,7 +407,7 @@ PAUSED에서 새 checkpoint_id를 지정한다. 같은 Run에서 중복은 EXIST
 [자동 투입과 운영](API.md#ops) · [인계 사례](../tests/test_handoff.py)
 
 - FULL 일반 Lot의 sort_stops는 M01.02, M07.05, M15.09, M16.03, M19.02 중 선택한다. auto_split=true는 21장 초과 FULL 일반 Lot에서만 가능하며 sort_stops와 함께 쓸 수 없다. Lot 실험이 연결된 경우 두 기능을 사용할 수 없다.
-- 기본 SIM_INPUT은 model_rev=F08-UID@1, units=F08이다. M15 P2는 F07-UID@1, F07, prior=FW-01 또는 FW-02이며 fail_uid는 대상 UID 중 하나다. LOT_OUTPUT은 선행 구간의 실제 출력과 후속 구간의 연속성을 확인한다.
+- 신규 Run의 SIM_INPUT은 model_rev=F08-UID@2, units=F08이다. 기존 Run에서는 저장된 model과 같은 model_rev를 쓴다. M15 P2는 F07-UID@1, F07, prior=FW-01 또는 FW-02이며 fail_uid는 대상 UID 중 하나다. LOT_OUTPUT은 선행 구간의 실제 출력과 후속 구간의 연속성을 확인한다.
 
 <a id="op-create-lot"></a>
 
@@ -465,7 +465,7 @@ CREATED의 단축 경로에 적용한다. uid_map은 현재 slot_map과 동일�
   "target": "A",
   "args": {
     "source": "SIM_INPUT",
-    "model_rev": "F08-UID@1",
+    "model_rev": "F08-UID@2",
     "uid_map": {
       "A-W01": 1
     },
