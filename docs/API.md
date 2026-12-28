@@ -1,7 +1,33 @@
 # Virtual Fab HTTP API 명세
 
+**2026-12-28 · 개발자 전용 · 빌드 a8d8de35c64733bd** · [명령 71개](API-commands.md) · [모델 및 RMS](RMS.md) · [연구 계정 전용 계약](RESEARCH_API.md)
+
+## RMS 추가 계약
+
+이 절은 아래 2026-12-27 기본 계약에 우선한다. 인증된 공통 API 6개 메서드·경로와 Run 조회 4개를 추가한다. 여기서 R은 `/api/runs/{run}`이다. 신규 공통 명령은 6개, 기존 Run 명령 경로에 추가한 명령은 1개다.
+
+| 메서드와 경로 | 요청과 응답 |
+|---|---|
+| GET `/api/recipe-schemas` | 기본 Master 또는 `run, master_rev` 기준. `step`을 지정하면 단일 객체, 생략하면 model과 items를 반환한다. |
+| GET `/api/recipes` | 공통 목록과 `policy, library_rev, catalog_rev, next_cursor`. `run, step, process_type, category, status, family, revision, q, condition_hash, after, limit` 지원. `scope, model, device_id, recipe_schema_version, master_rev`를 주면 권한과 호환성을 확인한다. |
+| GET `/api/recipes/{id}` | 표준 또는 공통 자산 상세. `?run=A`로 확인하면 해당 Run의 binding과 usage를 볼 수 있다. 등록 전 문서는 작성자 및 검토 중인 EQ에 한한다. |
+| GET `/api/recipes/{family}/revisions` | 계열별 개정 목록. family는 @ 앞 부분이다. |
+| POST `/api/recipes/validate` | `base, overrides, step?, run?`. 저장 없이 valid, 전체 설정, 조건·스키마 해시, 기준과의 차이와 기존 match를 반환한다. |
+| POST `/api/recipe-commands` | 등록 업무의 독립적인 명령 및 재전송 경로. [명령 계약](API-commands.md#rms) 참조. |
+| GET `R/parameter-catalog` | Run 전용 Schema. `?step=M15.05` 지원. |
+| GET `R/recipes` 및 `R/recipes/{id}` | Run에 고정된 표준과 활성화 이력. 중지 개정의 enabled가 참이어도 available은 거짓이다. |
+| GET `R/trace` | 완료된 UID별 장비, Step, Job, 시각, 조건과 해시, EPS. `lot, step, uid, recipe, condition_hash, as_of, after, limit` 지원. |
+
+`GET /api/me`은 research_scope와 recipe_schema_version을 포함한다. `POST /api/runs`의 신규 선택지는 `args.response="PARAMETRIC@1"`이다. 기존 모델의 505개 조건은 내부 계정으로 `GET /api/recipes?model=F08` 또는 `LINKED@1`, `LINKED@2`에서 원본 ID로 조회한다. 레거시 조회에 run을 함께 보내지 않는다. Run 없는 등록에서는 기본 Master와 해당 영역을 사용한다.
+
+신규 Run의 `masters, doe, experiments, eps, jobs, inline, observations, export.csv`는 exact 개정을 따른다. UID별 미리보기·실험 행은 Step, Recipe, 대상만 받는다. Inline의 source_condition_hash와 source_effective_parameters는 제조 방문 기준이다. 연구 계정에서 journey와 wafer는 완료된 trace 형식이다. 일반 계정도 신규 Run의 yield-screen, yield-plan, yield-experiment.xlsx를 호출할 수 없다.
+
+제한 프로필은 `GET /api/me`와 배정 영역의 Run·RMS만 조회한다. 서버가 Run 내부 필드, 미래 이벤트, 모형 계수, 물성 원본을 응답에서 제거한다. 내부 비교, study, notebook, 진단, 범용 로그, checkpoint와 연결 export도 제한한다. 같은 영역 내부의 등록 설정·사유와 실험 설명은 공유될 수 있으므로 기밀을 적지 않는다. 거절은 FORBIDDEN 또는 NOT_FOUND다. 역할과 허용 목록 양쪽을 통과해야 한다. 전체 공개 계약·예제·예외 처리는 [연구 문서](RESEARCH_API.md)에 수록했다. [실제 요청과 응답 발췌](../results/tests/rms_requests.json)는 내부 시험 전용이다.
+
+## 기존 모델과 공통 API
+
 **2026-12-27 · Python 3.11 · 기준 빌드 `6806ff0a9564ec5f`**
-[프로젝트 안내](../README.md) · [개발 명세](../Virtual_Fab_Spec_v1.0.md) · [명령 64개 상세 사전](API-commands.md) · [시험 결과와 예제](../results/README.md)
+[프로젝트 안내](../README.md) · [개발 명세](../Virtual_Fab_Spec_v1.0.md) · [명령 상세 사전](API-commands.md) · [시험 결과와 예제](../results/README.md)
 
 HTTP 클라이언트를 작성하는 개발자와 연동 AI를 위한 문서다. 기본 주소는 `http://127.0.0.1:8011/api`다. **조회는 경로별로 호출하고, 운전 변경은 공통 명령 경로에 `op`를 보낸다.** Run 생성, 개인 초안, 이력 삭제에는 각각 전용 진입점이 있다. 계정 관리와 DB 백업·복원은 [로컬 CLI](ADMIN.md)에서 수행한다.
 
@@ -315,7 +341,7 @@ print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
 
 ## 5. 상태 객체, 과거 시점과 페이지
 
-`GET /api/masters`는 발행된 추가 개정 `versions[].{id,version}`을 나열한다. 기본값은 `GET /api/me`의 `master_rev`에서 받는다. `GET /api/runs`의 `items[]`는 id, status, ms를 제공한다. 개정 값은 `GET R`에서 읽는다. `GET R/masters`의 `steps[step].recipe`와 `variants[id].step`을 대조해 Recipe를 고른다. 설치 기준의 선택지는 101개 Step에 505개다. Run에 적용한 개정에 따라 달라질 수 있다.
+`GET /api/masters`는 발행된 추가 개정 `versions[].{id,version}`을 나열한다. 기본값은 `GET /api/me`의 `master_rev`에서 받는다. `GET /api/runs`의 `items[]`는 id, status, ms를 제공한다. 개정 값은 `GET R`에서 읽는다. `GET R/masters`의 `steps[step].recipe`와 `variants[id].step`을 대조해 Recipe를 고른다. 기존 모델의 설치 기준 선택지는 101개 Step에 505개다. Run에 적용한 개정에 따라 달라질 수 있다.
 
 `GET R`과 `GET R/clock`은 같은 현재 상태를 반환한다. `queue, suspended, free, anchor_ms, anchor_ns`는 노출하지 않는다. 아래는 자주 사용하는 경로다. `[id]`는 사전 키, `[]`는 배열을 나타낸다.
 

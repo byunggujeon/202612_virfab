@@ -186,6 +186,7 @@ def machine(master, s, job, uid, ms, cache):
     return {
         "tool": tool,
         "recipe": job["recipe"],
+        **({"condition_hash":job["condition_hash"],"effective_parameters":job["params"]} if "condition_hash" in job else {}),
         "job": key,
         "chamber": " → ".join(chambers) or None,
         "basis": "PVD 이력" if "cluster" in job else "시간 모델",
@@ -246,7 +247,7 @@ def collect(db, s, master, f, ms):
             sample=pub["id"],
             measured_ms=t,
             published_ms=pub["published_ms"],
-            model=pub["model"],
+            model=pub["response"] if "rms" in s else pub["model"],
             visit=pub.get("visit", 1),
             experiments=pub.get("experiments", []),
         )
@@ -407,7 +408,7 @@ def export(report, fmt):
                 flat(
                     {
                         **base,
-                        **{k: row.get(k) for k in ("lot", "uid", "job", "source_job", *DIMENSIONS)},
+                        **{k: row.get(k) for k in ("lot", "uid", "job", "source_job", *DIMENSIONS, *(("source_condition_hash","source_effective_parameters") if "source_condition_hash" in row else ()))},
                         **item,
                     }
                 )

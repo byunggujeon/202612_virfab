@@ -1,5 +1,11 @@
 # 시험 결과와 실험 예제
 
+## 공통 RMS · 2026-12-28
+
+[지원 범위와 동작](../docs/RMS.md) · [인수 결과 해설](../docs/RMS_VALIDATION.md) · [74개 판정](tests/rms_acceptance.csv) · [기존 90개 재실행](tests/acceptance-rms.csv) · [30일 운전](tests/endurance-rms.csv)
+
+외부 연동용 데이터는 [공개 파라미터 목록](examples/parameter_catalog.json)이다. [방문별 지원 범위](examples/rms_steps.csv), [이관표](examples/rms_mapping.csv), [기준 개정](examples/rms_standards.csv), [내부 HTTP 요청 자료](tests/rms_requests.json), [실행 결과](tests/rms_http.json) 및 [시험 요약](tests/rms_checks.txt)은 개발·검증 전용이다.
+
 [프로젝트 안내](../README.md) · [검증 방법과 판정 근거](../docs/VALIDATION.md)
 
 운전 이력은 프로젝트 루트의 `virfab.db`에 저장됩니다. 새 파일은 용도에 맞게 아래 경로에 저장합니다.

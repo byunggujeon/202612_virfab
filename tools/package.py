@@ -19,6 +19,22 @@ FILES = (
     "Virtual_Fab_Spec_v1.0.md",
     "Virtual_Fab_Spec_v1.0.zip",
     "docs/ADMIN.md",
+    "docs/RMS.md",
+    "docs/RMS_VALIDATION.md",
+    "docs/RESEARCH_API.md",
+    "results/examples/parameter_catalog.json",
+    "results/examples/rms_mapping.csv",
+    "results/examples/rms_standards.csv",
+    "results/examples/rms_steps.csv",
+    "results/tests/acceptance-rms.csv",
+    "results/tests/endurance-rms.csv",
+    "results/tests/rms_checks.txt",
+    "results/tests/rms_http.json",
+    "results/tests/rms_requests.json",
+    "results/tests/rms_acceptance.csv",
+    "tools/research_client.py",
+    "tools/rms_catalog.py",
+    "tools/rms_migration_check.py",
     "docs/API.md",
     "docs/API-commands.md",
     "docs/DISPATCH.md",
@@ -123,7 +139,10 @@ def package():
             raise ValueError(name)
         contents[name] = path.read_bytes()
     build = sha(b"".join(contents[name] for name in source))[:16]
-    tests = list(csv.DictReader(io.StringIO(contents["results/tests/acceptance.csv"].decode())))
+    for report in ("acceptance.csv", "acceptance-rms.csv"):
+        tests = list(csv.DictReader(io.StringIO(contents[f"results/tests/{report}"].decode())))
+        if tests and tests[0]["build"] == build:
+            break
     if len(tests) != 90 or any(
         t["build"] != build or t["status"] not in ("PASS", "FAIL") for t in tests
     ):

@@ -32,6 +32,8 @@
   <script defer src="/fab.js"></script>
   <link rel="stylesheet" href="/realism.css" />
   <script defer src="/realism.js"></script>
+  <link rel="stylesheet" href="/rms.css" />
+  <script defer src="/rms.js"></script>
   <header>
     <strong><span class="fabMark" aria-hidden="true"></span>Virtual Fab</strong
     ><span class="brandSub">NMOS_01</span><span id="identity"></span
@@ -78,6 +80,7 @@
         ><label
           >물성 모델<select id="responseChoice" name="response">
             <option value="">기준 F08-UID@2 · 공정 최적화</option>
+            <option value="PARAMETRIC@1">공정 제어 · PARAMETRIC@1 (RMS)</option>
             <option value="LINKED@1">공정 연계 실험 · LINKED@1</option>
             <option value="LINKED@2">PR 박리·후속 세정 연계 · LINKED@2</option>
           </select></label
@@ -91,7 +94,7 @@
           </select></label
         >
         <p>
-          새 운전은 F08-UID@2를 사용합니다. 기본 조건의 목표 수율은 Lot 기준
+          기본 운전은 F08-UID@2를 사용합니다. RMS 실험은 PARAMETRIC@1을 선택하세요. 기본 조건의 목표 수율은 Lot 기준
           20~50%이며 공정 조합과 Wafer 편차에 따라 달라집니다.
         </p>
         <div id="modelSettings" hidden>
@@ -200,7 +203,8 @@
         ><button data-page="6" id="deskNav" hidden>내 업무</button
         ><button data-page="1">MES</button>
         <button data-page="5">Lot 실험</button
-        ><button data-page="2">ECO</button>
+        ><button data-page="8" id="rmsNav">Recipe 관리</button>
+        <button data-page="2">ECO</button>
         <button data-page="7">Inline 계측</button
         ><button data-page="3">데이터</button
         ><button data-page="4">운영 관리</button>
@@ -1995,6 +1999,43 @@
                 <div id="ixTrace"></div>
               </div>
             </div>
+          </div>
+        </section>
+        <section id="rmsPanel" hidden>
+          <div class="heading"><div><h2>Recipe 관리</h2><p id="rmContext"></p></div>
+            <button id="rmTrials">ECO · 실험 신청 및 DOE →</button></div>
+          <div class="row">
+            <label>공정 유형<select id="rmType"></select></label>
+            <label>Step<select id="rmStep"></select></label>
+            <label>구분<select id="rmKind"><option value="">전체</option><option>POR</option><option>STANDARD_SPLIT</option><option>EXPERIMENTAL</option></select></label>
+            <label>상태<select id="rmState"><option value="">전체</option><option>RELEASED</option><option>DRAFT</option><option>VALIDATED</option><option>IN_REVIEW</option><option>RETIRED</option><option>ARCHIVED</option></select></label>
+            <label>이름 · ID · 개정<input id="rmSearch" type="search"></label>
+            <button id="rmFind">검색</button>
+          </div>
+          <div class="rmGrid">
+            <div><h3>공통 라이브러리</h3><div id="rmList"></div>
+            <div class="row"><button id="rmPrev">이전</button><button id="rmNext">다음</button></div></div>
+            <div id="rmDetails">
+              <h3 id="rmTitle"></h3><p id="rmMeta"></p>
+              <div class="row"><label>비교 기준<select id="rmCompare"></select></label>
+                <button id="rmPin">현재 개정과 비교</button></div>
+              <div id="rmInputs"></div><p id="rmLimits"></p>
+              <div class="row"><label>Recipe 이름<input id="rmName" maxlength="80"></label>
+                <label>사유<input id="rmReason" maxlength="500" value="공정 조건 실험"></label></div>
+              <div class="row" id="rmActions"></div>
+              <output id="rmNote" role="status"></output>
+              <details><summary>개정 정보와 이력</summary><pre id="rmHistory"></pre></details>
+            </div>
+          </div>
+          <div id="rmStudy" hidden>
+            <h3>실험 배정 · 실제 실행 이력</h3>
+            <div class="row"><label>활성 개정 (2~6개 선택)<select id="rmLevels" multiple size="5"></select></label>
+              <label>Lot ID<input id="rmLot" value="RMLot"></label><label>실험 ID<input id="rmExp" value="RMExp"></label>
+              <label>반복<input id="rmRep" type="number" min="1" max="12" value="1"></label>
+              <button id="rmPreview">FULL 배정 미리보기</button><button id="rmApply" disabled>Lot 실험 신청</button>
+            </div>
+            <div class="row" id="rmOps"></div>
+            <div id="rmReport"></div>
           </div>
         </section>
       </article>

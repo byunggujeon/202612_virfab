@@ -82,6 +82,7 @@ def propose(engine, lot, e, op, a, actor, reason):
         rows.extend(
             {"step": k, "recipe": v, "target": u, "lot": lot["id"]} for v, u in groups.items()
         )
+    trials.pin(m,rows)
     why = reason if cancel else a["reason"]
     require(nonempty(why))
     c = {

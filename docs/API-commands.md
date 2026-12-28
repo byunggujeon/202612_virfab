@@ -1,5 +1,30 @@
 # Virtual Fab 명령 사전
 
+<a id="rms"></a>
+## 2026-12-28 · 공통 자산 6개와 Run 명령 1개 추가
+
+개발자 전용이다. 기존 64개를 포함해 71개 op다. `CREATE_RUN`의 ADMIN은 `args={"mode":"DYNAMIC","master_rev":"현재 Master 해시","seed":101,"response":"PARAMETRIC@1","scope":"SHARED"}`로 생성한다. scope 기본값은 SHARED다. settings는 함께 줄 수 없다. 기존 Run에 모델을 갈아 끼우는 명령은 없다.
+
+`POST /api/recipe-commands`의 필수 키는 id, op, target, expected_rev, reason, args다. epoch는 보내지 않는다. id 및 target은 문자·숫자·밑줄로 시작하는 1~96자이며 이후 점, @, 하이픈도 허용한다. 신규 초안은 72자 이내이며 @와 P-, S-, X- 접두어를 제외한다. name은 80자 이내다. scope를 생략하면 계정의 고정 영역 또는 SHARED가 적용된다.
+
+| op | 역할 | target / expected_rev | args |
+|---|---|---|---|
+| CREATE_RECIPE_DRAFT | ENGR | 새 초안 ID / 0 | base, overrides, run?, step?, name?, revise?, scope?, 호환성 필드 |
+| UPDATE_RECIPE_DRAFT | 작성 ENGR | 초안 / rev | overrides?, name?, scope? |
+| VALIDATE_RECIPE_DRAFT | 작성 ENGR | 초안 / rev | scope? |
+| SUBMIT_RECIPE_REVIEW | 작성 ENGR | VALIDATED 초안 / rev | content_hash, scope? |
+| RELEASE_RECIPE | 자동 정책은 작성 ENGR, 검토 정책은 다른 EQ | VALIDATED 또는 IN_REVIEW 초안 / rev | content_hash, scope? |
+| RETIRE_RECIPE | 작성 ENGR 또는 EQ | 등록 개정 ID / rev | scope? |
+| ENABLE_RECIPE | ENGR | Run ID / catalog_rev | recipe |
+
+마지막 ENABLE_RECIPE만 `POST /api/runs/{run}/commands`로 보낸다. 성공 시 일반 명령의 new_rev는 활성화 목록의 개정이다. 공통 명령의 응답은 `recipe`에 변경 후 문서, `new_rev`에 그 rev, `library_rev`에 등록·중지 순번을 준다. 등록에 쓰는 hash는 검증된 초안의 것이며, 발급된 개정의 content_hash, 실험 승인 hash, condition_hash와 다르다.
+
+동일 영역·actor·요청 ID의 같은 본문은 저장된 응답을 반환한다. 다른 본문은 409 KEY_CONFLICT다. 경합 시 409 STALE, DRAFT_CHANGED, SCHEMA_CHANGED, DUPLICATE_CONDITION, EXISTS, RECIPE_NOT_RELEASED, RECIPE_NOT_ENABLED, RECIPE_RETIRED를 구분한다. 중복이면 existing을 다시 조회하고 새 요청으로 활성화한다. 호환성이나 설정 검증 실패는 일반적으로 422이며 파라미터별 오류에는 parameter가 들어간다. 잘못된 JSON이나 형식은 400, 권한은 403, 없는 대상은 404다.
+
+[등록부터 재사용까지의 JSON과 상태 전이](RESEARCH_API.md) · [실행 예제](../tools/research_client.py) · [실제 명령 기록](../results/tests/rms_requests.json)
+
+## 종전 공통 명령과 Run 업무
+
 [HTTP API 명세](API.md) · [4장 실험 예제](API.md#demo) · [개정 규칙](API.md#write) · [오류 대응](API.md#errors)
 
 기준 빌드 `6806ff0a9564ec5f`의 64개 op를 업무별로 정리했다. CREATE_RUN은 `POST /api/runs`, 다른 명령은 `POST /api/runs/{run}/commands`로 보낸다. `target`은 각각의 업무 ID, `id`는 재전송용 요청 ID다. `args`가 비어도 본문에서 키를 생략할 수 없다.

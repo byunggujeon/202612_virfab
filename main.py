@@ -65,6 +65,8 @@ class Handler(BaseHTTPRequestHandler):
             "/lot_trials.js": ("lot_trials.js", "text/javascript"),
             "/planning.js": ("planning.js", "text/javascript"),
             "/design.js": ("design.js", "text/javascript"),
+            "/rms.js": ("rms.js","text/javascript"),
+            "/rms.css": ("rms.css","text/css"),
             "/app.js": ("app.js", "text/javascript"),
             "/app.css": ("app.css", "text/css"),
         }
@@ -127,6 +129,10 @@ class Handler(BaseHTTPRequestHandler):
         )
         cmd = json.loads(self.rfile.read(length))
         require(isinstance(cmd, dict), "FIELD", 400)
+        if path == ["recipe-commands"]:
+            return self.reply(*store.recipe_command(token, cmd))
+        if path == ["recipes", "validate"]:
+            return self.reply(200, store.query(token, path, cmd))
         if len(path) == 3 and path[0] == "runs" and path[2] == "notebook":
             return self.reply(200, store.save_note(token, path[1], cmd))
         if (
@@ -229,6 +235,7 @@ def main():
     commands.add_parser("serve").add_argument("--port", type=int, default=8011)
     user = commands.add_parser("account")
     user.add_argument("actor")
+    user.add_argument("--research-scope")
     user.add_argument("roles", nargs="+", choices=sorted(ROLES))
     commands.add_parser("disable").add_argument("actor")
     commands.add_parser("backup").add_argument("path")
@@ -239,7 +246,7 @@ def main():
         return restore(args.path, args.db)
     store = Store(args.db)
     if args.op == "account":
-        print(store.account(args.actor, args.roles))
+        print(store.account(args.actor, args.roles, args.research_scope))
     elif args.op == "disable":
         store.account(args.actor, [])
     elif args.op == "backup":

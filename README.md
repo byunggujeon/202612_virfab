@@ -4,6 +4,14 @@
 
 [처음 실행하기](#처음-실행하기) · [첫 Lot 운전](#첫-lot-운전) · [실험 신청과 분석](#실험-신청과-분석) · [업무별 안내](#업무별-안내) · [시험 결과와 예제](results/README.md)
 
+## 공정 조건을 직접 설계하려면
+
+새 운전에서 **물성 모델 → 공정 제어 · PARAMETRIC@1 (RMS)**을 고릅니다. **Recipe 관리**에서 Step별 POR와 Split을 검색하고, 필요한 조건이 없으면 기존 개정을 복제해 여러 제어값을 함께 바꿉니다. 초안을 검증하고 등록한 뒤 **현재 운전에 활성화**합니다. 실험 신청에서는 확정된 개정을 Wafer별로 배정합니다. 같은 개정은 다른 호환 Run에서도 활성화해 재사용할 수 있습니다.
+
+기본 운전은 계속 F08-UID@2를 사용합니다. 기존 운전은 자동 전환되지 않습니다. 운영 DB는 [백업과 적용 절차](docs/ADMIN.md)를 확인한 뒤 새 서버에서 여세요.
+
+[Recipe 관리와 지원 범위](docs/RMS.md) · [연구 API](docs/RESEARCH_API.md) · [공개 설정표](results/examples/parameter_catalog.json) · [검증 보고서](docs/RMS_VALIDATION.md)
+
 ## 시스템 구조
 
 | 단위 | 의미 |
@@ -116,7 +124,7 @@ Seed 101의 24장 FULL Lot에서 8가지 조합을 3장씩 실행한 결과입�
 | [docs/](docs/) · [results/](results/README.md) | 업무별 문서, 화면 예시, 시험 결과와 분석 파일 |
 | `dist/` · `archive/` | 로컬 배포본과 이전 파일 보관소. 소스 배포 ZIP에는 포함되지 않습니다. |
 
-[개발 명세](Virtual_Fab_Spec_v1.0.md) · [요구사항과 구현 위치](docs/IMPLEMENTATION.md) · [HTTP API 명세](docs/API.md) · [명령 64개와 요청·응답 예제](docs/API-commands.md) · [개발 이력](docs/HISTORY.md)
+[개발 명세](Virtual_Fab_Spec_v1.0.md) · [요구사항과 구현 위치](docs/IMPLEMENTATION.md) · [HTTP API 명세](docs/API.md) · [명령 71개와 요청·응답 예제](docs/API-commands.md) · [개발 이력](docs/HISTORY.md)
 
 새 문서는 `docs/`, 화면 자료는 `docs/screens/`에 둡니다. 생성 데이터는 [결과물 저장 규칙](results/README.md)에 따라 시험, 실습 예제, 개별 운전 분석으로 나눕니다. 이전 버전과 정리 대상 파일은 삭제하지 않고 `archive/`에 보관합니다.
 

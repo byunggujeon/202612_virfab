@@ -389,6 +389,11 @@ class Engine:
             )
             lot.update(state="RUNNING", rev=lot["rev"] + 1)
             asset.update(job=job["id"], status="RUN", rev=asset["rev"] + 1)
+            if "rms" in s:
+                from .commands import require
+                revision = self.master.enabled[job["recipe"]]
+                require(revision["step_id"]==step and job["params"]==revision["effective_parameters"] and tool in revision["supported_tools"],"RECIPE_INCOMPATIBLE")
+                job.update(condition_hash=revision["condition_hash"],content_hash=revision["content_hash"],por_recipe_id=revision["por_recipe_id"])
             realism.start(self, asset, job, length)
             if visit["timing_policy"] == "PVD":
                 pvd.start(s, job, lot)

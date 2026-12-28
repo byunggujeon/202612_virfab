@@ -3,7 +3,7 @@
 from collections import Counter, defaultdict
 from statistics import fmean, stdev
 
-from . import catalog, data, study
+from . import rms, data, study
 from .commands import identifier, integer, require
 
 # NMOS_01 product limits. IG uses the absolute current.
@@ -227,7 +227,7 @@ def cohort(db, state, master, spec, step, metric, minimum, index):
         seed=state["seed"],
         master=state["master_rev"],
         base_model=state["model"],
-        model=state.get("response", state["model"]),
+        model=state.get("rms", {}).get("model") or state.get("response", state["model"]),
         settings=state.get("settings", {}),
         plan=lot["plan_rev"],
         groups=groups,
@@ -289,7 +289,7 @@ def compare(store, db, q):
         require(key not in seen, "DUPLICATE_SOURCE")
         seen.add(key)
         state = store.load(db, key[0])
-        m = catalog.resolve(db, store.master, state["master_rev"])
+        m = rms.resolve(db, store.master, state)
         source = cohort(db, state, m, spec, step, metric, minimum, i)
         sources.append(source)
         ref = sources[0]

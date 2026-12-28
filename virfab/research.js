@@ -1,7 +1,7 @@
 "use strict";
 
 $("responseChoice").onchange = () => {
-  $("modelSettings").hidden = !$("responseChoice").value;
+  $("modelSettings").hidden = !$("responseChoice").value.startsWith("LINKED");
 };
 
 function planTemplates() {

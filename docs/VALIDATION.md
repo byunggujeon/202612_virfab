@@ -1,5 +1,7 @@
 # 시험 결과와 배포 절차
 
+2026-12-28 공통 Recipe 관리와 PARAMETRIC@1의 검증 기록은 [RMS 인수·회귀 보고서](RMS_VALIDATION.md)에 있다. 기존 시험의 AT-055 불일치는 유지된다. 아래 결과는 해당 빌드의 기록이다.
+
 [프로젝트 안내](../README.md) · [시험 결과와 예제](../results/README.md)
 
 [인수 시험 결과](../results/tests/acceptance.csv) · [시험 및 예제 목록](../results/README.md) · [소스 배포](#소스-배포와-검증)

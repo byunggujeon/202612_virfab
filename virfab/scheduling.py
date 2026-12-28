@@ -138,6 +138,10 @@ def duration(master, step, params, tool, asset, qty):
     )
     extra += (int(params.get("screen_s", 480)) - 480) * 1000
     extra += (int(params.get("oxidation_s", 1800)) - 1800) * 1000
+    if hasattr(master, "schemas"):
+        defs = master.schemas[step]["parameter_defs"]
+        extra += 1000 * sum(params[k]-defs[k]["por_value"] for k in ("deposition_s","polish_s","ox_s","nit_s") if k in params)
+        extra += 250 * (params.get("sites",5)-5)
     per = ceil(budget / 24)
     setup = 0
     post = 0
@@ -165,8 +169,10 @@ def duration(master, step, params, tool, asset, qty):
         per = sum(t for chamber in stages for _, t in chamber) * 1000
         if policy == "PVD":
             # F05 pipeline: first wafer handling, then CH4 plus two VR moves per wafer.
+            if "alcu_s" in params:
+                per = 1000 * (stages[0][0][1]+params["ti_s"]+params["tin_s"]+params["alcu_s"])
             first_out = setup + per + 100000
-            cycle = stages[3][0][1] * 1000 + 16000
+            cycle = params.get("alcu_s",stages[3][0][1]) * 1000 + 16000
             ends = [first_out + i * cycle for i in range(qty)]
             return ends[-1] + 50000, ends, setup
         # Conservative serial transport, one align and two pressure transitions.

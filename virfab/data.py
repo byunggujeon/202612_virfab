@@ -168,13 +168,15 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         save_state(db, state["id"], uid, job["id"].split("/", 1)[-1], added)
         if cache is not None:
             cache.pop(uid, None)
-    if carry and carry in job["params"]:
+    dynamic = "rms" in state
+    if not dynamic and carry and carry in job["params"]:
         # Persist the applied value until its module response is calculated.
         fields = {carry: float(job["params"][carry])}
         save_state(db, state["id"], uid, step, fields)
         if cache is not None:
             cache.pop(uid, None)
-    if step not in EFFECT and step not in MEASURE:
+    transition = dynamic and bool(job["params"]) and step not in MEASURE and step not in EFFECT and set(job["params"])!={"extra_ms"}
+    if step not in EFFECT and step not in MEASURE and not transition:
         return
     run = state["id"]
     single = job.get("model") == p2.MODEL
@@ -185,6 +187,13 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
     if physical is None:
         physical = read_state(db, run, uid)
     # M18 combines calculation with Inline. A second reading uses the saved device state.
+    if transition and not retry:
+        from . import parametric
+        prior = dict(physical)
+        parametric.apply(model,state,job,uid,age,physical)
+        delta = {k:v for k,v in physical.items() if k not in prior or prior[k] is not v}
+        if delta:
+            save_state(db,run,uid,job["id"].split("/",1)[-1],delta)
     if step in EFFECT and not retry:
         if single:
             fields = p2.process(physical, age, float(job["params"]["select"]))
@@ -193,8 +202,12 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         previous_surface = physical.get("surface20")
         before = set(physical)
         params = dict(job["params"], age=age)
-        realism.inputs(job, age, params)
-        if linked:
+        if not dynamic:
+            realism.inputs(job, age, params)
+        if dynamic:
+            from . import parametric
+            params = parametric.apply(model,state,job,uid,age,physical)
+        elif linked:
             physical.update(added)
             response.apply(
                 model,
@@ -257,6 +270,8 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         "measured_ms": state["ms"],
         "arrived_ms": state["ms"],
     }
+    if dynamic:
+        metadata.update(response=state["rms"]["model"],condition_hash=job["condition_hash"])
     if linked:
         metadata.update(response=state["response"], settings=state["settings"])
     if state["lots"][job["lot"]].get("trial_ids"):

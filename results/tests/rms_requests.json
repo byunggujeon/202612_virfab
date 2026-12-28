@@ -1,0 +1,2270 @@
+[
+  {
+    "path": "runs",
+    "method": "POST",
+    "request": {
+      "id": "create",
+      "op": "CREATE_RUN",
+      "target": "A",
+      "expected_rev": 0,
+      "reason": "RMS test",
+      "args": {
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "mode": "DYNAMIC",
+        "seed": 101,
+        "response": "PARAMETRIC@1",
+        "scope": "SHARED"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "A"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "create",
+      "epoch": 0,
+      "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+      "new_rev": 1,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs",
+    "method": "POST",
+    "request": {
+      "id": "create",
+      "op": "CREATE_RUN",
+      "target": "B",
+      "expected_rev": 0,
+      "reason": "RMS test",
+      "args": {
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "mode": "DYNAMIC",
+        "seed": 101,
+        "response": "PARAMETRIC@1",
+        "scope": "SHARED"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "B"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "create",
+      "epoch": 0,
+      "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+      "new_rev": 1,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs",
+    "method": "POST",
+    "request": {
+      "id": "create",
+      "op": "CREATE_RUN",
+      "target": "Private",
+      "expected_rev": 0,
+      "reason": "RMS test",
+      "args": {
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "mode": "DYNAMIC",
+        "seed": 101,
+        "response": "PARAMETRIC@1",
+        "scope": "EVALUATION"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Private"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "create",
+      "epoch": 0,
+      "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+      "new_rev": 1,
+      "ok": true
+    }
+  },
+  {
+    "path": "recipes?run=A&step=M15.05&status=RELEASED",
+    "method": "GET",
+    "request": null,
+    "status": 200,
+    "reply": [
+      "P-M15.05@1",
+      "S-M15.05-1@1",
+      "S-M15.05-2@1",
+      "S-M15.05-3@1",
+      "S-M15.05-4@1"
+    ]
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "A",
+      "step": "M15.05",
+      "base": "P-M15.05@1",
+      "overrides": {
+        "main_s": 100,
+        "finish_s": 122
+      }
+    },
+    "status": 200,
+    "reply": {
+      "base": "P-M15.05@1",
+      "condition_hash": "bc0b7d1e9485e9c4792d21ddc2acc9613d6298dbef89ea6862c017fce11e7f87",
+      "diff": {},
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 122,
+        "main_s": 100,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": "P-M15.05@1",
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "A",
+      "step": "M15.05",
+      "base": "P-M15.05@1",
+      "overrides": {
+        "main_s": 100,
+        "finish_s": 125
+      }
+    },
+    "status": 200,
+    "reply": {
+      "base": "P-M15.05@1",
+      "condition_hash": "008583ca27cfa668d9ab96abce20d0ca3d4fa20789378921e162cfbeaaf29633",
+      "diff": {
+        "finish_s": 125
+      },
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 125,
+        "main_s": 100,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": null,
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "d1b198c1ecff4d44af7b66a968083dac",
+      "op": "CREATE_RECIPE_DRAFT",
+      "target": "D-22d1259b50ef4e30a74b18eddb63357d",
+      "expected_rev": 0,
+      "reason": "등록 공정 비교",
+      "args": {
+        "run": "A",
+        "step": "M15.05",
+        "base": "P-M15.05@1",
+        "overrides": {
+          "main_s": 100,
+          "finish_s": 125
+        },
+        "revise": false
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "d1b198c1ecff4d44af7b66a968083dac",
+      "library_rev": 0,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "008583ca27cfa668d9ab96abce20d0ca3d4fa20789378921e162cfbeaaf29633",
+        "content_hash": "b543adc28c93ca20c0cf00cdc03f46313617258166af827689379cb5f5e63952",
+        "created_at": "2026-12-28T13:56:18.377176+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 125
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 125,
+          "main_s": 100,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-6128f79890777e54a033",
+        "id": "D-22d1259b50ef4e30a74b18eddb63357d",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-22d1259b50ef4e30a74b18eddb63357d",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 1,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "DRAFT",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.377176+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "624e8bcdaabf42e69952659a7c514c9a",
+      "op": "VALIDATE_RECIPE_DRAFT",
+      "target": "D-22d1259b50ef4e30a74b18eddb63357d",
+      "expected_rev": 1,
+      "reason": "등록 공정 비교",
+      "args": {}
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "624e8bcdaabf42e69952659a7c514c9a",
+      "library_rev": 0,
+      "new_rev": 2,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "008583ca27cfa668d9ab96abce20d0ca3d4fa20789378921e162cfbeaaf29633",
+        "content_hash": "b543adc28c93ca20c0cf00cdc03f46313617258166af827689379cb5f5e63952",
+        "created_at": "2026-12-28T13:56:18.377176+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 125
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 125,
+          "main_s": 100,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-6128f79890777e54a033",
+        "id": "D-22d1259b50ef4e30a74b18eddb63357d",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-22d1259b50ef4e30a74b18eddb63357d",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 2,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "VALIDATED",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.401730+00:00",
+        "validated_at": "2026-12-28T13:56:18.401730+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "b0f8d02c66c346c5a6951cc6c775338f",
+      "op": "RELEASE_RECIPE",
+      "target": "D-22d1259b50ef4e30a74b18eddb63357d",
+      "expected_rev": 2,
+      "reason": "등록 공정 비교",
+      "args": {
+        "content_hash": "b543adc28c93ca20c0cf00cdc03f46313617258166af827689379cb5f5e63952"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "b0f8d02c66c346c5a6951cc6c775338f",
+      "library_rev": 1,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "008583ca27cfa668d9ab96abce20d0ca3d4fa20789378921e162cfbeaaf29633",
+        "content_hash": "fdf22cd6d3c233c3a4c8739de28a9292ded16bac2c6d3c47119dd59207627b76",
+        "created_at": "2026-12-28T13:56:18.377176+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 125
+        },
+        "draft": "D-22d1259b50ef4e30a74b18eddb63357d",
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 125,
+          "main_s": 100,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-6128f79890777e54a033",
+        "id": "X-6128f79890777e54a033@1",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "model": "PARAMETRIC@1",
+        "name": "D-22d1259b50ef4e30a74b18eddb63357d",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "released_at": "2026-12-28T13:56:18.426400+00:00",
+        "released_by": "ENGR",
+        "rev": 1,
+        "review_reason": null,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "RELEASED",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.401730+00:00",
+        "validated_at": "2026-12-28T13:56:18.401730+00:00",
+        "validated_hash": "b543adc28c93ca20c0cf00cdc03f46313617258166af827689379cb5f5e63952"
+      }
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "0780912d7fd6491f8b783e7fbda66240",
+      "op": "ENABLE_RECIPE",
+      "target": "A",
+      "expected_rev": 1,
+      "reason": "등록 공정 비교",
+      "args": {
+        "recipe": "X-6128f79890777e54a033@1"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "A"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "0780912d7fd6491f8b783e7fbda66240",
+      "epoch": 0,
+      "new_rev": 2,
+      "ok": true
+    }
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "A",
+      "step": "M15.05",
+      "base": "P-M15.05@1",
+      "overrides": {
+        "main_s": 99,
+        "finish_s": 122
+      }
+    },
+    "status": 200,
+    "reply": {
+      "base": "P-M15.05@1",
+      "condition_hash": "0f33bbb12bb9342d2f1adb8d54f663241f92c9a33e23a9870434d08d1e423677",
+      "diff": {
+        "main_s": 99
+      },
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 122,
+        "main_s": 99,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": null,
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "496fbfc3559945aa9ab02b26a658ce35",
+      "op": "CREATE_RECIPE_DRAFT",
+      "target": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+      "expected_rev": 0,
+      "reason": "등록 공정 비교",
+      "args": {
+        "run": "A",
+        "step": "M15.05",
+        "base": "P-M15.05@1",
+        "overrides": {
+          "main_s": 99,
+          "finish_s": 122
+        },
+        "revise": false
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "496fbfc3559945aa9ab02b26a658ce35",
+      "library_rev": 1,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "0f33bbb12bb9342d2f1adb8d54f663241f92c9a33e23a9870434d08d1e423677",
+        "content_hash": "1c9a9eadc86435fb152132d1739c3ef3c953e45c100f0c87d3543276dc6ef410",
+        "created_at": "2026-12-28T13:56:18.498400+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "main_s": 99
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 122,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-fca7f9739de52e798362",
+        "id": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 1,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "DRAFT",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.498400+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "5e5d99c8f1a74aa5b62c426ed4024075",
+      "op": "VALIDATE_RECIPE_DRAFT",
+      "target": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+      "expected_rev": 1,
+      "reason": "등록 공정 비교",
+      "args": {}
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "5e5d99c8f1a74aa5b62c426ed4024075",
+      "library_rev": 1,
+      "new_rev": 2,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "0f33bbb12bb9342d2f1adb8d54f663241f92c9a33e23a9870434d08d1e423677",
+        "content_hash": "1c9a9eadc86435fb152132d1739c3ef3c953e45c100f0c87d3543276dc6ef410",
+        "created_at": "2026-12-28T13:56:18.498400+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "main_s": 99
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 122,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-fca7f9739de52e798362",
+        "id": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 2,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "VALIDATED",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.521316+00:00",
+        "validated_at": "2026-12-28T13:56:18.521316+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "f3419d32c1c74eb3a61624ff2690f3a8",
+      "op": "RELEASE_RECIPE",
+      "target": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+      "expected_rev": 2,
+      "reason": "등록 공정 비교",
+      "args": {
+        "content_hash": "1c9a9eadc86435fb152132d1739c3ef3c953e45c100f0c87d3543276dc6ef410"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "f3419d32c1c74eb3a61624ff2690f3a8",
+      "library_rev": 2,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "0f33bbb12bb9342d2f1adb8d54f663241f92c9a33e23a9870434d08d1e423677",
+        "content_hash": "87c6b0f92755eab77a16c94b234c6d6be5a5779c003c9b677f8b837a8815b781",
+        "created_at": "2026-12-28T13:56:18.498400+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "main_s": 99
+        },
+        "draft": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 122,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-fca7f9739de52e798362",
+        "id": "X-fca7f9739de52e798362@1",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "model": "PARAMETRIC@1",
+        "name": "D-f7226f2fd4e943a496a14d06dae1b8b5",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "released_at": "2026-12-28T13:56:18.543811+00:00",
+        "released_by": "ENGR",
+        "rev": 1,
+        "review_reason": null,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "RELEASED",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.521316+00:00",
+        "validated_at": "2026-12-28T13:56:18.521316+00:00",
+        "validated_hash": "1c9a9eadc86435fb152132d1739c3ef3c953e45c100f0c87d3543276dc6ef410"
+      }
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "b75c2342aace409fbefb0773400602f2",
+      "op": "ENABLE_RECIPE",
+      "target": "A",
+      "expected_rev": 2,
+      "reason": "등록 공정 비교",
+      "args": {
+        "recipe": "X-fca7f9739de52e798362@1"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "A"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "b75c2342aace409fbefb0773400602f2",
+      "epoch": 0,
+      "new_rev": 3,
+      "ok": true
+    }
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "A",
+      "step": "M15.05",
+      "base": "P-M15.05@1",
+      "overrides": {
+        "main_s": 99,
+        "finish_s": 125
+      }
+    },
+    "status": 200,
+    "reply": {
+      "base": "P-M15.05@1",
+      "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+      "diff": {
+        "finish_s": 125,
+        "main_s": 99
+      },
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 125,
+        "main_s": 99,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": null,
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "a78595c5c60f4ea098ee59c461f4f267",
+      "op": "CREATE_RECIPE_DRAFT",
+      "target": "D-7f3b482f275549c2950fe96e4ac09427",
+      "expected_rev": 0,
+      "reason": "등록 공정 비교",
+      "args": {
+        "run": "A",
+        "step": "M15.05",
+        "base": "P-M15.05@1",
+        "overrides": {
+          "main_s": 99,
+          "finish_s": 125
+        },
+        "revise": false
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "a78595c5c60f4ea098ee59c461f4f267",
+      "library_rev": 2,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+        "content_hash": "feeae49edf49ccdeaed73636ad0d3466202a0dc0fea70b79a6c597fcee473b00",
+        "created_at": "2026-12-28T13:56:18.602684+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 125,
+          "main_s": 99
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 125,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-138235bb3c523a772a29",
+        "id": "D-7f3b482f275549c2950fe96e4ac09427",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-7f3b482f275549c2950fe96e4ac09427",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 1,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "DRAFT",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.602684+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "084787d7982a47fe81699d0404d766e2",
+      "op": "VALIDATE_RECIPE_DRAFT",
+      "target": "D-7f3b482f275549c2950fe96e4ac09427",
+      "expected_rev": 1,
+      "reason": "등록 공정 비교",
+      "args": {}
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "084787d7982a47fe81699d0404d766e2",
+      "library_rev": 2,
+      "new_rev": 2,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+        "content_hash": "feeae49edf49ccdeaed73636ad0d3466202a0dc0fea70b79a6c597fcee473b00",
+        "created_at": "2026-12-28T13:56:18.602684+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 125,
+          "main_s": 99
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 125,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-138235bb3c523a772a29",
+        "id": "D-7f3b482f275549c2950fe96e4ac09427",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-7f3b482f275549c2950fe96e4ac09427",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 2,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "VALIDATED",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.622334+00:00",
+        "validated_at": "2026-12-28T13:56:18.622334+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "e18d1a80bd144b7fb5d0aab6d6c1e472",
+      "op": "RELEASE_RECIPE",
+      "target": "D-7f3b482f275549c2950fe96e4ac09427",
+      "expected_rev": 2,
+      "reason": "등록 공정 비교",
+      "args": {
+        "content_hash": "feeae49edf49ccdeaed73636ad0d3466202a0dc0fea70b79a6c597fcee473b00"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "e18d1a80bd144b7fb5d0aab6d6c1e472",
+      "library_rev": 3,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+        "content_hash": "838e335b39a8d21e15293fa839108f2674b31a3d848146891e6939b814e11651",
+        "created_at": "2026-12-28T13:56:18.602684+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 125,
+          "main_s": 99
+        },
+        "draft": "D-7f3b482f275549c2950fe96e4ac09427",
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 125,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-138235bb3c523a772a29",
+        "id": "X-138235bb3c523a772a29@1",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "model": "PARAMETRIC@1",
+        "name": "D-7f3b482f275549c2950fe96e4ac09427",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "released_at": "2026-12-28T13:56:18.644057+00:00",
+        "released_by": "ENGR",
+        "rev": 1,
+        "review_reason": null,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "RELEASED",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.622334+00:00",
+        "validated_at": "2026-12-28T13:56:18.622334+00:00",
+        "validated_hash": "feeae49edf49ccdeaed73636ad0d3466202a0dc0fea70b79a6c597fcee473b00"
+      }
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "38ebfb2fce3240b48b8f1a5eb96a7af8",
+      "op": "ENABLE_RECIPE",
+      "target": "A",
+      "expected_rev": 3,
+      "reason": "등록 공정 비교",
+      "args": {
+        "recipe": "X-138235bb3c523a772a29@1"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "A"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "38ebfb2fce3240b48b8f1a5eb96a7af8",
+      "epoch": 0,
+      "new_rev": 4,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/doe",
+    "method": "POST",
+    "request": {
+      "lot": {
+        "profile": "FULL",
+        "qty": 4,
+        "prior": false
+      },
+      "seed": 101,
+      "start": 1,
+      "repeats": 1,
+      "shuffle": true,
+      "factors": {
+        "M15.05": [
+          "P-M15.05@1",
+          "X-6128f79890777e54a033@1",
+          "X-fca7f9739de52e798362@1",
+          "X-138235bb3c523a772a29@1"
+        ]
+      }
+    },
+    "status": 200,
+    "reply": {
+      "assignments": [
+        {
+          "block": 1,
+          "combination": 1,
+          "recipes": {
+            "M15.05": "P-M15.05@1"
+          },
+          "slot": 1,
+          "uid": "W01"
+        },
+        {
+          "block": 1,
+          "combination": 4,
+          "recipes": {
+            "M15.05": "X-138235bb3c523a772a29@1"
+          },
+          "slot": 2,
+          "uid": "W02"
+        },
+        {
+          "block": 1,
+          "combination": 3,
+          "recipes": {
+            "M15.05": "X-fca7f9739de52e798362@1"
+          },
+          "slot": 3,
+          "uid": "W03"
+        },
+        {
+          "block": 1,
+          "combination": 2,
+          "recipes": {
+            "M15.05": "X-6128f79890777e54a033@1"
+          },
+          "slot": 4,
+          "uid": "W04"
+        }
+      ],
+      "combinations": 4,
+      "remaining": 0,
+      "rows": [
+        {
+          "recipe": "P-M15.05@1",
+          "step": "M15.05",
+          "target": [
+            "W01"
+          ]
+        },
+        {
+          "recipe": "X-6128f79890777e54a033@1",
+          "step": "M15.05",
+          "target": [
+            "W04"
+          ]
+        },
+        {
+          "recipe": "X-fca7f9739de52e798362@1",
+          "step": "M15.05",
+          "target": [
+            "W03"
+          ]
+        },
+        {
+          "recipe": "X-138235bb3c523a772a29@1",
+          "step": "M15.05",
+          "target": [
+            "W02"
+          ]
+        }
+      ],
+      "steps": [
+        "M15.05"
+      ]
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "e34b6c63ec1243c6a5081a473c9532db",
+      "op": "APPLY_LOT",
+      "target": "First-trial",
+      "expected_rev": 0,
+      "reason": "등록 공정 비교",
+      "args": {
+        "lot": "First",
+        "slot_rev": 0,
+        "title": "First-trial",
+        "objective": "조건 대조",
+        "rows": [
+          {
+            "recipe": "P-M15.05@1",
+            "step": "M15.05",
+            "target": [
+              "First-W01"
+            ]
+          },
+          {
+            "recipe": "X-6128f79890777e54a033@1",
+            "step": "M15.05",
+            "target": [
+              "First-W04"
+            ]
+          },
+          {
+            "recipe": "X-fca7f9739de52e798362@1",
+            "step": "M15.05",
+            "target": [
+              "First-W03"
+            ]
+          },
+          {
+            "recipe": "X-138235bb3c523a772a29@1",
+            "step": "M15.05",
+            "target": [
+              "First-W02"
+            ]
+          }
+        ],
+        "create": {
+          "qty": 4,
+          "plan_rev": "FULL",
+          "carrier": "C-First"
+        }
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "First-trial"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "e34b6c63ec1243c6a5081a473c9532db",
+      "epoch": 0,
+      "new_rev": 3,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "cf74332f7d544b3fadd9495114798214",
+      "op": "APPROVE",
+      "target": "First-trial",
+      "expected_rev": 3,
+      "reason": "등록 공정 비교",
+      "args": {
+        "content_hash": "0dbe7054b4f893776a3e5db07438a9c4523a093316a4f8bdfa64cfb188d330b1",
+        "decision": "APPROVE"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "First-trial"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "cf74332f7d544b3fadd9495114798214",
+      "epoch": 0,
+      "new_rev": 4,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "dd6fdaaab23c4c688846aa7fca5c38e0",
+      "op": "ISSUE",
+      "target": "First-trial",
+      "expected_rev": 4,
+      "reason": "등록 공정 비교",
+      "args": {
+        "approval_ids": [
+          "0dbe7054b4f893776a3e5db07438a9c4523a093316a4f8bdfa64cfb188d330b1"
+        ],
+        "expected_revs": {
+          "First": 1
+        }
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "First-trial"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "dd6fdaaab23c4c688846aa7fca5c38e0",
+      "epoch": 0,
+      "new_rev": 5,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "6dd6a184b9064be399321d69690bfe8c",
+      "op": "RELEASE_LOT",
+      "target": "First",
+      "expected_rev": 3,
+      "reason": "등록 공정 비교",
+      "args": {
+        "plan_rev": "FULL",
+        "ready_ms": 0
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "First"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "6dd6a184b9064be399321d69690bfe8c",
+      "epoch": 0,
+      "new_rev": 4,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "44541285fe9341a69a00a7f9658e1070",
+      "op": "ADVANCE",
+      "target": "A",
+      "expected_rev": 5,
+      "reason": "등록 공정 비교",
+      "args": {
+        "until": 400000000
+      },
+      "epoch": 0
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "A"
+      ],
+      "applied_ms": 400000000,
+      "code": "OK",
+      "command_id": "44541285fe9341a69a00a7f9658e1070",
+      "epoch": 1,
+      "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+      "new_rev": 767,
+      "ok": true
+    }
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "A",
+      "step": "M15.05",
+      "base": "P-M15.05@1",
+      "overrides": {
+        "main_s": 99,
+        "finish_s": 125
+      }
+    },
+    "status": 200,
+    "reply": {
+      "base": "P-M15.05@1",
+      "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+      "diff": {
+        "finish_s": 125,
+        "main_s": 99
+      },
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 125,
+        "main_s": 99,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": "X-138235bb3c523a772a29@1",
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "A",
+      "base": "X-138235bb3c523a772a29@1",
+      "overrides": {}
+    },
+    "status": 200,
+    "reply": {
+      "base": "X-138235bb3c523a772a29@1",
+      "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+      "diff": {
+        "finish_s": 125,
+        "main_s": 99
+      },
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 125,
+        "main_s": 99,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": "X-138235bb3c523a772a29@1",
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "A",
+      "step": "M15.05",
+      "base": "X-138235bb3c523a772a29@1",
+      "overrides": {
+        "finish_s": 127
+      }
+    },
+    "status": 200,
+    "reply": {
+      "base": "X-138235bb3c523a772a29@1",
+      "condition_hash": "3ebc54032364bdb55a26196f074ef912baf50377ab964bea7ea1b0fe8f245c5b",
+      "diff": {
+        "finish_s": 127,
+        "main_s": 99
+      },
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 127,
+        "main_s": 99,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": null,
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "b4e17bc4702c474598e54b985402791b",
+      "op": "CREATE_RECIPE_DRAFT",
+      "target": "D-566613a3de044d5fb16f6cca245ab9e7",
+      "expected_rev": 0,
+      "reason": "등록 공정 비교",
+      "args": {
+        "run": "A",
+        "step": "M15.05",
+        "base": "X-138235bb3c523a772a29@1",
+        "overrides": {
+          "finish_s": 127
+        },
+        "revise": true
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "b4e17bc4702c474598e54b985402791b",
+      "library_rev": 3,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "X-138235bb3c523a772a29@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "3ebc54032364bdb55a26196f074ef912baf50377ab964bea7ea1b0fe8f245c5b",
+        "content_hash": "2151fd84d579de5574ffd239ae972768e590a43cb5ec7f4a6064b4534ad3dfbd",
+        "created_at": "2026-12-28T13:56:19.862333+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 127,
+          "main_s": 99
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 127,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-138235bb3c523a772a29",
+        "id": "D-566613a3de044d5fb16f6cca245ab9e7",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-566613a3de044d5fb16f6cca245ab9e7",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 1,
+        "revision": 2,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "DRAFT",
+        "step_id": "M15.05",
+        "supersedes": "X-138235bb3c523a772a29@1",
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:19.862333+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "2baf0d11a27c48f395f478f3c15994b8",
+      "op": "VALIDATE_RECIPE_DRAFT",
+      "target": "D-566613a3de044d5fb16f6cca245ab9e7",
+      "expected_rev": 1,
+      "reason": "등록 공정 비교",
+      "args": {}
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "2baf0d11a27c48f395f478f3c15994b8",
+      "library_rev": 3,
+      "new_rev": 2,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "X-138235bb3c523a772a29@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "3ebc54032364bdb55a26196f074ef912baf50377ab964bea7ea1b0fe8f245c5b",
+        "content_hash": "2151fd84d579de5574ffd239ae972768e590a43cb5ec7f4a6064b4534ad3dfbd",
+        "created_at": "2026-12-28T13:56:19.862333+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 127,
+          "main_s": 99
+        },
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 127,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-138235bb3c523a772a29",
+        "id": "D-566613a3de044d5fb16f6cca245ab9e7",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "match": null,
+        "model": "PARAMETRIC@1",
+        "name": "D-566613a3de044d5fb16f6cca245ab9e7",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "rev": 2,
+        "revision": 2,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "VALIDATED",
+        "step_id": "M15.05",
+        "supersedes": "X-138235bb3c523a772a29@1",
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:19.896437+00:00",
+        "validated_at": "2026-12-28T13:56:19.896437+00:00"
+      }
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "183966e50fed41b684375c92a2ead40c",
+      "op": "RELEASE_RECIPE",
+      "target": "D-566613a3de044d5fb16f6cca245ab9e7",
+      "expected_rev": 2,
+      "reason": "등록 공정 비교",
+      "args": {
+        "content_hash": "2151fd84d579de5574ffd239ae972768e590a43cb5ec7f4a6064b4534ad3dfbd"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "183966e50fed41b684375c92a2ead40c",
+      "library_rev": 4,
+      "new_rev": 1,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "X-138235bb3c523a772a29@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "3ebc54032364bdb55a26196f074ef912baf50377ab964bea7ea1b0fe8f245c5b",
+        "content_hash": "8a3bdeb744ec061f8928ba0bc7c51a5ed78fe7b0785d098eb5bd017931d7750b",
+        "created_at": "2026-12-28T13:56:19.862333+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 127,
+          "main_s": 99
+        },
+        "draft": "D-566613a3de044d5fb16f6cca245ab9e7",
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 127,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-138235bb3c523a772a29",
+        "id": "X-138235bb3c523a772a29@2",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "model": "PARAMETRIC@1",
+        "name": "D-566613a3de044d5fb16f6cca245ab9e7",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "released_at": "2026-12-28T13:56:19.919054+00:00",
+        "released_by": "ENGR",
+        "rev": 1,
+        "review_reason": null,
+        "revision": 2,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "RELEASED",
+        "step_id": "M15.05",
+        "supersedes": "X-138235bb3c523a772a29@1",
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:19.896437+00:00",
+        "validated_at": "2026-12-28T13:56:19.896437+00:00",
+        "validated_hash": "2151fd84d579de5574ffd239ae972768e590a43cb5ec7f4a6064b4534ad3dfbd"
+      }
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "1fbb7b8fabef46d5839d3d8d87248f3f",
+      "op": "ENABLE_RECIPE",
+      "target": "A",
+      "expected_rev": 4,
+      "reason": "등록 공정 비교",
+      "args": {
+        "recipe": "X-138235bb3c523a772a29@2"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "A"
+      ],
+      "applied_ms": 400000000,
+      "code": "OK",
+      "command_id": "1fbb7b8fabef46d5839d3d8d87248f3f",
+      "epoch": 1,
+      "new_rev": 5,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/doe",
+    "method": "POST",
+    "request": {
+      "lot": {
+        "profile": "FULL",
+        "qty": 2,
+        "prior": false
+      },
+      "seed": 101,
+      "start": 1,
+      "repeats": 1,
+      "shuffle": true,
+      "factors": {
+        "M15.05": [
+          "X-138235bb3c523a772a29@1",
+          "X-138235bb3c523a772a29@2"
+        ]
+      }
+    },
+    "status": 200,
+    "reply": {
+      "assignments": [
+        {
+          "block": 1,
+          "combination": 2,
+          "recipes": {
+            "M15.05": "X-138235bb3c523a772a29@2"
+          },
+          "slot": 1,
+          "uid": "W01"
+        },
+        {
+          "block": 1,
+          "combination": 1,
+          "recipes": {
+            "M15.05": "X-138235bb3c523a772a29@1"
+          },
+          "slot": 2,
+          "uid": "W02"
+        }
+      ],
+      "combinations": 2,
+      "remaining": 0,
+      "rows": [
+        {
+          "recipe": "X-138235bb3c523a772a29@1",
+          "step": "M15.05",
+          "target": [
+            "W02"
+          ]
+        },
+        {
+          "recipe": "X-138235bb3c523a772a29@2",
+          "step": "M15.05",
+          "target": [
+            "W01"
+          ]
+        }
+      ],
+      "steps": [
+        "M15.05"
+      ]
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "76b3d2dbff084053a649cb946d01feef",
+      "op": "APPLY_LOT",
+      "target": "Next",
+      "expected_rev": 0,
+      "reason": "등록 공정 비교",
+      "args": {
+        "lot": "Second",
+        "slot_rev": 0,
+        "title": "Next",
+        "objective": "조건 대조",
+        "rows": [
+          {
+            "recipe": "X-138235bb3c523a772a29@1",
+            "step": "M15.05",
+            "target": [
+              "Second-W02"
+            ]
+          },
+          {
+            "recipe": "X-138235bb3c523a772a29@2",
+            "step": "M15.05",
+            "target": [
+              "Second-W01"
+            ]
+          }
+        ],
+        "create": {
+          "qty": 2,
+          "plan_rev": "FULL",
+          "carrier": "C-Second"
+        }
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Next"
+      ],
+      "applied_ms": 400000000,
+      "code": "OK",
+      "command_id": "76b3d2dbff084053a649cb946d01feef",
+      "epoch": 1,
+      "new_rev": 3,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "12fa0b1531234d3ca29315d1bdfb4b66",
+      "op": "APPROVE",
+      "target": "Next",
+      "expected_rev": 3,
+      "reason": "등록 공정 비교",
+      "args": {
+        "content_hash": "d4c5a4b725fc541ea103082308e0d71f8cd46246805c5d5355efadef7a5d3c78",
+        "decision": "APPROVE"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Next"
+      ],
+      "applied_ms": 400000000,
+      "code": "OK",
+      "command_id": "12fa0b1531234d3ca29315d1bdfb4b66",
+      "epoch": 1,
+      "new_rev": 4,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "d64bba51c8864ea1a5a6653947aab5ea",
+      "op": "ISSUE",
+      "target": "Next",
+      "expected_rev": 4,
+      "reason": "등록 공정 비교",
+      "args": {
+        "approval_ids": [
+          "d4c5a4b725fc541ea103082308e0d71f8cd46246805c5d5355efadef7a5d3c78"
+        ],
+        "expected_revs": {
+          "Second": 1
+        }
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Next"
+      ],
+      "applied_ms": 400000000,
+      "code": "OK",
+      "command_id": "d64bba51c8864ea1a5a6653947aab5ea",
+      "epoch": 1,
+      "new_rev": 5,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "a112721b9e504ddbb9bb33f1a6038016",
+      "op": "RELEASE_LOT",
+      "target": "Second",
+      "expected_rev": 3,
+      "reason": "등록 공정 비교",
+      "args": {
+        "plan_rev": "FULL",
+        "ready_ms": 400000000
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Second"
+      ],
+      "applied_ms": 400000000,
+      "code": "OK",
+      "command_id": "a112721b9e504ddbb9bb33f1a6038016",
+      "epoch": 1,
+      "new_rev": 4,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/commands",
+    "method": "POST",
+    "request": {
+      "id": "ed5f436e1e9244758c33234361c44734",
+      "op": "ADVANCE",
+      "target": "A",
+      "expected_rev": 771,
+      "reason": "등록 공정 비교",
+      "args": {
+        "until": 800000000
+      },
+      "epoch": 1
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "A"
+      ],
+      "applied_ms": 800000000,
+      "code": "OK",
+      "command_id": "ed5f436e1e9244758c33234361c44734",
+      "epoch": 2,
+      "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+      "new_rev": 1318,
+      "ok": true
+    }
+  },
+  {
+    "path": "recipes/validate",
+    "method": "POST",
+    "request": {
+      "run": "B",
+      "step": "M15.05",
+      "base": "P-M15.05@1",
+      "overrides": {
+        "main_s": 99,
+        "finish_s": 125
+      }
+    },
+    "status": 200,
+    "reply": {
+      "base": "P-M15.05@1",
+      "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+      "diff": {
+        "finish_s": 125,
+        "main_s": 99
+      },
+      "effective_parameters": {
+        "bias_V": 100,
+        "finish_s": 125,
+        "main_s": 99,
+        "pressure_mTorr": 40,
+        "rf_W": 300
+      },
+      "match": "X-138235bb3c523a772a29@1",
+      "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+      "step_id": "M15.05",
+      "valid": true
+    }
+  },
+  {
+    "path": "runs/B/commands",
+    "method": "POST",
+    "request": {
+      "id": "41f3d248c7814a67ab0b7a222403a4d4",
+      "op": "ENABLE_RECIPE",
+      "target": "B",
+      "expected_rev": 1,
+      "reason": "등록 공정 비교",
+      "args": {
+        "recipe": "X-138235bb3c523a772a29@1"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "B"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "41f3d248c7814a67ab0b7a222403a4d4",
+      "epoch": 0,
+      "new_rev": 2,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/B/doe",
+    "method": "POST",
+    "request": {
+      "lot": {
+        "profile": "FULL",
+        "qty": 2,
+        "prior": false
+      },
+      "seed": 101,
+      "start": 1,
+      "repeats": 1,
+      "shuffle": true,
+      "factors": {
+        "M15.05": [
+          "P-M15.05@1",
+          "X-138235bb3c523a772a29@1"
+        ]
+      }
+    },
+    "status": 200,
+    "reply": {
+      "assignments": [
+        {
+          "block": 1,
+          "combination": 2,
+          "recipes": {
+            "M15.05": "X-138235bb3c523a772a29@1"
+          },
+          "slot": 1,
+          "uid": "W01"
+        },
+        {
+          "block": 1,
+          "combination": 1,
+          "recipes": {
+            "M15.05": "P-M15.05@1"
+          },
+          "slot": 2,
+          "uid": "W02"
+        }
+      ],
+      "combinations": 2,
+      "remaining": 0,
+      "rows": [
+        {
+          "recipe": "P-M15.05@1",
+          "step": "M15.05",
+          "target": [
+            "W02"
+          ]
+        },
+        {
+          "recipe": "X-138235bb3c523a772a29@1",
+          "step": "M15.05",
+          "target": [
+            "W01"
+          ]
+        }
+      ],
+      "steps": [
+        "M15.05"
+      ]
+    }
+  },
+  {
+    "path": "runs/B/commands",
+    "method": "POST",
+    "request": {
+      "id": "800cbbbe96dd4ca9b5f131850d236b95",
+      "op": "APPLY_LOT",
+      "target": "Other",
+      "expected_rev": 0,
+      "reason": "등록 공정 비교",
+      "args": {
+        "lot": "Repeat",
+        "slot_rev": 0,
+        "title": "Other",
+        "objective": "조건 대조",
+        "rows": [
+          {
+            "recipe": "P-M15.05@1",
+            "step": "M15.05",
+            "target": [
+              "Repeat-W02"
+            ]
+          },
+          {
+            "recipe": "X-138235bb3c523a772a29@1",
+            "step": "M15.05",
+            "target": [
+              "Repeat-W01"
+            ]
+          }
+        ],
+        "create": {
+          "qty": 2,
+          "plan_rev": "FULL",
+          "carrier": "C-Repeat"
+        }
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Other"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "800cbbbe96dd4ca9b5f131850d236b95",
+      "epoch": 0,
+      "new_rev": 3,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/B/commands",
+    "method": "POST",
+    "request": {
+      "id": "a045af57b93545468191f08655ede621",
+      "op": "APPROVE",
+      "target": "Other",
+      "expected_rev": 3,
+      "reason": "등록 공정 비교",
+      "args": {
+        "content_hash": "cbc40a13ba0b28b86d1aa286c41fcb52b9877764d545dea6d52686208cbf0e51",
+        "decision": "APPROVE"
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Other"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "a045af57b93545468191f08655ede621",
+      "epoch": 0,
+      "new_rev": 4,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/B/commands",
+    "method": "POST",
+    "request": {
+      "id": "3f7c58c86d5342f79f717620c9fbefda",
+      "op": "ISSUE",
+      "target": "Other",
+      "expected_rev": 4,
+      "reason": "등록 공정 비교",
+      "args": {
+        "approval_ids": [
+          "cbc40a13ba0b28b86d1aa286c41fcb52b9877764d545dea6d52686208cbf0e51"
+        ],
+        "expected_revs": {
+          "Repeat": 1
+        }
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Other"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "3f7c58c86d5342f79f717620c9fbefda",
+      "epoch": 0,
+      "new_rev": 5,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/B/commands",
+    "method": "POST",
+    "request": {
+      "id": "f9c8e9676f0f49ce8844ea808f8c6c69",
+      "op": "RELEASE_LOT",
+      "target": "Repeat",
+      "expected_rev": 3,
+      "reason": "등록 공정 비교",
+      "args": {
+        "plan_rev": "FULL",
+        "ready_ms": 0
+      }
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "Repeat"
+      ],
+      "applied_ms": 0,
+      "code": "OK",
+      "command_id": "f9c8e9676f0f49ce8844ea808f8c6c69",
+      "epoch": 0,
+      "new_rev": 4,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/B/commands",
+    "method": "POST",
+    "request": {
+      "id": "278cac56e07a4d10aaa1428703ec4a04",
+      "op": "ADVANCE",
+      "target": "B",
+      "expected_rev": 5,
+      "reason": "등록 공정 비교",
+      "args": {
+        "until": 400000000
+      },
+      "epoch": 0
+    },
+    "status": 200,
+    "reply": {
+      "affected_ids": [
+        "B"
+      ],
+      "applied_ms": 400000000,
+      "code": "OK",
+      "command_id": "278cac56e07a4d10aaa1428703ec4a04",
+      "epoch": 1,
+      "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+      "new_rev": 552,
+      "ok": true
+    }
+  },
+  {
+    "path": "runs/A/yield-screen",
+    "method": "POST",
+    "request": {},
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/yield-plan",
+    "method": "POST",
+    "request": {},
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/yield-experiment.xlsx",
+    "method": "POST",
+    "request": {},
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/yield-insights",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/study",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/checkpoints",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/analyses",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/audit",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/events",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/yield-insights.xlsx",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/study.csv",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/curves",
+    "method": "GET",
+    "request": null,
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "compare",
+    "method": "POST",
+    "request": {},
+    "status": 403,
+    "error": {
+      "code": "FORBIDDEN",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/Private",
+    "method": "GET",
+    "request": null,
+    "status": 404,
+    "error": {
+      "code": "NOT_FOUND",
+      "ok": false
+    }
+  },
+  {
+    "path": "recipes/X-138235bb3c523a772a29@1",
+    "method": "GET",
+    "request": null,
+    "status": 404,
+    "error": {
+      "code": "NOT_FOUND",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/recipes",
+    "method": "GET",
+    "request": null,
+    "status": 404,
+    "error": {
+      "code": "NOT_FOUND",
+      "ok": false
+    }
+  },
+  {
+    "path": "runs/A/inline.csv",
+    "method": "POST",
+    "request": {
+      "step": "M15.08",
+      "metric": "loss_obs"
+    },
+    "status": 200,
+    "reply": {
+      "bytes": 11910
+    }
+  },
+  {
+    "path": "recipe-commands",
+    "method": "POST",
+    "request": {
+      "id": "e148a85cdab3477e8715589aa618bbc2",
+      "op": "RETIRE_RECIPE",
+      "target": "X-138235bb3c523a772a29@1",
+      "expected_rev": 1,
+      "reason": "등록 공정 비교",
+      "args": {}
+    },
+    "status": 200,
+    "reply": {
+      "code": "OK",
+      "command_id": "e148a85cdab3477e8715589aa618bbc2",
+      "library_rev": 5,
+      "new_rev": 2,
+      "ok": true,
+      "recipe": {
+        "author": "ENGR",
+        "base": "P-M15.05@1",
+        "capability_ref": "MET@1",
+        "category": "EXPERIMENTAL",
+        "condition_hash": "9d1892d81ce319b6d0582b6cb406e742dfbd1b74f0c631061f606447c92e0861",
+        "content_hash": "838e335b39a8d21e15293fa839108f2674b31a3d848146891e6939b814e11651",
+        "created_at": "2026-12-28T13:56:18.602684+00:00",
+        "device_id": "NMOS_01",
+        "diff": {
+          "finish_s": 125,
+          "main_s": 99
+        },
+        "draft": "D-7f3b482f275549c2950fe96e4ac09427",
+        "effective_parameters": {
+          "bias_V": 100,
+          "finish_s": 125,
+          "main_s": 99,
+          "pressure_mTorr": 40,
+          "rf_W": 300
+        },
+        "family": "X-138235bb3c523a772a29",
+        "id": "X-138235bb3c523a772a29@1",
+        "master_rev": "c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed",
+        "model": "PARAMETRIC@1",
+        "name": "D-7f3b482f275549c2950fe96e4ac09427",
+        "policy": "EXPERIMENTAL_AUTO",
+        "por_recipe_id": "P-M15.05@1",
+        "reason": "등록 공정 비교",
+        "recipe_schema_version": "NMOS_01.controls@1",
+        "released_at": "2026-12-28T13:56:18.644057+00:00",
+        "released_by": "ENGR",
+        "retired_at": "2026-12-28T13:56:22.182671+00:00",
+        "retired_by": "ENGR",
+        "rev": 2,
+        "review_reason": null,
+        "revision": 1,
+        "schema_hash": "07185b373a0570fd044236ae6071695f5c3da3124678ff63cbb37754a9e3c829",
+        "scope": "SHARED",
+        "status": "RETIRED",
+        "step_id": "M15.05",
+        "supersedes": null,
+        "supported_tools": [
+          "MET-01"
+        ],
+        "updated_at": "2026-12-28T13:56:18.622334+00:00",
+        "validated_at": "2026-12-28T13:56:18.622334+00:00",
+        "validated_hash": "feeae49edf49ccdeaed73636ad0d3466202a0dc0fea70b79a6c597fcee473b00"
+      }
+    }
+  }
+]

@@ -29,3 +29,36 @@ ADMIN 계정으로 로그인한 뒤 상단 **테스트 이력 관리**를 연다
 Lot을 개별 삭제하면 해당 Lot에 연결된 개인 초안도 삭제한다. 운전을 삭제하면 그 운전에서 모든 계정이 저장한 초안과 템플릿도 삭제한다.
 
 목록을 연 뒤 다른 사용자가 대상을 변경하면 삭제를 중단한다. 창을 다시 열어 최신 목록을 확인한다. 삭제한 데이터 복구에는 삭제 전 백업이 필요하다.
+
+## 공통 RMS 적용과 계정 범위
+
+서버를 정지하고 **기존 버전에서** 전체 백업과 해시를 먼저 보관한다. 아래에서 백업과 복원 대상은 아직 존재하지 않는 파일 경로로 지정한다. 실 DB를 직접 이관하기 전에 새 버전에서 복사본을 점검할 수 있다.
+
+```bash
+uv run main.py --db virfab.db backup /path/to/before-rms.db
+# 새 버전으로 전환한 뒤
+uv run python -m tools.rms_migration_check /path/to/before-rms.db
+uv run main.py --db /path/to/verify.db restore /path/to/before-rms.db
+uv run main.py --db /path/to/verify.db check
+```
+
+Store가 DB를 열 때 SQLite v1에 다음 테이블과 인덱스를 없을 때만 추가한다. 원본 Master·계정·기존 Run·물성·측정 테이블은 이관 단계에서 다시 쓰지 않는다. 적용 후 서버 재시작 시 종전과 같이 자동 운전은 일시 정지된다.
+
+| 테이블 | 범위와 복구 단위 |
+|---|---|
+| research_profiles | actor에 고정된 연구 영역 |
+| recipe_assets | (scope,id) 기본키, 문서·계열·상태·조건 해시. RELEASED 조건은 영역별 유일 |
+| recipe_events | 증가 순번, 시각, op, 작업자, 사유와 대상 문서 또는 활성화 근거 |
+| recipe_commands | (scope,actor,id)와 요청 해시, HTTP 상태 및 응답 |
+
+운전별 고정값은 runs.state의 rms에 저장된다. 전체 DB를 함께 백업한다. CHECKPOINT와 FORK는 공통 자산 백업을 대신하지 않는다. Lot·Run 이력 삭제는 공통 등록 및 초안을 제거하지 않는다. 롤백은 이전 코드와 변경 전 백업을 별도 경로에 복원해 수행한다. 새 자산이 있는 DB를 이전 코드로 열지 않는다.
+
+외부 계정에는 **반드시 --research-scope를 지정**한다. 기존 계정과 옵션이 없는 계정은 일반 내부 계정이다. 같은 actor로 재발급하면 기존 토큰과 프로필이 교체되므로 재발급할 때도 이 옵션을 유지한다. ADMIN과 제한 프로필은 겸할 수 없다. 실제 토큰을 저장소에 남기지 않는다.
+
+```bash
+uv run main.py account eng1 ENGR --research-scope SHARED
+uv run main.py account eco1 ECO --research-scope SHARED
+uv run main.py account op1 OP --research-scope SHARED
+```
+
+SHARED는 기본 공통 연구 영역이다. 다른 평가에는 독립된 이름을 사용하고 ADMIN이 같은 scope의 Run을 만들어 준다. REVIEW_로 시작하면 별도 EQ가 검토한다. 예를 들어 REVIEW_LAB의 ENGR와 EQ를 서로 다른 actor로 발급한다. 그 외 영역의 ENGR는 유효한 설정을 직접 등록한다. STANDARD는 시스템 예약 영역이다. 제한 계정의 외부 연동은 [공개 계약](RESEARCH_API.md)만 허용한다. 운영자와 평가용 데이터의 완전 분리가 필요하면 DB와 서버도 분리한다.

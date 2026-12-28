@@ -98,6 +98,7 @@ def finish(engine, job, index):
             schedule(state, state["ms"], 20, "WAFER_END", job["id"], uid)
         elif dst in CHAMBERS:
             name, seconds = engine.master.timing[job["tool"]]["stages"][CHAMBERS.index(dst)][0]
+            seconds = job["params"].get(name.lower()+"_s", seconds)
             operation(state, job, dst, name, seconds * 1000, uid)
         else:
             name, duration = HANDLING[dst]

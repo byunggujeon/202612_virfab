@@ -283,7 +283,7 @@ function renderTrials() {
     msg = "MES에서 선행 상태를 계산한 뒤 신청하세요.";
   else if (!can("APPLY_LOT")) msg = "새 신청은 ENGR 권한이 필요합니다.";
   else if (state.status === "CLOSED") msg = "종료된 운전입니다.";
-  $("trialPriorBox").hidden = profile !== "M15";
+  $("trialPriorBox").hidden = !!state.rms || profile !== "M15";
   const prior = fresh
     ? profile === "M15" && $("trialPrior").value
     : l?.snapshot?.prior;

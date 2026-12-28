@@ -52,7 +52,7 @@ def load_boat(master, asset, lot, job):
     if job["step"] == "M21.01":
         job["profile"] = (
             "INITIAL_400C"
-            if job["params"].get("temp_C", "400") == "400"
+            if float(job["params"].get("temp_C", 400)) == 400
             else f"UNIFORM_{job['params']['temp_C']}C"
         )
     for entry in boat:

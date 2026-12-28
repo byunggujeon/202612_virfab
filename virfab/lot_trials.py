@@ -33,6 +33,13 @@ def pending(state, lot, step):
     )
 
 
+def pin(master,rows):
+    if hasattr(master,"enabled"):
+        for row in rows:
+            doc=master.enabled[row["recipe"]]
+            row.update(content_hash=doc["content_hash"],condition_hash=doc["condition_hash"])
+
+
 def terms(rows):
     return {(row["step"], uid): row["recipe"] for row in rows for uid in row["target"]}
 
@@ -129,6 +136,7 @@ def submit(engine, cmd, actor):
         require(name not in state["lots"], "EXISTS", 409)
         slots = {f"{name}-W{i:02}": i for i in range(1, cfg["qty"] + 1)}
         prior = cfg.get("prior")
+        require(not prior or "rms" not in state, "P2_REQUIRED")
         require(
             "prior" not in cfg or (cfg["plan_rev"] == "M15" and prior in ("FW-01", "FW-02")),
             "INVALID_PLAN",
@@ -180,6 +188,7 @@ def submit(engine, cmd, actor):
             seen.add((step, uid))
         gates.add(gate(lot, step))
         rows.append(dict(row, lot=name))
+    pin(m,rows)
     exp = {
         "id": cmd["target"],
         "pi": actor,
@@ -318,6 +327,8 @@ def issue(engine, lot, exp, actor, retained=(), changed=None):
         issuance.check_tools(s, job["tools"])
         key = f"{exp['id']}/{job['id']}/R{i}@{exp['plan_rev']}"
         recipe, params = m.recipe(step, {step: row["recipe"]}, s.get("settings"))
+        if "rms" in s:
+            require(all(row[k]==m.enabled[recipe][k] for k in ("content_hash","condition_hash")),"DRAFT_CHANGED",409)
         s["eps"][key] = {
             "id": key,
             "issue": exp["id"],
@@ -468,7 +479,8 @@ def cleared(state, lot):
         for row, key in zip(e["rows"], e["rights"]):
             eps = state["eps"][key]
             if (
-                eps["step"] != row["step"]
+                ("rms" in state and (eps["content_hash"] != row["content_hash"] or eps["condition_hash"] != row["condition_hash"]))
+                or eps["step"] != row["step"]
                 or eps["recipe"] != row["recipe"]
                 or set(eps["slot_map"]) != set(row["target"])
             ):

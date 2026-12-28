@@ -299,7 +299,7 @@ def statistics(db, s, filters, ms):
         "run": s["id"],
         "master_rev": s["master_rev"],
         "base_model": s["model"],
-        "model": s.get("response", s["model"]),
+        "model": s.get("rms",{}).get("model") or s.get("response", s["model"]),
         **({"settings": s["settings"]} if "settings" in s else {}),
         "as_of_ms": ms,
         "filters": filters,

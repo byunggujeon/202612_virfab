@@ -37,6 +37,7 @@ def preview(s, master, q):
         route = master.flows[spec["profile"]]
         prior = spec["prior"]
         slots = {f"W{i:02}": i for i in range(1, spec["qty"] + 1)}
+    require(not prior or "rms" not in s, "P2_REQUIRED")
     factors = q["factors"]
     require(
         isinstance(factors, dict)

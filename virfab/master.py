@@ -215,6 +215,11 @@ class Master:
             )
 
     def recipe(self, step, changes, settings=None):
+        if hasattr(self, "enabled"):
+            revision = changes.get(step, self.steps[step]["recipe"])
+            record = self.enabled[revision]
+            check(record["step_id"] == step, revision)
+            return revision, dict(record["effective_parameters"])
         recipe = self.recipes[self.steps[step]["recipe"]]
         params = dict(pair.split("=") for pair in recipe["setting"].split(";") if "=" in pair)
         revision = changes.get(step, recipe["id"])

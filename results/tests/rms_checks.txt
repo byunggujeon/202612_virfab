@@ -1,0 +1,354 @@
+base b6de19ee63782ec05df5f9a45ecdcc05db6de7a1
+build a8d8de35c64733bd
+master c2883671335f6814bab2b54cd92c79651c3b7a4f88bd601bfea5ad339134c2ed
+PARAMETRIC@1 NMOS_01.controls@1
+python -m unittest discover -v
+test_all_conditions_in_one_lot (tests.test_conditions.ConditionTests.test_all_conditions_in_one_lot) ... ok
+test_catalog_is_bounded_and_single_factor (tests.test_conditions.ConditionTests.test_catalog_is_bounded_and_single_factor) ... ok
+test_linked_catalog (tests.test_conditions.ConditionTests.test_linked_catalog) ... ok
+test_p2_only_allows_reference_and_select (tests.test_conditions.ConditionTests.test_p2_only_allows_reference_and_select) ... ok
+test_physical_conditions_reach_the_response_model (tests.test_conditions.ConditionTests.test_physical_conditions_reach_the_response_model) ... ok
+test_revisions_preserve_limits_and_reject_unknown_settings (tests.test_conditions.ConditionTests.test_revisions_preserve_limits_and_reject_unknown_settings) ... ok
+test_strip_catalog (tests.test_conditions.ConditionTests.test_strip_catalog) ... ok
+test_analysis_published_only (tests.test_design.DesignTests.test_analysis_published_only) ... ok
+test_copy_verified_module_output (tests.test_design.DesignTests.test_copy_verified_module_output) ... ok
+test_empty_then_install_and_reopen (tests.test_design.DesignTests.test_empty_then_install_and_reopen) ... ok
+test_full_flow_with_replaced_equipment (tests.test_design.DesignTests.test_full_flow_with_replaced_equipment) ... ok
+test_mid_module_and_compound_split (tests.test_design.DesignTests.test_mid_module_and_compound_split) ... ok
+test_rail_and_guards (tests.test_design.DesignTests.test_rail_and_guards) ... ok
+test_robot_interruption (tests.test_design.DesignTests.test_robot_interruption) ... ok
+test_deadline_omit_clear_and_audit (tests.test_dispatch.DispatchTests.test_deadline_omit_clear_and_audit) ... ok
+test_default_and_validation (tests.test_dispatch.DispatchTests.test_default_and_validation) ... ok
+test_dispatch_order_and_first_actual_job (tests.test_dispatch.DispatchTests.test_dispatch_order_and_first_actual_job) ... ok
+test_loaded_q_does_not_trigger_stale_alarm (tests.test_dispatch.DispatchTests.test_loaded_q_does_not_trigger_stale_alarm) ... ok
+test_permissions_and_stale (tests.test_dispatch.DispatchTests.test_permissions_and_stale) ... ok
+test_priority_does_not_interrupt_work_or_erase_holds (tests.test_dispatch.DispatchTests.test_priority_does_not_interrupt_work_or_erase_holds) ... ok
+test_q_warning_and_inclusive_limit (tests.test_dispatch.DispatchTests.test_q_warning_and_inclusive_limit) ... ok
+test_both_levels_match_existing_results (tests.test_electrical.ElectricalTests.test_both_levels_match_existing_results) ... ok
+test_hold_without_numeric_results (tests.test_electrical.ElectricalTests.test_hold_without_numeric_results) ... ok
+test_waiting_and_partial_yield (tests.test_electrical.ElectricalTests.test_waiting_and_partial_yield) ... ok
+test_workbook (tests.test_electrical.ElectricalTests.test_workbook) ... ok
+test_conflict_rolls_back_submission_and_joint_binding (tests.test_engineer.EngineerTests.test_conflict_rolls_back_submission_and_joint_binding) ... ok
+test_existing_incomplete_requests_resume_without_resubmission (tests.test_engineer.EngineerTests.test_existing_incomplete_requests_resume_without_resubmission) ... ok
+test_legacy_tokens_keep_identity_and_other_roles (tests.test_engineer.EngineerTests.test_legacy_tokens_keep_identity_and_other_roles) ... ok
+test_lot_auto_allocation_requires_owner_then_eco (tests.test_engineer.EngineerTests.test_lot_auto_allocation_requires_owner_then_eco) ... ok
+test_booking_cost_preserves_calendar_and_prefers_clear_queue (tests.test_fab.FabTests.test_booking_cost_preserves_calendar_and_prefers_clear_queue) ... ok
+test_boundary_and_future_release (tests.test_fab.FabTests.test_boundary_and_future_release) ... ok
+test_legacy_migration_does_not_cancel_service_or_clear_override (tests.test_fab.FabTests.test_legacy_migration_does_not_cancel_service_or_clear_override) ... ok
+test_proactive_buffer_requires_real_pressure_and_respects_holds (tests.test_fab.FabTests.test_proactive_buffer_requires_real_pressure_and_respects_holds) ... ok
+test_profiles_limits_and_reset (tests.test_fab.FabTests.test_profiles_limits_and_reset) ... ok
+test_shared_wait_is_not_doubled_and_excludes_transit_and_holds (tests.test_fab.FabTests.test_shared_wait_is_not_doubled_and_excludes_transit_and_holds) ... ok
+test_wait_and_utilization (tests.test_fab.FabTests.test_wait_and_utilization) ... ok
+test_wip_carry_and_legacy_time (tests.test_fab.FabTests.test_wip_carry_and_legacy_time) ... ok
+test_dummy_limit_and_replacement (tests.test_handoff.HandoffTests.test_dummy_limit_and_replacement) ... ok
+test_legacy_auto_shipment (tests.test_handoff.HandoffTests.test_legacy_auto_shipment) ... ok
+test_legacy_dry_times (tests.test_handoff.HandoffTests.test_legacy_dry_times) ... ok
+test_scope_and_hold_during_exit (tests.test_handoff.HandoffTests.test_scope_and_hold_during_exit) ... ok
+test_partial_cleanup_and_restart (tests.test_history.HistoryTests.test_partial_cleanup_and_restart) ... ok
+test_roles_confirmation_and_conflicts (tests.test_history.HistoryTests.test_roles_confirmation_and_conflicts) ... ok
+test_selected_all_and_atomic_rollback (tests.test_history.HistoryTests.test_selected_all_and_atomic_rollback) ... ok
+test_balanced_and_capacity (tests.test_improvement.Improvement.test_balanced_and_capacity) ... ok
+test_compare_real_tool_history_with_neutral_screen (tests.test_improvement.Improvement.test_compare_real_tool_history_with_neutral_screen) ... ok
+test_execution_verification (tests.test_improvement.Improvement.test_execution_verification) ... ok
+test_full_route (tests.test_improvement.Improvement.test_full_route) ... ok
+test_guardrails (tests.test_improvement.Improvement.test_guardrails) ... ok
+test_read_only_cohort (tests.test_improvement.Improvement.test_read_only_cohort) ... ok
+test_screen_export_constraints (tests.test_improvement.Improvement.test_screen_export_constraints) ... ok
+test_pm_history (tests.test_inline.InlineQualityTests.test_pm_history) ... ok
+test_retry_and_correct_as_of (tests.test_inline.InlineQualityTests.test_retry_and_correct_as_of) ... ok
+test_site_weighting_and_exclusions (tests.test_inline.InlineQualityTests.test_site_weighting_and_exclusions) ... ok
+test_spc_and_missing_visit (tests.test_inline.InlineQualityTests.test_spc_and_missing_visit) ... ok
+test_bad_filters (tests.test_inline.InlineTests.test_bad_filters) ... ok
+test_catalog (tests.test_inline.InlineTests.test_catalog) ... ok
+test_chamber_path (tests.test_inline.InlineTests.test_chamber_path) ... ok
+test_recent_period_uses_publication_cutoff (tests.test_inline.InlineTests.test_recent_period_uses_publication_cutoff) ... ok
+test_saved_versions_and_export (tests.test_inline.InlineTests.test_saved_versions_and_export) ... ok
+test_time_scope_and_experiment (tests.test_inline.InlineTests.test_time_scope_and_experiment) ... ok
+test_as_of (tests.test_insights.InsightsTests.test_as_of) ... ok
+test_combined (tests.test_insights.InsightsTests.test_combined) ... ok
+test_experiment (tests.test_insights.InsightsTests.test_experiment) ... ok
+test_overlapping_failures (tests.test_insights.InsightsTests.test_overlapping_failures) ... ok
+test_permutation (tests.test_insights.InsightsTests.test_permutation) ... ok
+test_units_and_pm (tests.test_insights.InsightsTests.test_units_and_pm) ... ok
+test_workbook (tests.test_insights.InsightsTests.test_workbook) ... ok
+test_all_trials_must_issue (tests.test_intake.IntakeTests.test_all_trials_must_issue) ... ok
+test_automatic_split_counts_roots (tests.test_intake.IntakeTests.test_automatic_split_counts_roots) ... ok
+test_backup_and_branch (tests.test_intake.IntakeTests.test_backup_and_branch) ... ok
+test_blocked_lot_does_not_stall_others (tests.test_intake.IntakeTests.test_blocked_lot_does_not_stall_others) ... ok
+test_cancelled_experiment_never_releases_silently (tests.test_intake.IntakeTests.test_cancelled_experiment_never_releases_silently) ... ok
+test_common_plan_and_manual_override (tests.test_intake.IntakeTests.test_common_plan_and_manual_override) ... ok
+test_delete_pending_and_history (tests.test_intake.IntakeTests.test_delete_pending_and_history) ... ok
+test_existing_first_wip_and_partial_batch (tests.test_intake.IntakeTests.test_existing_first_wip_and_partial_batch) ... ok
+test_finite_cadence_and_collisions (tests.test_intake.IntakeTests.test_finite_cadence_and_collisions) ... ok
+test_limits_roles_and_atomicity (tests.test_intake.IntakeTests.test_limits_roles_and_atomicity) ... ok
+test_max_clock_idle_and_rearm (tests.test_intake.IntakeTests.test_max_clock_idle_and_rearm) ... ok
+test_paused_and_stopped_timer (tests.test_intake.IntakeTests.test_paused_and_stopped_timer) ... ok
+test_zero_initial_and_timing_validation (tests.test_intake.IntakeTests.test_zero_initial_and_timing_validation) ... ok
+test_acceptance (tests.test_issuance.IssueTests.test_acceptance) ... ok
+test_exclusive_cancel (tests.test_issuance.IssueTests.test_exclusive_cancel) ... ok
+test_joint_expiry_and_conflict (tests.test_issuance.IssueTests.test_joint_expiry_and_conflict) ... ok
+test_reissue_rechecks_equipment (tests.test_issuance.IssueTests.test_reissue_rechecks_equipment) ... ok
+test_return_unlocks (tests.test_issuance.IssueTests.test_return_unlocks) ... ok
+test_shared_rights_and_qualification (tests.test_issuance.IssueTests.test_shared_rights_and_qualification) ... ok
+test_conflict_and_shared_execution (tests.test_lot_trials.TrialTests.test_conflict_and_shared_execution) ... ok
+test_expiry_and_cancel_during_wait (tests.test_lot_trials.TrialTests.test_expiry_and_cancel_during_wait) ... ok
+test_full_overlapping (tests.test_lot_trials.TrialTests.test_full_overlapping) ... ok
+test_history_and_fork_keep_issued_conditions_separate (tests.test_lot_trials.TrialTests.test_history_and_fork_keep_issued_conditions_separate) ... ok
+test_legacy_eps_and_alternate_issuer_protected (tests.test_lot_trials.TrialTests.test_legacy_eps_and_alternate_issuer_protected) ... ok
+test_lot_p2 (tests.test_lot_trials.TrialTests.test_lot_p2) ... ok
+test_midrun_gate_and_resume (tests.test_lot_trials.TrialTests.test_midrun_gate_and_resume) ... ok
+test_mixed_batch (tests.test_lot_trials.TrialTests.test_mixed_batch) ... ok
+test_new_lot_atomic_and_roles (tests.test_lot_trials.TrialTests.test_new_lot_atomic_and_roles) ... ok
+test_newly_issued_visit_is_immutable (tests.test_lot_trials.TrialTests.test_newly_issued_visit_is_immutable) ... ok
+test_censored_summary_and_backup_integrity (tests.test_monitoring.MonitoringTests.test_censored_summary_and_backup_integrity) ... ok
+test_checkpoint_rejections (tests.test_monitoring.MonitoringTests.test_checkpoint_rejections) ... ok
+test_cleanup_is_local (tests.test_monitoring.MonitoringTests.test_cleanup_is_local) ... ok
+test_exclusion_preserves_plan (tests.test_monitoring.MonitoringTests.test_exclusion_preserves_plan) ... ok
+test_fork_active_job_and_restore (tests.test_monitoring.MonitoringTests.test_fork_active_job_and_restore) ... ok
+test_full_utilization (tests.test_monitoring.MonitoringTests.test_full_utilization) ... ok
+test_remeasure_in_coverage (tests.test_monitoring.MonitoringTests.test_remeasure_in_coverage) ... ok
+test_statistics_and_versions (tests.test_monitoring.MonitoringTests.test_statistics_and_versions) ... ok
+test_unmatched_eps_is_quarantined (tests.test_monitoring.MonitoringTests.test_unmatched_eps_is_quarantined) ... ok
+test_usage_and_interruptions (tests.test_monitoring.MonitoringTests.test_usage_and_interruptions) ... ok
+test_capability_and_censoring (tests.test_optimization.OptimizationTests.test_capability_and_censoring) ... ok
+test_confirmations_and_unrelated_lots (tests.test_optimization.OptimizationTests.test_confirmations_and_unrelated_lots) ... ok
+test_execution_grouping_comparison_and_export (tests.test_optimization.OptimizationTests.test_execution_grouping_comparison_and_export) ... ok
+test_existing_conflict_stale_and_started (tests.test_optimization.OptimizationTests.test_existing_conflict_stale_and_started) ... ok
+test_factorial_balance_capacity_and_repeatability (tests.test_optimization.OptimizationTests.test_factorial_balance_capacity_and_repeatability) ... ok
+test_spc_limits_missing_and_alarm (tests.test_optimization.OptimizationTests.test_spc_limits_missing_and_alarm) ... ok
+test_versioned_strip_inputs_and_response (tests.test_optimization.OptimizationTests.test_versioned_strip_inputs_and_response) ... ok
+test_dynamic_four_lots (tests.test_p2.P2Tests.test_dynamic_four_lots) ... ok
+test_groups_retry_and_asof (tests.test_p2.P2Tests.test_groups_retry_and_asof) ... ok
+test_roles_and_residue (tests.test_p2.P2Tests.test_roles_and_residue) ... ok
+test_boundaries_and_interactions (tests.test_parametric.ModelTests.test_boundaries_and_interactions) ... ok
+test_physical_chain (tests.test_parametric.ModelTests.test_physical_chain) ... ok
+test_por_and_identity (tests.test_parametric.ModelTests.test_por_and_identity) ... ok
+test_tool_dispersion (tests.test_parametric.ModelTests.test_tool_dispersion) ... ok
+test_inspection_order_and_gate (tests.test_planning.PlanningTests.test_inspection_order_and_gate) ... ok
+test_invalid_partitions_and_rollback (tests.test_planning.PlanningTests.test_invalid_partitions_and_rollback) ... ok
+test_master_scope_edit (tests.test_planning.PlanningTests.test_master_scope_edit) ... ok
+test_p2_same_parent (tests.test_planning.PlanningTests.test_p2_same_parent) ... ok
+test_plan_stop_and_release (tests.test_planning.PlanningTests.test_plan_stop_and_release) ... ok
+test_published_repeat_and_history_cleanup (tests.test_planning.PlanningTests.test_published_repeat_and_history_cleanup) ... ok
+test_spare_group_is_independent (tests.test_planning.PlanningTests.test_spare_group_is_independent) ... ok
+test_three_groups_and_extra_wash (tests.test_planning.PlanningTests.test_three_groups_and_extra_wash) ... ok
+test_uid_gas_and_repeat (tests.test_planning.PlanningTests.test_uid_gas_and_repeat) ... ok
+test_approval_scope (tests.test_production.ProductionTests.test_approval_scope) ... ok
+test_automatic_pm_once (tests.test_production.ProductionTests.test_automatic_pm_once) ... ok
+test_default_pm_all_tools_and_legacy_stalled_run (tests.test_production.ProductionTests.test_default_pm_all_tools_and_legacy_stalled_run) ... ok
+test_detour_respects_hold_and_priority (tests.test_production.ProductionTests.test_detour_respects_hold_and_priority) ... ok
+test_full_manual_stocker_alert_and_clear (tests.test_production.ProductionTests.test_full_manual_stocker_alert_and_clear) ... ok
+test_legacy_pm_required_without_a_clock_event (tests.test_production.ProductionTests.test_legacy_pm_required_without_a_clock_event) ... ok
+test_non_metal_pm_at_limit_and_before_next_batch (tests.test_production.ProductionTests.test_non_metal_pm_at_limit_and_before_next_batch) ... ok
+test_pm_needs_eq_and_respects_bookings (tests.test_production.ProductionTests.test_pm_needs_eq_and_respects_bookings) ... ok
+test_protected_bookings (tests.test_production.ProductionTests.test_protected_bookings) ... ok
+test_scanned_split_and_resume (tests.test_production.ProductionTests.test_scanned_split_and_resume) ... ok
+test_service_inspection_and_furnace_before_clean (tests.test_production.ProductionTests.test_service_inspection_and_furnace_before_clean) ... ok
+test_cluster_matches_intervals (tests.test_pvd.PvdTests.test_cluster_matches_intervals) ... ok
+test_all_inline_steps_including_m18 (tests.test_realism.RealismTests.test_all_inline_steps_including_m18) ... ok
+test_approved_rewash (tests.test_realism.RealismTests.test_approved_rewash) ... ok
+test_bias_drift_pm (tests.test_realism.RealismTests.test_bias_drift_pm) ... ok
+test_fleet_and_roles (tests.test_realism.RealismTests.test_fleet_and_roles) ... ok
+test_inline_retry_and_coverage (tests.test_realism.RealismTests.test_inline_retry_and_coverage) ... ok
+test_manual_repair_invalidates_timer (tests.test_realism.RealismTests.test_manual_repair_invalidates_timer) ... ok
+test_optional_review (tests.test_realism.RealismTests.test_optional_review) ... ok
+test_random_failure_restart_and_qa (tests.test_realism.RealismTests.test_random_failure_restart_and_qa) ... ok
+test_same_seed_real_readings (tests.test_realism.RealismTests.test_same_seed_real_readings) ... ok
+test_expired_q_during_qa_review (tests.test_recovery.RecoveryTests.test_expired_q_during_qa_review) ... ok
+test_progress_and_disposition (tests.test_recovery.RecoveryTests.test_progress_and_disposition) ... ok
+test_q_lower_bound (tests.test_recovery.RecoveryTests.test_q_lower_bound) ... ok
+test_reproducible_physical_bytes (tests.test_recovery.RecoveryTests.test_reproducible_physical_bytes) ... ok
+test_edit_add_cancel_and_original_eps (tests.test_research.Research.test_edit_add_cancel_and_original_eps) ... ok
+test_full_report_exports_and_time_bound (tests.test_research.Research.test_full_report_exports_and_time_bound) ... ok
+test_inflight_guard_and_historical_coverage (tests.test_research.Research.test_inflight_guard_and_historical_coverage) ... ok
+test_linked_causality_and_por (tests.test_research.Research.test_linked_causality_and_por) ... ok
+test_linked_defaults_and_limits (tests.test_research.Research.test_linked_defaults_and_limits) ... ok
+test_only_numeric_observations_enter_statistics (tests.test_research.Research.test_only_numeric_observations_enter_statistics) ... ok
+test_roles_rollback_and_return (tests.test_research.Research.test_roles_rollback_and_return) ... ok
+test_shared_withdrawal_is_detach (tests.test_research.Research.test_shared_withdrawal_is_detach) ... ok
+test_approved_rewash (tests.test_rms.RecipeTests.test_approved_rewash) ... ok
+test_boundaries_and_doe (tests.test_rms.RecipeTests.test_boundaries_and_doe) ... ok
+test_catalog_and_classification (tests.test_rms.RecipeTests.test_catalog_and_classification) ... ok
+test_draft_concurrency (tests.test_rms.RecipeTests.test_draft_concurrency) ... ok
+test_fork_restore (tests.test_rms.RecipeTests.test_fork_restore) ... ok
+test_full_process_controls_and_timing (tests.test_rms.RecipeTests.test_full_process_controls_and_timing) ... ok
+test_incompatible_bindings (tests.test_rms.RecipeTests.test_incompatible_bindings) ... ok
+test_measurement_and_exception (tests.test_rms.RecipeTests.test_measurement_and_exception) ... ok
+test_review_policy (tests.test_rms.RecipeTests.test_review_policy) ... ok
+test_validation (tests.test_rms.RecipeTests.test_validation) ... ok
+test_wip_revision (tests.test_rms.RecipeTests.test_wip_revision) ... ok
+test_conflicts (tests.test_sorting.SortingTests.test_conflicts) ... ok
+test_resume_after_transfer_and_history (tests.test_sorting.SortingTests.test_resume_after_transfer_and_history) ... ok
+test_acceptance (tests.test_transport.TransportTests.test_acceptance) ... ok
+test_cancel_before_pickup (tests.test_transport.TransportTests.test_cancel_before_pickup) ... ok
+test_cleanup (tests.test_transport.TransportTests.test_cleanup) ... ok
+test_fail_before_pickup_and_resume_from_storage (tests.test_transport.TransportTests.test_fail_before_pickup_and_resume_from_storage) ... ok
+test_legacy_loaded_run (tests.test_transport.TransportTests.test_legacy_loaded_run) ... ok
+test_separate_rail_interruptions (tests.test_transport.TransportTests.test_separate_rail_interruptions) ... ok
+test_batch_missing_slot_rolls_back (tests.test_workspace.WorkspaceTests.test_batch_missing_slot_rolls_back) ... ok
+test_batch_stale_draft_rolls_back_then_consumes (tests.test_workspace.WorkspaceTests.test_batch_stale_draft_rolls_back_then_consumes) ... ok
+test_change_events_are_uid_specific (tests.test_workspace.WorkspaceTests.test_change_events_are_uid_specific) ... ok
+test_common_plan_and_missing_snapshot (tests.test_workspace.WorkspaceTests.test_common_plan_and_missing_snapshot) ... ok
+test_hold_and_release (tests.test_workspace.WorkspaceTests.test_hold_and_release) ... ok
+test_private_and_versioned (tests.test_workspace.WorkspaceTests.test_private_and_versioned) ... ok
+test_route_and_published_events (tests.test_workspace.WorkspaceTests.test_route_and_published_events) ... ok
+test_uid_through_split_and_merge (tests.test_workspace.WorkspaceTests.test_uid_through_split_and_merge) ... ok
+test_full_lot_can_pass_without_bypassing_die_limits (tests.test_yield_model.YieldModelTests.test_full_lot_can_pass_without_bypassing_die_limits) ... ok
+test_legacy_snapshot_fork_and_new_run_are_independent (tests.test_yield_model.YieldModelTests.test_legacy_snapshot_fork_and_new_run_are_independent) ... ok
+test_process_window_across_seeds (tests.test_yield_model.YieldModelTests.test_process_window_across_seeds) ... ok
+
+----------------------------------------------------------------------
+Ran 193 tests in 227.727s
+
+OK
+PASS RMS browser X-aea219adde04050c6a13@1
+PASS client X-20ef25a17c2f977ec0eb@1 4 2
+tests.rms_http PASS X-138235bb3c523a772a29@1
+A subsequent X-138235bb3c523a772a29@2
+tools.rms_migration_check (copy)
+PASS {'runs': 2, 'catalog': 0, 'commands': 41, 'events': 38782, 'physical': 4803, 'samples': 2801, 'audit': 89, 'accounts': 1, 'checkpoints': 0, 'analyses': 0, 'notebook': 0}
+FULL L 4 wafers seed 101, POR only
+A F08-UID@2 PARAMETRIC@1 {'bins': Counter({'FAIL': 1610, 'PASS': 874}), 'valid': 2484, 'yield_ratio': 0.35185185185185186} DONE 52
+Legacy F08-UID@2 None {'bins': Counter({'FAIL': 1610, 'PASS': 874}), 'valid': 2484, 'yield_ratio': 0.35185185185185186} DONE 52
+tests.acceptance --browser --reference --install --endurance
+AT-001 PASS
+AT-006 PASS
+AT-007 PASS
+AT-008 PASS
+AT-018 PASS
+AT-016 PASS
+AT-056 PASS
+AT-057 PASS
+AT-058 PASS
+AT-068 PASS
+AT-069 PASS
+AT-070 PASS
+AT-002 PASS
+AT-003 PASS
+AT-005 PASS
+AT-028 PASS
+AT-076 PASS
+AT-077 PASS
+AT-031 PASS
+AT-078 PASS
+AT-030 PASS
+AT-037 PASS
+AT-032 PASS
+AT-040 PASS
+AT-067 PASS
+AT-004 PASS
+AT-011 PASS
+AT-033 PASS
+AT-023 PASS
+AT-024 PASS
+AT-015 PASS
+AT-020 PASS
+AT-041 PASS
+AT-013 PASS
+AT-017 PASS
+AT-019 PASS
+AT-029 PASS
+AT-045 PASS
+AT-044 PASS
+AT-052 PASS
+AT-051 PASS
+AT-048 PASS
+AT-049 PASS
+AT-050 PASS
+AT-088 PASS
+AT-047 PASS
+AT-036 PASS
+AT-034 PASS
+AT-035 PASS
+AT-087 PASS
+AT-039 PASS
+AT-038 PASS
+AT-014 PASS
+AT-071 PASS
+AT-059 PASS
+AT-010 PASS
+AT-012 PASS
+AT-022 PASS
+AT-042 PASS
+AT-043 PASS
+AT-046 PASS
+AT-027 PASS
+AT-054 PASS
+AT-089 PASS
+AT-074 PASS
+AT-072 PASS
+AT-073 PASS
+AT-075 PASS
+AT-090 PASS
+AT-084 PASS
+AT-082 PASS
+AT-009 PASS
+AT-021 PASS
+AT-079 PASS
+AT-025 PASS
+AT-026 PASS
+AT-060 PASS
+AT-061 PASS
+AT-062 PASS
+AT-063 PASS
+AT-064 PASS
+AT-065 PASS
+AT-066 PASS
+AT-083 PASS
+AT-085 PASS
+AT-086 PASS
+AT-053 PASS
+AT-055 FAIL [[9.7986, []], [13.2986, ["ION"]]]
+AT-081 PASS
+FULL 1 6294 {"PM":3,"PORT_FULL":13,"RUNNING":4,"UNIT_BUSY":1}
+FULL 2 12537 {"MOVING":1,"PORT_FULL":13,"RUNNING":7,"UNIT_BUSY":1}
+FULL 3 24010 {"PORT_FULL":10,"RUNNING":10,"UNIT_BUSY":3}
+FULL 4 35851 {"MOVING":1,"PORT_FULL":12,"RUNNING":7,"UNIT_BUSY":4}
+FULL 5 48459 {"MOVING":1,"OHT_WAIT":1,"PORT_FULL":12,"Q_SPLIT_REQUIRED":1,"RUNNING":10}
+FULL 6 65633 {"PORT_FULL":4,"Q_SPLIT_REQUIRED":4,"RUNNING":15,"UNIT_BUSY":3}
+FULL 7 86472 {"MOVING":1,"PORT_FULL":10,"RESERVED":1,"RUNNING":11,"UNIT_BUSY":4}
+FULL 8 98019 {"PM":1,"Q_SPLIT_REQUIRED":19,"RUNNING":8}
+FULL 9 102974 {"PORT_FULL":3,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 10 106155 {"PORT_FULL":4,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 11 109029 {"PORT_FULL":5,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 12 111966 {"PORT_FULL":6,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 13 114382 {"PORT_FULL":7,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 14 116783 {"PORT_FULL":8,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 15 119250 {"PORT_FULL":9,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 16 121634 {"PORT_FULL":10,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 17 124105 {"PORT_FULL":11,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 18 126493 {"PORT_FULL":12,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 19 128961 {"PORT_FULL":13,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 20 131278 {"PORT_FULL":14,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 21 133734 {"PORT_FULL":15,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 22 136273 {"PORT_FULL":16,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 23 138687 {"PORT_FULL":17,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 24 141085 {"PORT_FULL":18,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 25 143552 {"PORT_FULL":19,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 26 145941 {"PORT_FULL":20,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 27 148407 {"PORT_FULL":21,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 28 150796 {"PORT_FULL":22,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 29 153270 {"PORT_FULL":23,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 30 155666 {"PORT_FULL":24,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 16 121634 {"PORT_FULL":10,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 17 124105 {"PORT_FULL":11,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 18 126493 {"PORT_FULL":12,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 19 128961 {"PORT_FULL":13,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 20 131278 {"PORT_FULL":14,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 21 133734 {"PORT_FULL":15,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 22 136273 {"PORT_FULL":16,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 23 138687 {"PORT_FULL":17,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 24 141085 {"PORT_FULL":18,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 25 143552 {"PORT_FULL":19,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 26 145941 {"PORT_FULL":20,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 27 148407 {"PORT_FULL":21,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 28 150796 {"PORT_FULL":22,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 29 153270 {"PORT_FULL":23,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+FULL 30 155666 {"PORT_FULL":24,"Q_SPLIT_REQUIRED":24,"RUNNING":2}
+AT-080 PASS
+Counter({'PASS': 89, 'FAIL': 1}) []
+PASS UI CREATE_RUN NMOS_01 · PARAMETRIC@1 · NMOS_01.controls@1 · SHARED · NewRMS / 가용 목록 1
+Temporary package extraction smoke test
+Ran 149 tests in 150.173s
+
+OK

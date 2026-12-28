@@ -21,6 +21,9 @@ def read_reference(s, exp, samples):
 
 
 def valid_recipe(master, step, recipe):
+    if hasattr(master,"enabled"):
+        return (recipe in master.enabled and recipe not in master.retired
+                and master.enabled[recipe]["step_id"] == step and master.schemas[step]["dynamic_recipe_enabled"])
     return (
         recipe == master.steps[step]["recipe"]
         or master.variants.get(recipe, {}).get("step") == step

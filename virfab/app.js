@@ -17,6 +17,7 @@ let token = sessionStorage.getItem("fabToken");
 const can = (op) => user.ops.includes(op);
 const values = (object) => Object.values(object);
 function conditionName(v, detailed = false) {
+  if (v.effective_parameters) return v.label + " · " + v.override + " · " + v.id;
   const value = v.override.split("=")[1];
   const unit = v.unit === "enum" ? "" : " " + v.unit;
   const text =
@@ -313,6 +314,7 @@ async function connect(preferred) {
     runs.map((r) => [r.id]),
   );
   if (runs.some((r) => r.id === preferred)) $("runs").value = preferred;
+  if (user.research_scope) return rmsUI.restricted();
   $("manageHistory").hidden = !user.roles.includes("ADMIN") || !runs.length;
   for (const id of ["runs", "rate", "play", "step", "refresh"])
     $(id).hidden = !runs.length;
@@ -527,7 +529,7 @@ $("runForm").onsubmit = async (event) => {
         master_rev: $("version").value,
         mode: "DYNAMIC",
         policy: d.policy,
-        ...(d.response
+        ...(d.response === "PARAMETRIC@1" ? {response: d.response} : d.response
           ? {
               response: d.response,
               settings: Object.fromEntries(
@@ -617,7 +619,13 @@ async function refresh() {
   const active = run;
   const snap = await api("runs/" + encodeURIComponent(run));
   if (run !== active) return;
+  if (snap.rms && state && snap.rms.rev !== state.rms?.rev) {
+    master = await query("masters");
+    resetTrialPanel();
+  }
   state = snap;
+  document.querySelector('[data-yi="lab"]').hidden = !!state.rms;
+  if (state.rms) $("trialPrior").value = "";
   $("workspace").hidden = false;
   $("controls").dataset.status = state.status;
   const auto = state.status === "AUTO",
@@ -663,7 +671,7 @@ async function refresh() {
 }
 setInterval(async () => {
   if (
-    state?.status !== "AUTO" ||
+    user?.research_scope || state?.status !== "AUTO" ||
     pending ||
     $("trace").open ||
     $("conflict").open
@@ -688,6 +696,7 @@ function render() {
     showBoard,
     renderDesk,
     inlineView.render,
+    () => rmsUI.open(),
   ][tab]();
 }
 function overview() {
@@ -1252,7 +1261,7 @@ function mes() {
   $("snapshotChoice").hidden = !sources.length;
   const source = sources.find((other) => other.id === $("snapshotFrom").value);
   $("importState").textContent = source ? "물성 복제" : "선행 상태 계산";
-  const showPrior = l?.plan_rev === "M15" && !l.snapshot && !source;
+  const showPrior = !state.rms && l?.plan_rev === "M15" && !l.snapshot && !source;
   $("priorChoice").hidden = !showPrior;
   const prior = showPrior ? $("prior").value : "";
   $("failureChoice").hidden = !prior;

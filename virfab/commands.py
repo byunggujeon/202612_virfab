@@ -44,6 +44,7 @@ ECO = {
 EQ = {"SET_TOOL_MODEL", "SET_PM", "SET_AUTO_PM", "FAIL", "REPAIR", "QUALIFY", "SET_DUMMY"}
 INTAKE = {"SET_INTAKE", "BOOK_INTAKE", "CONTROL_INTAKE"}
 EXTENSIONS = {
+    "ENABLE_RECIPE":{"role":"ENGR","arguments":"recipe"},
     "SET_TOOL_MODEL": {"role": "EQ", "arguments": "settings,fleet_rev?"},
     "APPROVE_REWASH": {"role": "QA", "arguments": "evidence"},
     "RETRY_INLINE": {"role": "ENGR/QA", "arguments": "uids,evidence"},
@@ -85,7 +86,7 @@ SUPPORTED = (
     | OBSERVATION
     | SORT
     | {"MOVE", "CANCEL_MOVE", "CHECKPOINT", "FORK", "SAVE_ANALYSIS"}
-    | {"CREATE_RUN", "RELEASE", "EDIT_MASTER", "PUBLISH_MASTER"}
+    | {"ENABLE_RECIPE", "CREATE_RUN", "RELEASE", "EDIT_MASTER", "PUBLISH_MASTER"}
 )
 
 
@@ -155,7 +156,7 @@ def validate(master, roles, cmd):
     allowed = {k.rstrip("?") for k in fields}
     allowed.update(
         {
-            "CREATE_RUN": ["response", "settings", "policy"],
+            "CREATE_RUN": ["response", "settings", "policy", "scope"],
             "CREATE_EXP": ["read_samples"],
             "SUBMIT": ["allocation", "joint"],
             "RESERVE": ["joint"],
@@ -465,6 +466,7 @@ def lot_action(engine, lot, op, args, actor, reason=None):
         require(lot["state"] == "CREATED", "PHASE")
         if op == "IMPORT_STATE":
             single = args["model_rev"] == p2.MODEL
+            require(not single or "rms" not in s,"P2_REQUIRED")
             if single:
                 require(not lot.get("trial_ids"), "P2_REQUIRED")
                 require(

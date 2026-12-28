@@ -198,15 +198,28 @@ class Model:
                         raise DomainError("PM_REQUIRED")
                     g = 0.00060 * (age - 88) - 0.007 * np.exp(-age / 4)
                     rate = 1 + 0.002 * w(1) - 0.017 * f - 0.006 * y - 0.012 * e + 0.002 * d(2) + g
-                    clear, loss = etch(
-                        s["Al"],
-                        s["TiN"],
-                        s["Ti"],
-                        rate,
-                        float(params.get("select", 1)),
-                        int(params.get("main_s", 100)),
-                        int(params.get("finish_s", 122)),
-                    )
+                    if "etch_factor" in params:
+                        rate *= params["etch_factor"]
+                        residual = s["Al"] - 500 * params["main_s"] * rate / 60
+                        # The endpoint may be reached in the main stage. Carry surplus time forward.
+                        clear = (np.maximum(residual, 0) / 5 + s["TiN"] / 2 + s["Ti"] / 2.5) / rate
+                        clear += np.minimum(residual, 0) * 60 / (500 * rate)
+                        loss = (
+                            np.maximum(0, params["finish_s"] - clear)
+                            * 0.4
+                            * rate
+                            * params["underlayer"]
+                        )
+                    else:
+                        clear, loss = etch(
+                            s["Al"],
+                            s["TiN"],
+                            s["Ti"],
+                            rate,
+                            float(params.get("select", 1)),
+                            int(params.get("main_s", 100)),
+                            int(params.get("finish_s", 122)),
+                        )
                     if int(params.get("finish_s", 122)) != 122:
                         s["finish_s"] = int(params["finish_s"])
                     s.update(
@@ -227,7 +240,9 @@ class Model:
                 case 17:
                     b = int(params.get("condition", "POR") == "POR")
                     oxide = s["ox"] - (int(params.get("nitride_s", 144)) - s["nit"] / 5)
-                    pad = (float(params.get("oxide_s", 121)) - oxide / 3) * 0.2
+                    pad = (
+                        float(params.get("oxide_s", 121)) * params.get("pad_gain", 1) - oxide / 3
+                    ) * 0.2
                     # Residual interface traps, including a deposition/etch interaction.
                     etch_load, interaction, common = (
                         (0.4, 0.2, 0.035) if legacy else (0.12, 0.02, 0.015)
@@ -259,9 +274,8 @@ class Model:
                         sspre=base + c * (fixed + s["Damage"]),
                         vtpre=vt,
                         # Empirical trap-assisted leakage (pA) before passivation.
-                        igpre=0.18 + (
-                            0.88 * s["Damage"] if legacy else 7.4 * (s["Damage"] / 0.8) ** 3
-                        ),
+                        igpre=0.18
+                        + (0.88 * s["Damage"] if legacy else 7.4 * (s["Damage"] / 0.8) ** 3),
                     )
                 case 19:
                     surface = d(1) > 2.8
@@ -276,9 +290,11 @@ class Model:
                         return 1 - np.exp(-h * (a if params.get("gas", "N2") == "FGA" else b))
 
                     # Finite hydrogen supply: more residual traps reduce FGA effectiveness.
-                    fga_rate = 0.05 if legacy else 0.01 + 0.005 * (
-                        0.8 / np.maximum(s["Damage"], 0.45)
-                    ) ** 3
+                    fga_rate = (
+                        0.05
+                        if legacy
+                        else 0.01 + 0.005 * (0.8 / np.maximum(s["Damage"], 0.45)) ** 3
+                    )
                     factor = recovery(fga_rate, 0.01)
                     traps = 0.88 * s["Damage"] if legacy else s["igpre"] - 0.18
                     ig = 0.18 + traps * (1 - recovery(0.018, 0.005))
