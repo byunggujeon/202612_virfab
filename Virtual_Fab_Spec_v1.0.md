@@ -1,10 +1,10 @@
 # Virtual Fab v1.0 개발 명세서 · NMOS_01
 
-**2026-12-28 구현 기준** · 개발자 전용 · 빌드 `a8d8de35c64733bd` · Python 3.11 · 한국어 웹 UI
+**2026-12-30 구현 기준** · 개발자 전용 · 빌드 `2cdcca53b111083e` · Python 3.11 · 한국어 웹 UI
 
 이 명세는 NMOS_01을 단일 PC에서 운전하는 가상 연구 Fab의 재구축 기준이다. 한 Lot에 여러 실험을 신청하고, 같은 Step에서도 Wafer별로 다른 조건을 지정한다. 엔지니어가 공통 Recipe 관리 시스템(RMS)에서 등록한 개정을 호환 Run에 활성화하면, 실험 신청부터 EPS 발행·장비 처리·계측 공개·최종 수율까지 같은 개정을 추적할 수 있어야 한다.
 
-기준 Fab은 23개 모듈, 108개 방문, 장비 42대, Stocker 6개와 유효 Die 621개로 구성된다. F08·LINKED는 기존 변경 조건 505개를 유지한다. PARAMETRIC@1은 POR 108개와 표준 Split 473개를 제공하며, 101개 방문에서 총 258개 제어 항목을 조합해 실험 Recipe를 등록할 수 있다. 운전 및 공통 자산 명령은 총 71개다.
+기준 Fab은 23개 모듈, 108개 방문, 장비 42대, Stocker 6개와 유효 Die 621개로 구성된다. F08·LINKED는 기존 변경 조건 505개를 유지한다. PARAMETRIC@1은 POR 108개와 표준 Split 514개를 제공하며, 101개 방문에서 총 258개 제어 항목을 조합해 실험 Recipe를 등록할 수 있다. 운전 및 공통 자산 명령은 총 72개다.
 
 구현 시 [기준과 판정 순서](#ch00)를 먼저 확인하고 [두 가지 4장 실험](#appG)을 실제 DB·HTTP·브라우저에서 검증한다. 가상 시간, 운전별 자원, 승인 권리와 공개 시각을 보존한다. 화면과 응답에 예제 결과를 고정하지 않는다. 외부 연구 Agent에 제공할 자료는 [16장](#ch16)에서 별도로 정의한다.
 
@@ -13,9 +13,9 @@
 | 이 MD | 최신 동작, 데이터 구조, 계산식, 화면, 권한, 시험과 예외 처리의 기준. 기존 소스와 대화 이력이 없어도 읽을 수 있다. |
 | [원본 ZIP](Virtual_Fab_Spec_v1.0.zip) | 파일명과 바이트를 그대로 유지한다. 초기 기준표·계약표, 원 좌표 순서, 참조 시험 입력과 검증 자료를 제공한다. 내부 문서는 최초 설계 시점의 기록이다. |
 
-**빠른 찾아보기** · [모델과 제어값](#model) · [Recipe 등록과 활성화](#library) · [Lot 실험](#ch09) · [관측·분석](#ch10) · [화면](#ch11) · [연구 권한](#profile) · [명령 71개](#appF) · [인수 판정](#ch15)
+**빠른 찾아보기** · [모델과 제어값](#model) · [Recipe 등록과 활성화](#library) · [Lot 실험](#ch09) · [관측·분석](#ch10) · [화면](#ch11) · [연구 권한](#profile) · [명령 72개](#appF) · [인수 판정](#ch15)
 
-**검증 범위** · 단위·회귀 시험 193건 통과, 공정 제어 및 RMS 요구사항 74개 통과, 원본 인수 시험 90건 중 89건 통과. AT-055의 Gate CD 기준 차이는 미해결이다. 이 모델은 가상 실험용이며 실제 생산 수율을 보증하지 않는다.
+**검증 범위** · 단위·회귀 시험 198건 통과. 2026-12-28 인수 기록은 공정 제어 및 RMS 요구사항 74개 통과, 원본 인수 시험 90건 중 89건 통과. AT-055의 Gate CD 기준 차이는 미해결이다. 이 모델은 가상 실험용이며 실제 생산 수율을 보증하지 않는다.
 
 ## 문서 지도
 
@@ -52,12 +52,12 @@
 - [부록 C. 공정 제어 Schema, 표준 Recipe와 기존 조건 505개](#appC)
 - [부록 D. 수치 재현용 기준 함수](#appD)
 - [부록 E. 배정·물류·Batch·PVD 상세 절차](#appE)
-- [부록 F. 지원 명령 71개, 대상 및 권한](#appF)
+- [부록 F. 지원 명령 72개, 대상 및 권한](#appF)
 - [부록 G. 기본 모델과 공정 제어 모델의 4장 실험](#appG)
 - [부록 H. 통계·Excel·재현 가능한 예제](#appH)
 - [부록 I. 화면 구성과 브라우저 검수용 식별자](#appI)
 - [부록 J. 원본 인수 시험 90건과 기준 판정](#appJ)
-- [부록 K. 회귀 시험 193건과 VF-P 인수 기준 74개](#appK)
+- [부록 K. 회귀 시험 198건과 VF-P 인수 기준 74개](#appK)
 - [부록 L. ZIP 경로, 참조 사례와 인계 점검](#appL)
 
 ---
@@ -284,7 +284,7 @@ F08-UID@2는 각 UID에 대해 621개 위치 배열과 Wafer 공유 스칼라를
 
 #### 기본 수율과 다인자 최적화
 
-신규 Run의 공통 물성 기반은 `model=F08-UID@2`다. 생성 화면에 설계 목표를 안내한다. 일반 화면과 저장 상태는 공통 모델과 선택한 응답 모델을 구분하며, 연구 프로필에는 연구 모델명만 제공하고 물성 Seed를 감춘다. 이전 버전이면 “이전 수율 모델”을 덧붙인다. 정상 장비, FULL 경로, 기본 Recipe에서 여러 Wafer를 합친 Lot 수율 목표는 20~50%다. M16 보호막 적층과 M17 Pad 개방의 손상 및 M21 열처리의 회복을 함께 최적화하면 100%에 도달할 수 있어야 한다. M23의 다섯 규격과 HOLD·검출한계 처리 규칙은 유지한다. 개별 Die 판정에서 PASS를 합산한다. Seed·Recipe·목표 수율을 이용한 강제 합격, 불량 가산, 상하한 보정은 금지한다.
+신규 Run의 공통 물성 기반은 `model=F08-UID@2`다. 생성 화면에 설계 목표를 안내한다. 일반 화면과 저장 상태는 공통 모델과 선택한 응답 모델을 구분하며, 연구 프로필에는 연구 모델명만 제공하고 물성 Seed를 감춘다. 이전 버전이면 “이전 수율 모델”을 덧붙인다. 정상 장비, FULL 경로, 기본 Recipe에서 여러 Wafer를 합친 Lot 수율 목표는 20~50%다. M16 보호막 적층과 M17 Pad 개방의 손상 및 M21 열처리의 회복을 함께 조절하면 SS·Ig 불량을 줄일 수 있다. Vth·Ion·Ioff 이탈도 별도로 확인한다. M23의 합격 기준 변경은 물성식, HOLD와 검출한계 처리에 영향을 주지 않는다. 개별 Die 판정에서 PASS를 합산한다. Seed·Recipe·목표 수율을 이용한 강제 합격, 불량 가산, 상하한 보정은 금지한다.
 
 아래 식은 F08-UID@2의 기본값과 기존 LOW 설정에 대한 교육용 가상 계수다. `w(i)`와 `d(i)`는 각 모듈 안의 Wafer 공통 및 Die별 표준정규값이다. `r`과 `f`는 부록 D의 위치항이다. `a`와 `b`는 각각 M16과 M17의 기본 조건이면 1, LOW면 0이다.
 
@@ -297,9 +297,11 @@ PARAMETRIC@1에서는 LOW·POR 효과를 직접 지정하지 않는다. D16, Dam
 | M18 | `c = 1000 ln(10) K × 298.15 × Q × 10¹¹ / Cox`. `SSpre = 108 + 0.30w(1) + 0.85r + 2.05d(2) + c(0.417 + D)` mV/dec. `Igpre = 0.18 + 7.4(D/0.8)³` pA. |
 | M21.01 | 위치별 온도에서 400°C 기준 등가 시간 `h`(분)를 계산한다. N₂는 `k = 0.01`, FGA는 `k = 0.01 + 0.005(0.8/max(D, 0.45))³`. `SSpost = SSpre − cD(1 − exp(−hk))`. 손상이 클수록 FGA의 추가 회복률은 낮다. |
 | M21.01 누설 | `Ig = 0.18 + (Igpre − 0.18) exp(−hλ)`. λ는 FGA 0.018, N₂ 0.005다. 산화막 두께·매립 결함·Die 편차의 지수항을 곱한다. |
-| M23.01 | 최종 전기 특성으로 SS ≤ 130 mV/dec, abs(Ig) ≤ 10 pA, Ioff ≤ 100 pA, Ion ≥ 90 µA, 2.1 ≤ Vth ≤ 2.7 V를 판정한다. 불량 사유가 둘 이상이어도 FAIL Die는 한 번만 센다. |
+| M23.01 | Die Spec v2는 반올림 전 최종 전기 특성으로 SS ≤ 130 mV/dec, abs(Ig) ≤ 10 pA, Ioff ≤ 20 pA, Ion ≥ 110 µA, 2.25 ≤ Vth ≤ 2.45 V를 판정한다. 불량 사유가 둘 이상이어도 FAIL Die는 한 번만 센다. |
 
-**기존 F08 다인자 검증 방법** · 장비 효과를 끄고 Seed 1, 101, 81220 각각에서 기본 모델의 같은 가상 4장에 M16.01, M17.05, M21.01의 2³ 조합을 실행한다. 유효 2,484개, HOLD 0장, POR 20~50%, 각 단독 변경 90% 미만, 세 인자를 함께 바꾼 경우만 99% 이상을 확인한다. 같은 조건에서 인자를 하나씩 더 개선할 때 수율이 증가해야 한다. [10장](#ch10)의 24장 분할 시험과 별개로 Seed 101의 FULL Lot `L` 1~3번 전체에 `M16.LOW@1`, `M17.LOW@1`, `M21.FGA@1`을 발행하면 1,863개 모두 PASS다. 이 범위는 고정 검증 사례에 적용한다.
+`GET R`의 `die_spec`은 운전 생성 시 고정한 M23 판정 기준 버전이다. `GET R/masters`는 `die_spec`과 `spec`을 반환한다. `spec`의 값은 하한·상한을 포함하는 배열이며 `null`은 해당 방향의 한계가 없음을 뜻한다. v2는 `{"vth_V":[2.25,2.45],"ion_uA":[110,null],"ioff_pA":[null,20],"ig_pA":[null,10],"ss_mVdec":[null,130]}`이다. Ig는 절댓값으로 판정한다. 버전 필드 없이 저장된 운전은 v1이다. F08, LINKED, PARAMETRIC 모두 동일하게 적용한다. M23 측정과 개선 실험의 모의 계산에 `state.get("die_spec", 1)`을 전달한다. 기존 결과는 재분류하지 않는다.
+
+**F08 다인자 검증 방법 (Die Spec v2)** · 장비 효과를 끄고 Seed 1, 101, 81220 각각에서 기본 모델의 같은 가상 4장에 M16.01, M17.05, M21.01의 2³ 조합을 실행한다. 유효 2,484개, HOLD 0장, POR 20~50%, 각 단독 변경 90% 미만, 세 인자를 함께 바꾼 경우에도 Ion과 Ioff 이탈이 남는지 확인한다. 같은 조건에서 인자를 하나씩 더 개선할 때 수율이 증가해야 한다. [10장](#ch10)의 24장 분할 시험과 별개로 Seed 101의 FULL Lot `L` 1~3번 전체에 `M16.LOW@1`, `M17.LOW@1`, `M21.FGA@1`을 발행하면 1,863개 중 1,605개가 PASS다. 이 범위는 고정 검증 사례에 적용한다.
 
 **호환성** · 예전 `F08-UID@1` Run, 그 안의 신규 Lot, 복원·분기는 이전 계수를 유지한다. 원본 F08의 root_slot 참조 시험도 이전 식을 사용한다. 실행·자동 운전·모의 비교·곡선·보고서가 Run에 저장된 버전을 따라야 한다. F08 입력의 model_rev는 해당 Run과 같아야 한다. LINKED 또는 PARAMETRIC 응답 버전과 기초 물성식 버전을 구분해 동일 UID 대조에 둘 다 사용한다. P2의 F07 입력 계약은 유지한다.
 
@@ -717,7 +719,7 @@ M20 건조가 끝난 Wafer마다 건조 종료 시각부터 M21 첫 적재까지
 
 ### 시계와 자산 개정의 독립성
 
-공통 초안의 생성·검증·등록·중지는 Run 시계, 사건 순번이나 예약을 변경하지 않는다. 작성 시각은 UTC로 기록한다. Run의 ENABLE_RECIPE는 활성화한 가상 시각과 작업자를 기록하며 장비 작업을 예약하지 않는다. 운전 명령과 자동 tick 모두 현재 Run에 고정된 개정을 해석하고 저장 전에 Job·EPS의 전체 설정과 조건을 대조한다. 미래의 등록 개정이 과거 방문에 적용되지 않도록 조회 기준을 완료 시각과 공개 시각으로 분리한다.
+공통 초안의 생성·검증·등록·중지·삭제는 Run 시계, 사건 순번이나 예약을 변경하지 않는다. 작성 시각은 UTC로 기록한다. Run의 ENABLE_RECIPE는 활성화한 가상 시각과 작업자를 기록하며 장비 작업을 예약하지 않는다. 운전 명령과 자동 tick 모두 현재 Run에 고정된 개정을 해석하고 저장 전에 Job·EPS의 전체 설정과 조건을 대조한다. 미래의 등록 개정이 과거 방문에 적용되지 않도록 조회 기준을 완료 시각과 공개 시각으로 분리한다.
 
 ---
 
@@ -866,6 +868,8 @@ OP 권한으로 **신규 Lot 정기 투입**을 연다. 운전마다 정기 계�
 | VALIDATED | EQ_REVIEW 정책 | 작성자가 검토를 요청하면 IN_REVIEW가 된다. 다른 EQ가 최신 rev와 검증 hash를 확인하고 사유를 남겨 등록한다. |
 | 등록 성공 | 원자 저장 | 초안은 ARCHIVED와 released_id를 남긴다. 새 exact ID의 RELEASED 문서는 rev 1에서 시작한다. 효력은 개정별로 독립이다. |
 | RELEASED 실험 개정 | 작성 ENGR 또는 EQ가 중지 | RETIRED. 새 활성화와 신규 선택에서 제외하고 이미 확정한 지시, 이력과 과거 개정 조회를 보존한다. |
+| DRAFT, VALIDATED, IN_REVIEW | 작성 ENGR이 초안 삭제 | DELETED로 전환한다. 복제 원본은 유지한다. 삭제한 초안의 상세는 작성자에게만 공개한다. |
+| RELEASED, RETIRED 실험 개정 | 작성 ENGR 또는 EQ가 Recipe 삭제 | DELETED로 전환한다. 해당 영역 전체에서 새 활성화·신청·DOE를 차단하며 이미 고정한 지시와 사용 이력을 보존한다. 다른 개정은 변경하지 않는다. |
 
 `REVIEW_`로 시작하는 영역은 EQ_REVIEW이며 그 외 연구 영역은 EXPERIMENTAL_AUTO다. 검토 요청을 수정하려면 작성자가 초안을 갱신하고 다시 검증한다. 등록 때 같은 범위의 동일 조건은 DUPLICATE_CONDITION과 existing으로, 동일 계열의 개정 번호 경합은 STALE로 거절한다. 각 계열에서 이전 개정을 기준으로 한 개정 번호가 이미 존재하면 더 큰 번호로 자동 이동하지 않는다. 등록된 개정의 직접 수정, 표준 중지, 연구자의 POR 승격은 허용하지 않는다. 등록은 제어 설정의 유효성을 확인하는 절차이며 양산 적합성과 수율 개선을 보증하지 않는다.
 
@@ -1125,10 +1129,10 @@ def sites(params):
         positions.extend([(x, y), (-y, x), (-x, -y), (y, -x)])
     return positions
 
-def measure(model, step, physical, params=None):
+def measure(model, step, physical, params=None, *, die_spec=DIE_SPEC):
     rows = []
     if step == "M23.01":
-        return devices(physical, model.grid)
+        return devices(physical, model.grid, die_spec=die_spec)
     for field, unit in MEASURE.get(step, {}).items():
         for x, y in sites(params or {}):
             i = model.grid.index((x, y))
@@ -1283,12 +1287,14 @@ ENGR 또는 QA는 분석 ID를 입력하고 **새 버전 저장**을 누른다. 
 
 #### Die Spec과 수율 읽기
 
+신규 Run은 Die Spec v2를 적용한다. 기존 Run은 새 Lot을 추가해도 v1을 유지한다. 복원·분기 시 원본 기준을 따른다. v1은 Vth 2.1~2.7 V, Ion ≥ 90 µA, Ioff ≤ 100 pA이며 SS와 |Ig| 기준은 v2와 같다.
+
 | 항목 | 개별 Die 합격 기준 |
 |---|---|
-| Vth | 2.1 ~ 2.7 V |
-| Ion | 90 µA 이상 |
+| Vth | 2.25 ~ 2.45 V |
+| Ion | 110 µA 이상 |
 | SS | 130 mV/dec 이하 |
-| Ioff | 100 pA 이하 |
+| Ioff | 20 pA 이하 |
 | Ig | 절댓값 10 pA 이하 |
 
 경계값은 합격이다. 표의 Spec은 개별 Die에 적용한다. 평균이 규격 안에 있어도 일부 Die는 이탈할 수 있다. 이탈 수는 실제 M23 판정 사유를 집계하므로 통계 항목 선택과 표시 자릿수에 영향을 받지 않는다. 한 Die에서 여러 항목이 동시에 이탈할 수 있다.
@@ -1344,7 +1350,7 @@ Inline 표의 계측 항목을 누르거나 통합표의 계측 Step을 선택�
 
 **양측 p**는 상단 비교 지표의 Wafer 평균 차이를 검정한다. Wafer마다 같은 가중치를 주므로 Die 수가 다르면 전체 수율의 차이와 다를 수 있다. 각 군의 유효 Wafer가 3장 이상이고 전체 값에 변동이 있을 때만 계산한다. 군 크기를 유지하며 가능한 재배정이 5,000개 이하면 전수, 그 밖에는 seed 101로 4,096회 추출한다. 추출 시 p는 (관측 차이 이상인 횟수 + 1) ÷ 4,097이다. 다중 비교와 Lot 내부 상관을 보정하지 않았다. p < 0.05는 탐색 기준이며 실험 배정, 장비와 다른 Step의 차이도 확인해야 한다.
 
-실습 예제는 seed 101로 M20부터 시작한 가상 Run이다. L의 1~4번에 기본 조건, 5~8번에 M21.FGA@1을 적용했다. **대상 실험 Gas · 비교 지표 SS · 비교 기준 공정 POR**에서 SS 평균은 130.52에서 129.12 mV/dec로 낮아졌다. 수율은 35.19%에서 62.60%로 올랐다. SS 비교의 전수 순열 검정은 70가지 중 2가지가 관측 차이 이상이었다. 이 수치는 예제의 모델과 배정에서 얻은 결과다.
+실습 예제는 seed 101로 M20부터 시작한 가상 Run이다. L의 1~4번에 기본 조건, 5~8번에 M21.FGA@1을 적용했다. **대상 실험 Gas · 비교 지표 SS · 비교 기준 공정 POR**에서 SS 평균은 130.52에서 129.12 mV/dec로 낮아졌다. Die Spec v2 수율은 30.60%에서 43.76%로 올랐다. SS 비교의 전수 순열 검정은 70가지 중 2가지가 관측 차이 이상이었다. 이 수치는 예제의 모델과 배정에서 얻은 결과다.
 
 ### 10.5 기존 모델의 개선 실험과 실행 검증 탭
 
@@ -1373,7 +1379,7 @@ Inline 표의 계측 항목을 누르거나 통합표의 계측 Step을 선택�
 | Ion | M07.06 Gate CD, M10.01 활성화, M21.01 FGA | Ion과 Ioff |
 | Vth | M04.02 채널 주입량, M05.02 Gate 산화막 | Vth의 상·하한, SS |
 
-제안은 선택한 항목에 불량이 관측됐을 때 가상 물성식에 근거해 제시하는 초기 가설이다. Vth는 평균이 규격 중앙인 2.4 V보다 낮으면 주입량 증가, 그 외에는 감소를 먼저 비교한다. 분포 양쪽이 이탈하면 평균만으로 방향을 정하기 어렵다. 이미 적용된 Recipe와 실제 이탈 방향은 Wafer 통합표에서 확인한다. 제안이 없는 경우 공정과 조건을 직접 고른다.
+제안은 선택한 항목에 불량이 관측됐을 때 가상 물성식에 근거해 제시하는 초기 가설이다. Vth는 평균이 규격 중앙값(v2 2.35 V, v1 2.40 V)보다 낮으면 주입량 증가, 그 외에는 감소를 먼저 비교한다. 분포 양쪽이 이탈하면 평균만으로 방향을 정하기 어렵다. 이미 적용된 Recipe와 실제 이탈 방향은 Wafer 통합표에서 확인한다. 제안이 없는 경우 공정과 조건을 직접 고른다.
 
 #### 모의 계산과 해석
 
@@ -1402,28 +1408,28 @@ Inline 표의 계측 항목을 누르거나 통합표의 계측 Step을 선택�
 
 #### 예제 결과 해석
 
-F08-UID@2, Seed 101, 장비 효과를 끈 FULL Lot `Trial` 24장에 세 인자를 두 수준씩 배정했다. 조합마다 서로 다른 3장, 유효 Die 1,863개를 검사했다. 24장 모두 발행한 조건대로 실행됐다.
+F08-UID@2, Die Spec v2, Seed 101, 장비 효과를 끈 FULL Lot `Trial` 24장에 세 인자를 두 수준씩 배정했다. 조합마다 서로 다른 3장, 유효 Die 1,863개를 검사했다. 24장 모두 발행한 조건대로 실행됐다.
 
 | M16 보호막 | M17 Pad 개방 | M21 열처리 | 합격 Die | 수율 |
 |---|---|---|---:|---:|
-| POR | POR | N₂ | 726 | 38.969% |
-| POR | POR | FGA | 1,276 | 68.492% |
-| POR | LOW | N₂ | 1,506 | 80.837% |
-| LOW | POR | N₂ | 1,555 | 83.468% |
-| POR | LOW | FGA | 1,796 | 96.404% |
-| LOW | POR | FGA | 1,827 | 98.068% |
-| LOW | LOW | N₂ | 1,823 | 97.853% |
-| LOW | LOW | FGA | 1,862 | 99.946% |
+| POR | POR | N₂ | 627 | 33.655% |
+| POR | POR | FGA | 1,095 | 58.776% |
+| POR | LOW | N₂ | 1,303 | 69.941% |
+| LOW | POR | N₂ | 1,271 | 68.223% |
+| POR | LOW | FGA | 1,320 | 70.853% |
+| LOW | POR | FGA | 1,604 | 86.098% |
+| LOW | LOW | N₂ | 1,503 | 80.676% |
+| LOW | LOW | FGA | 1,579 | 84.756% |
 
-기본 조건에서 M21만 FGA로 바꾸면 SS와 Ig 불량이 줄어도 수율은 68.49%에 머문다. 두 인자 변경은 96.40~98.07%다. 99% 목표는 세 조건을 함께 바꾼 경우에만 넘었다. 이때도 한 Die는 불합격이다. 조합별 3장으로는 양측 순열 검정의 p가 0.1보다 작아질 수 없으므로 다음 Lot에서 반복한다.
+M21만 FGA로 바꾸면 수율이 33.66%에서 58.78%로 올랐다. M16 LOW와 FGA를 함께 쓴 조합이 86.10%로 가장 높았다. 세 조건을 모두 적용한 조합은 84.76%였다. 배정된 Wafer가 달라 이 차이만으로 M17의 효과를 판단하기 어렵다. 조합별 3장으로는 양측 순열 검정의 p가 0.1보다 작아질 수 없으므로 다음 Lot에서 반복한다.
 
-**단일 조건 점검** · Seed 101에서 기본 F08의 개선 실험에 표시되는 물성 변경 Recipe 89개를 동일한 가상 4장에 하나씩 적용했다. POR은 35.63%였고, 단독 변경 최고 수율은 M16.LOW@1의 82.13%였다. M21.01에서 FGA는 69.57%, N₂ 유지 시간 25분과 35분은 각각 25.56%, 45.05%, N₂ 온도 390°C와 410°C는 각각 27.86%, 43.96%였다. 변경하지 않은 항목은 400°C, 30분, N₂를 사용했다.
+**단일 조건 점검** · Seed 101에서 기본 F08의 개선 실험에 표시되는 물성 변경 Recipe 89개를 동일한 가상 4장에 하나씩 적용했다. POR은 29.39%였고, 단독 변경 최고 수율은 M16.LOW@1의 66.87%였다. M21.01에서 FGA는 56.56%, N₂ 유지 시간 25분과 35분은 각각 21.18%, 37.00%, N₂ 온도 390°C와 410°C는 각각 22.95%, 36.23%였다. 변경하지 않은 항목은 400°C, 30분, N₂를 사용했다.
 
-배정된 Wafer의 차이를 제거하려면 각 Seed에서 동일한 가상 Wafer 4장을 8개 조건으로 재계산한다. Seed 1, 42, 101, 2026, 81220에서 기본 수율은 28.26~36.59%, FGA 단독은 62.20~70.77%, 세 조건은 99.72~99.88%였다. 별도 FULL Lot `L` 3장 전부에 세 조건을 적용한 Seed 101 시험에서는 1,863개가 모두 합격했다. 100%는 가능한 관측값이며 다른 Lot에서 보장되지 않는다.
+배정된 Wafer의 차이를 제거하려면 각 Seed에서 동일한 가상 Wafer 4장을 8개 조건으로 재계산한다. Seed 1, 42, 101, 2026, 81220에서 기본 수율은 24.80~31.60%, FGA 단독은 53.66~62.36%, 세 조건은 80.88~88.29%였다. 별도 FULL Lot `L` 3장 전부에 세 조건을 적용한 Seed 101 시험에서는 1,863개 중 1,605개(86.15%)가 합격했다.
 
 ### 10.6 조건별 가설 선택과 순위의 재현
 
-조건 목록은 FULL 경로에 한 번 있는 Step이고 기본값과 다른 물성 또는 물성·시간 항목으로 한정한다. 아래 표에 해당하는 불량이 실제로 있을 때만 등록된 override를 찾는다. Vth 평균이 2.4 V 미만이면 M04.02를 dose_pct=102로 바꾼다. 미등록 조건은 건너뛴다. 불량 제안이 없어도 수동 비교를 허용한다.
+조건 목록은 FULL 경로에 한 번 있는 Step이고 기본값과 다른 물성 또는 물성·시간 항목으로 한정한다. 아래 표에 해당하는 불량이 실제로 있을 때만 등록된 override를 찾는다. Vth 평균이 해당 규격 중앙값(v2 2.35 V, v1 2.40 V) 미만이면 M04.02를 dose_pct=102로 바꾼다. 미등록 조건은 건너뛴다. 불량 제안이 없어도 수동 비교를 허용한다.
 
 | 항목 | Step | override | 판단 근거 |
 | --- | --- | --- | --- |
@@ -1487,12 +1493,14 @@ Excel 예시는 조건 비교, Wafer, 물성 상관, Die 맵, 분포, 분석 기
 
 **분석 조합**에서 한 조합을 고른다. 관리도는 Wafer별 평균을 사용하고, 공정 능력 지수는 유효 Die별 수치와 제품 규격을 사용한다. 두 통계의 분석 단위가 다르다.
 
-| 지표 | 제품 규격 | 표시 지수 |
+서로 다른 Die Spec을 적용한 Run은 각각의 규격으로 지수를 계산한다. 이 경우 기준 대비 수율 차이, 동일 UID 대조와 동일 조건의 최고 수율 후보 비교에서 제외한다.
+
+| 지표 | 제품 규격 (v2) | 표시 지수 |
 |---|---|---|
-| Vth | 2.1~2.7 V | Cp, Cpk, Cpl, Cpu |
-| Ion | 90 µA 이상 | Cpl |
+| Vth | 2.25~2.45 V | Cp, Cpk, Cpl, Cpu |
+| Ion | 110 µA 이상 | Cpl |
 | SS | 130 mV/dec 이하 | Cpu |
-| Ioff | 100 pA 이하 | Cpu |
+| Ioff | 20 pA 이하 | Cpu |
 | 절대 Ig | 10 pA 이하 | Cpu |
 
 - [공정 능력 지수](https://www.itl.nist.gov/div898/handbook/pmc/section1/pmc16.htm)는 Die 표본 표준편차 s를 사용한다. Cp는 규격 폭을 6s로 나눈다. Cpl과 Cpu는 각각 평균에서 하한까지, 상한에서 평균까지의 거리를 3s로 나눈다. Cpk는 두 값 중 작은 값이다. 검출한계 미만이나 결측이 섞였거나 s를 구할 수 없거나 0이면 지수를 생략한다. HOLD는 수율과 유효 수치에서 제외한다.
@@ -1575,11 +1583,16 @@ Excel 예시는 조건 비교, Wafer, 물성 상관, Die 맵, 분포, 분석 기
 
 목록과 상세를 두 열로 배치한다. 열 너비는 각각 최소 230px과 440px이고, 가용 폭은 1 대 2.4로 나눈다. 간격은 20px이며 목록은 최대 높이 580px 안에서 스크롤한다. 화면 폭 990px 이하에서는 한 열로 전환한다. 변경된 행은 #ecf9f5로 강조한다.
 
-1. **운전 생성 → 물성 모델 → 공정 제어 · PARAMETRIC@1 (RMS)**을 선택한다. 공통 설정 패널은 LINKED에서만 활성화한다. 기존 모델 Run의 Recipe 관리에서는 공통 자산만 관리할 수 있다.
-2. **Recipe 관리**에서 Device·모델·Schema·영역·Run과 가용 목록 개정을 표시한다. 공정 유형, Step, 구분, 상태, 이름 또는 ID로 검색한다. 기본 Step은 M15.05이며 한 페이지는 12개다. 목록에서 등록 상태와 현재 Run 활성 여부를 구분한다.
+1. **운전 생성 → 물성 모델 → 공정 제어 · PARAMETRIC@1 (RMS)**을 선택한다. 공통 설정 패널은 LINKED에서만 활성화한다. 기존 모델 Run에서는 원래 ID로 실험을 신청하고, 공통 개정의 활성화는 호환 Run에서 한다.
+2. **Recipe 관리**에서 Device·모델·Schema·영역·Run과 가용 목록 개정을 표시한다. 공정 유형, Step, 구분, 상태, 이름 또는 ID로 검색한다. 기본 Step은 M15.05이며 공통 라이브러리 한 페이지는 12개다. 표준 Split은 변경 키·값과 ID를 표시한다. 목록에서 등록 상태와 현재 Run 활성 여부를 구분한다.
 3. 상세에서 작성자, 원본, 설비, 상태를 보여 준다. 표는 제어값·단위·허용 범위와 간격·POR·비교·선택 또는 편집 열로 구성한다. 다른 개정을 비교 기준으로 고정할 수 있다. 숫자는 min, max, step을 적용하고 열거형에는 허용값만 표시한다. 조합 제약은 표 아래에 표시한다.
-4. 복제·후속 개정, 변경 저장, 초안 검증, 검토 요청, 등록, 활성화, 중지 버튼은 상태·역할에 따라 표시한다. 값이나 이름을 편집하면 저장 전까지 이전 검증에 근거한 등록을 막는다. 동일 조건이면 해당 개정 ID를 안내한다. 중지 전에는 확인창을 표시한다. 개정 정보와 이력에서 당시 설정과 사용 Job을 확인한다.
+4. 복제·후속 개정, 변경 저장, 초안 검증, 검토 요청, 등록, 활성화, 중지, 삭제 버튼은 상태·역할에 따라 표시한다. F08·LINKED에서 등록한 실험 개정을 선택하면 운전 생성 권한자에게 PARAMETRIC 운전 생성 버튼을 제공한다. 해당 Master와 모델을 미리 선택하고 생성은 사용자가 확정한다. 값이나 이름을 편집하면 저장 전까지 이전 검증에 근거한 등록을 막는다. 동일 조건이면 해당 개정 ID를 안내한다. 중지·삭제 전에는 대상 ID와 적용 범위를 확인한다. 기본 목록에서는 등록 원본 초안과 삭제본을 제외하고 상태 필터로 각각 조회한다. 개정 정보와 이력에서 당시 설정과 사용 Job을 확인한다.
 5. 단일 Step의 활성 개정 2~6개로 신규 FULL Lot의 배정을 미리 보고 신청한다. 승인·EPS 발행·투입·진행은 개별 명령이다. 실제 이력, 조건별 수율과 Wafer별 특성을 확인한다. 여러 Step이나 현재 WIP의 신청은 일반 화면의 ECO 또는 해당 권한의 API에서 처리한다.
+
+**기존 Recipe 선택**은 공통 라이브러리 한 곳에서 처리한다. 일반 계정에서 현재 Master 기준의 기존 ID를 검색명으로 붙인다. 목록에서 해당 ID, 제어값 및 공통 개정을 함께 표시한다. 실험의 활성 개정 선택기와 ECO에서도 기존 변경 조건명을 확인할 수 있다. 연구 계정에는 검색명과 내부 분류를 노출하지 않는다.
+
+- 453개는 같은 제어값에 연결하고 52개는 C.3의 **제어값 대안**으로 표시한다. 예를 들어 M16.LOW@1과 M17.LOW@1을 선택하면 각각 RF 280 W, 바이어스 92 V의 활성 개정이 열린다. 과거 효과나 수율이 재현된다고 안내하지 않는다.
+- **ECO에서 선택**은 F08·LINKED에서 원본, PARAMETRIC에서 대응 개정으로 공정과 일괄 조건을 선택한다. 해당 경로와 Lot에서 신청 가능한 경우에만 선택한다. Wafer 배정과 신청은 별도로 진행한다. 표준 개정의 활성화나 사용자 초안 생성은 필요하지 않다.
 
 **제한 프로필**은 동일 영역의 Run 선택과 Recipe 관리 메뉴를 제공한다. 운전 생성, 테스트 이력 관리, 일반 운전 탭과 상단 자동 시계 조작은 숨긴다. 일반 화면의 800 ms 자동 갱신을 사용하지 않는다. 새로고침 버튼으로 현재 Run을 다시 읽는다. 허용되는 상세 조회는 [13장](#ch13)의 서버 계약을 따른다. UI 표시 여부와 별도로 서버가 모든 요청을 인증한다.
 
@@ -1766,7 +1779,7 @@ CREATE TABLE IF NOT EXISTS recipe_commands(scope TEXT,actor TEXT,id TEXT,hash TE
 
 #### 공통 자산과 Run별 고정 정보
 
-기준 POR와 Split은 불변 Master와 Schema에서 결정적으로 재구성한다. 같은 Master를 해석할 때 Step 순서와 각 Step의 원래 변경 조건 순서를 유지한다. `baseline`은 이 순서로 생성한 표준 content_hash 배열(기본 Master에서 581개)의 정규 JSON SHA-256이다. 아래는 최초 기본 Master에서 만든 Run의 `state.rms`다. 기존 운전에는 이 키를 추가하지 않는다.
+기준 POR와 Split은 불변 Master와 Schema에서 결정적으로 재구성한다. 같은 Master를 해석할 때 Step 순서와 각 Step의 원래 변경 조건 순서를 유지한다. `baseline`은 이 순서로 생성한 표준 content_hash 배열(확장 기본 Master에서 622개)의 정규 JSON SHA-256이다. 아래는 확장 기본 Master의 신규 Run에 저장되는 `state.rms`다. 기존 운전에는 이 키를 추가하지 않는다.
 
 ```json
 {
@@ -1774,13 +1787,14 @@ CREATE TABLE IF NOT EXISTS recipe_commands(scope TEXT,actor TEXT,id TEXT,hash TE
   "schema": "NMOS_01.controls@1",
   "scope": "SHARED",
   "rev": 1,
-  "baseline": "95eb7add904db1122e1df9f706140e05440a0d6e33048dc3c0f762de7eec7d89",
+  "baseline": "81baecc4e2d9a9ad544f2cd8171b5ba35fbc85b9be696f13bdd58d2672a699e8",
   "bindings": {}
 }
 ```
 
-- bindings의 키는 정확한 실험 개정 ID다. 값은 snapshot(등록 문서 전체), actor, ms, catalog_rev다. 활성화 시 이 Run만 rev를 1씩 올린다. library_rev는 해당 scope의 등록 개정 ID에 대한 RELEASE_RECIPE·RETIRE_RECIPE 사건 수다. 초안 저장 및 Run 활성화와 구분한다.
-- 로드할 때 표준 해시·모델·Schema를 점검하고, 등록 문서와 snapshot의 ID·내용 해시·설비 호환성을 확인한다. 공통 문서가 RETIRED라도 이전 snapshot은 유지한다. 편집 가능한 최신 설정을 과거 조건의 대용으로 사용하지 않는다.
+- bindings의 키는 정확한 실험 개정 ID다. 값은 snapshot(등록 문서 전체), actor, ms, catalog_rev다. 활성화 시 이 Run만 rev를 1씩 올린다. library_rev는 해당 scope의 등록 개정 ID에 대한 RELEASE_RECIPE·RETIRE_RECIPE·DELETE_RECIPE 사건 수다. 초안 저장 및 Run 활성화와 구분한다.
+- 초기 581개 개정을 사용하는 기존 Run은 같은 Master에서 `standards(m, extended=False)`로 해시를 재검증한다. 기본 Master의 이전 해시는 `95eb7add904db1122e1df9f706140e05440a0d6e33048dc3c0f762de7eec7d89`다. 기존 집합과 확장 집합 중 하나의 해시와 일치해야 한다. 원래 설정·ID·해시를 보존하면서 추가 개정도 사용한다.
+- 로드할 때 표준 해시·모델·Schema를 점검하고, 등록 문서와 snapshot의 ID·내용 해시·설비 호환성을 확인한다. 공통 문서가 RETIRED 또는 DELETED라도 이전 snapshot은 유지한다. 삭제는 rev를 올리고 deleted_at과 deleted_by를 기록하며 변경 사유를 사건 이력에 남긴다. 원본 content_hash와 condition_hash는 변하지 않는다. 편집 가능한 최신 설정을 과거 조건의 대용으로 사용하지 않는다.
 - 공개 설정과 별도로 내부 문서에는 base, supersedes, family, revision, scope, author, policy, name, created_at, updated_at, reason과 상태별 검증·검토·발급 근거를 저장한다. DRAFT는 base의 정확한 개정을 참조한다. 등록본에는 draft, validated_hash, released_by, released_at, review_reason을 남긴다. 중지 시 retired_at, retired_by를 기록한다.
 - `digest(x)`는 00장의 정규 JSON을 UTF-8 바이트로 바꿔 SHA-256 소문자 hex로 인코딩한다. 조건의 입력 필드는 [부록 C](#appC)의 record를 따른다. 검증에 쓰는 초안 해시에서는 match, content_hash, status, rev, updated_at, reason을 제외하고 검증 시각을 넣기 전에 계산한다. 등록본의 content_hash는 발급 근거를 추가한 뒤 status, rev, content_hash 자체와 사후 중지 필드를 제외해 계산한다. 재검증 시 현재 base와 Schema를 다시 확인한다.
 
@@ -1879,6 +1893,10 @@ PARAMETRIC@1에서는 위 필드에 다음 관계를 더한다.
 
 **조회 문맥** · run을 생략하면 기본 또는 지정 master_rev, 지정하면 해당 Run의 Master와 scope를 기준으로 한다. `device_id=NMOS_01`, `model=PARAMETRIC@1`, `recipe_schema_version=NMOS_01.controls@1`을 확인한다. 내부 계정은 run 없이 `GET /api/recipes?model=F08` 또는 LINKED@1·LINKED@2로 기존 POR와 변경 조건을 LEGACY 형식으로 조회할 수 있다. 제한 프로필은 이 모드를 쓸 수 없다.
 
+상세 응답의 `can_delete`는 현재 요청자와 개정 상태에 따라 결정한다. 기본 목록은 ARCHIVED 및 DELETED를 제외한다. `status=ARCHIVED` 또는 `status=DELETED`로 조회해도 작성자·영역별 공개 경계를 유지한다. `enabled`는 바인딩의 존재를 나타내며 실제 신규 사용 여부는 `available`로 판단한다.
+
+일반 계정에 한해 공통 개정에 `legacy_ids`와 `alternative`를 덧붙인다. 목록 q는 기존 ID도 대소문자 구분 없이 검색한다. `alternative=true`는 C.3의 독립 제어 조건이다. 두 필드는 표시용이므로 등록 문서, 해시, 실행 입력, 제한 프로필의 응답과 검색 대상에는 넣지 않는다. 원본 조회에는 `master_rev`를 전달한다. 원본의 `classification`은 POR 또는 기존 조건 분류다. `parametric_id`는 표준 대응 개정이며 비표준 Master의 미정의 조건은 null이다. PARAMETRIC 명령에는 공통 개정 ID를 사용한다.
+
 | 요청 | 규칙과 응답 |
 |---|---|
 | `GET R/parameter-catalog?step=M15.05` | [부록 C](#appC)의 Schema. step이 없으면 model, items를 준다. |
@@ -1919,7 +1937,7 @@ PARAMETRIC@1에서는 위 필드에 다음 관계를 더한다.
 
 ### 13.5 운전·설계·실험 명령의 상세 계약
 
-`Authorization: Bearer <token>`과 JSON을 사용한다. `GET /api/me`로 역할, 지원 명령, 기본 master_rev를 확인한다. 원본 54개 중 48개, 확장 Run 명령 17개와 공통 명령 6개를 지원한다. 계정과 전체 DB 백업은 로컬 CLI에서 처리한다.
+`Authorization: Bearer <token>`과 JSON을 사용한다. `GET /api/me`로 역할, 지원 명령, 기본 master_rev를 확인한다. 원본 54개 중 48개, 확장 Run 명령 17개와 공통 명령 7개를 지원한다. 계정과 전체 DB 백업은 로컬 CLI에서 처리한다.
 
 - `CREATE_RUN`의 선택 필드 policy로 제약 우선, FIFO, EDD, SPT를 선택한다. Run 조회의 `dispatch`에서 후보 순서와 Q 여유를 확인한다. OP는 `PRIORITY`로 HOT 지정과 납기 설정·해제를 할 수 있다. 필드와 동작 및 배정 회귀 시험을 참고한다.
 - OP는 Run을 대상으로 `SET_INTAKE`로 재공 상한과 신규 정기 투입을 설정한다. `BOOK_INTAKE`로 입고한 Lot을 예약하고 `CONTROL_INTAKE`로 일시정지, 재개, 정기 종료, 개별 예약 취소를 처리한다. 요청 예시와 대기 규칙을 참고한다.
@@ -2081,7 +2099,7 @@ PARAMETRIC@1에서는 위 필드에 다음 관계를 더한다.
 - 예를 들어 한도가 500장이고 고유 편차가 +0.2%, Drift가 +1%라면 250장 처리 후 다음 장은 +0.7%를 적용한다. 정비 직후 첫 장은 +0.2%다.
 - **장비별 현재 상태**에서 고유·합산 편차와 고장 횟수를 비교한다. **선택 장비의 실행 이력**은 작업별 시작 누적량, 처리 장수, 편차 범위, 발생한 이상과 중단 횟수를 보여 준다. **Inline 계측**의 실행 근거에서 선행·계측 장비를 구분하고, **데이터 → 수율·특성 분석 → 장비·정비 전후**에서 결과를 비교한다.
 
-전기검사 장비 비교 CSV는 Seed 101의 가상 Wafer 4장을 같은 조건으로 생성한 후 검사 셀과 장비 모델 설정만 바꾼 결과다. Compare-W01의 621개 Die 평균 Ion은 모델을 끄면 두 셀 모두 121.887783 µA다. 자동 고유 편차와 Drift 1%를 켜면 ETEST-01은 121.591048 µA, ETEST-02는 121.912686 µA다. 이 사례에서는 전기 특성이 달라져도 Compare-W01의 수율은 네 경우 모두 26.57%다. `uv run python -m tools.realism_example`로 재생성할 수 있다.
+전기검사 장비 비교 CSV는 Seed 101의 가상 Wafer 4장을 같은 조건으로 생성한 후 검사 셀과 장비 모델 설정만 바꾼 결과다. Compare-W01의 621개 Die 평균 Ion은 모델을 끄면 두 셀 모두 121.887783 µA다. 자동 고유 편차와 Drift 1%를 켜면 ETEST-01은 121.591048 µA, ETEST-02는 121.912686 µA다. 이 사례에서는 전기 특성이 달라져도 Compare-W01의 수율은 네 경우 모두 23.19%다. `uv run python -m tools.realism_example`로 재생성할 수 있다.
 
 | 적용 구간 | 편차를 반영하는 항목 |
 |---|---|
@@ -2206,17 +2224,17 @@ scope가 runs 또는 all이면 lots 필드를 생략한다. 완료한 실험, �
 
 ### 15.1 무엇을 통과로 기록할 것인가
 
-빌드 `a8d8de35c64733bd`의 검증 기록은 아래와 같다. 새 구현은 NOT_RUN에서 시작해 자체 증거로 판정한다. 서로 겹치는 시험을 합산해 독립 시험 수나 기능 완성률로 환산하지 않는다.
+2026-12-30에는 단위·회귀 198건과 Chromium에서의 108개 Step별 원본 대조, ECO 선택, 제한 프로필 격리를 검증했다. 아래 표는 2026-12-28 빌드 `a8d8de35c64733bd`의 검증 기록이다. 새 구현은 NOT_RUN에서 시작해 자체 증거로 판정한다. 서로 겹치는 시험을 합산해 독립 시험 수나 기능 완성률로 환산하지 않는다.
 
 | 시험 집합 | 판정 | 근거와 경계 |
 |---|---|---|
-| 단위·회귀 | PASS 193 | 기존 178개, RMS 및 제어 모델 15개. 부록 K의 함수별 목록 |
+| 단위·회귀 | PASS 193 | 기존 178개, RMS 및 제어 모델 15개. 부록 K는 이후 추가한 기존 ID 조회 1건과 삭제 시험 2건도 포함한다. |
 | 원본 AT-001~090 | PASS 89, FAIL 1, 미실행 0 | 브라우저·참조·신규 설치·기본 부하 30일 및 복원 후 재실행 포함. REQ-07의 AT-055가 남는다. |
 | VF-P-001~074 | PASS 74, FAIL·BLOCKED·NOT_RUN 0 | 요구사항별 판정이다. 여러 항목이 하나의 실행 증거를 공유한다. 문서·표현은 수동 대조를 포함한다. VF-P-061은 이전 결과 대비 신규 회귀 여부를 판정한다. |
 | HTTP 및 Chromium | 통과 | 분리된 역할로 두 Run의 동일 개정 실행, 후속 개정·이력, 공개 시각, 제한 경로 및 웹 조작 확인 |
 | 설치 사본 | 통과 | 임시 압축 해제 후 149개 선별 시험 통과. 운영 DB의 읽기 전용 사본에서 기존 11개 테이블의 행 수와 내용 해시 일치 |
 
-**수치 시험** · 전이식은 기본 입력에서 단위 이득을 갖도록 한다. Seed 101, UID L-W01, 사용량 50에서 명목 상태의 F08-UID@2 배열과 PARAMETRIC@1 배열을 비교한다. 절대 오차 10⁻¹⁰, 상대 오차 0을 적용하며 M05.03·M23.01 관측 및 Bin은 정확히 일치해야 한다. 동일한 기본 FULL Lot L 4장의 별도 운전에서 양쪽 모두 공개 52묶음, 유효 2,484개, PASS 874개, 수율 35.1852%였다. 모든 Seed의 목표값으로 고정하지 않는다.
+**수치 시험** · 전이식은 기본 입력에서 단위 이득을 갖도록 한다. Seed 101, UID L-W01, 사용량 50에서 명목 상태의 F08-UID@2 배열과 PARAMETRIC@1 배열을 비교한다. 절대 오차 10⁻¹⁰, 상대 오차 0을 적용하며 M05.03·M23.01 관측 및 Bin은 정확히 일치해야 한다. 동일한 기본 FULL Lot L 4장의 별도 운전에서 양쪽 모두 공개 52묶음, 유효 2,484개, Die Spec v2 기준 PASS 760개, 수율 30.5958%였다. 모든 Seed의 목표값으로 고정하지 않는다.
 
 제어 변화 및 상호작용의 검출 기준은 10⁻⁸이다. 223개 제조 항목의 전달을 확인한다. M02·M20은 제거율의 변화와 이산 입자 판정을 구분한다. 산화 온도의 비선형성, 동일 방문의 두 인자와 선후 공정의 2×2 대비, 미약한 유량 항, 누설·구동 전류의 상충, min·max 조합, 측정 재시도와 UID·장비 산포는 별도로 검사한다. 시험의 상호작용 검출은 실제 라인에서의 인과관계나 통계적 유의성을 보증하지 않는다.
 
@@ -2313,7 +2331,7 @@ uv run --frozen --with playwright==1.62.0 python -m tests.acceptance --browser -
 | 1 | 원본 기준, 도형·좌표, 저장과 인증 | manifest와 Master 해시, v1 비파괴 이관, 역할·연구 프로필과 계정 교체 |
 | 2 | 시계, 자원 및 단축 경로 | M22→M23 두 장, 같은 시각의 처리 순서, 수량과 인계, 재전송과 미공개 관측 차단 |
 | 3 | F08, LINKED, FULL, PM·반송·Q | 실제 108개 방문, 버전별 재현, 기존 변경 조건 505개, M14 점유와 M20→M21 적재 |
-| 4 | 제어 Schema와 RMS | 108개 기준, 473개 Split, 제어 항목 258개, 정규화·중복과 경합, 검토·승인·중지, 활성화 격리 |
+| 4 | 제어 Schema와 RMS | 108개 기준, 514개 Split, 제어 항목 258개, 정규화·중복과 경합, 검토·승인·중지, 활성화 격리 |
 | 5 | 방문별 물성 계산 | POR 동등성, 공정 간 전달과 비선형 반응, 시간·Batch·PVD, 경계값과 장비 효과 |
 | 6 | MES·실험·EPS | 공통 Plan, 권리 공유, 25장 편성, 초안·DOE, 미착수 변경, P2 제약, 발행 후 ID와 hash 보존 |
 | 7 | 생산 운영과 장애 | 배정 4개 정책, 납기, 자동 투입 3가지, 정비·고장·재측정·재세정, 30일 중간 복원 |
@@ -2835,7 +2853,7 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 
 ### C.2 PARAMETRIC@1의 방문별 제어값과 기준 개정
 
-아래 표는 기본 Master의 전체 방문이다. 각 행의 POR는 `P-{Step}@1`이며, 마지막 열은 왼쪽부터 `S-{Step}-1@1`, `S-{Step}-2@1` 순이다. 각 Split은 같은 행의 POR에서 표시한 한 키만 덮는다. 실험 개정은 한 번에 여러 키를 변경할 수 있다. 허용값은 범위 내 지정 간격에 한정하며 `extra`를 포함한 시간은 기준 대비 증분이다. enum은 표시된 값 가운데 하나를 사용한다. gas의 단위는 JSON null이다. 시간만 변경하는 측정은 관측 종류를 늘리지 않는다.
+아래 표는 기본 Master의 전체 방문이다. 각 행의 POR는 `P-{Step}@1`이며, 마지막 열은 왼쪽부터 `S-{Step}-1@1`, `S-{Step}-2@1` 순이다. 추가 개정은 C번호를 명시하며 `C1`은 `S-{Step}-C1@1`을 뜻한다. 각 Split은 같은 행의 POR에서 표시한 한 키만 덮는다. 실험 개정은 한 번에 여러 키를 변경할 수 있다. 허용값은 범위 내 지정 간격에 한정하며 `extra`를 포함한 시간은 기준 대비 증분이다. enum은 표시된 값 가운데 하나를 사용한다. gas의 단위는 JSON null이다. 시간만 변경하는 측정은 관측 종류를 늘리지 않는다.
 
 | 분류 | 방문 | 항목 | 실행 범위 |
 |---|---:|---:|---|
@@ -2844,14 +2862,14 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 | 그 외 METROLOGY와 ELECTRICAL | 23 | 23 | 스캔·안정화 시간 |
 | LOGISTICS | 7 | 0 | 고정 POR만 사용 |
 
-숫자형은 INTEGER 216개와 DECIMAL 41개이며 ENUM은 M21.01의 1개다. 총 258개는 방문별 키 개수의 합이다. 표준 자산은 108 POR + 473 STANDARD_SPLIT이다. 각 제어의 표시명과 설명, 공식 Schema 해시 입력은 C.4에서 정의한다.
+숫자형은 INTEGER 216개와 DECIMAL 41개이며 ENUM은 M21.01의 1개다. 총 258개는 방문별 키 개수의 합이다. 표준 자산은 108 POR + 514 STANDARD_SPLIT이다. 각 제어의 표시명과 설명, 공식 Schema 해시 입력은 C.4에서 정의한다.
 
 | Step | 공정 유형 | 수 | 제어 키=POR와 단위 (범위 Δ간격 또는 열거) | Split 순서별 차이 |
 | --- | --- | --- | --- | --- |
 | M01.01 | LOGISTICS | 0 | 고정 방문 | — |
 | M01.02 | LOGISTICS | 0 | 고정 방문 | — |
 | M01.03 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
-| M02.01 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=-2 · contact_extra_s=2 |
+| M02.01 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=-2 · contact_extra_s=2 · C1 contact_extra_s=-4 · C4 contact_extra_s=4 · C5 contact_extra_s=6 |
 | M02.02 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M03.01 | OXIDATION | 3 | extra_s=0 s (-60~120 Δ1)<br>temp_C=900 °C (880~920 Δ1)<br>oxygen_pct=90 % (80~100 Δ0.5) | extra_s=15 · extra_s=30 · extra_s=45 · extra_s=60 · extra_s=90 |
 | M03.02 | DEPOSITION | 4 | extra_s=0 s (-60~120 Δ1)<br>temp_C=760 °C (740~780 Δ1)<br>pressure_Torr=1 Torr (0.8~1.2 Δ0.01)<br>flow_sccm=100 sccm (80~120 Δ1) | extra_s=15 · extra_s=30 · extra_s=45 · extra_s=60 · extra_s=90 |
@@ -2860,7 +2878,7 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 | M03.05 | DEVELOP | 3 | develop_extra_s=0 s (-4~8 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=23 °C (21~25 Δ0.1) | develop_extra_s=1 · develop_extra_s=2 · develop_extra_s=3 · rinse_extra_s=4 · rinse_extra_s=5 |
 | M03.06 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M03.07 | ETCH | 4 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | extra_s=1 · extra_s=2 · extra_s=3 · extra_s=4 · extra_s=5 |
-| M03.08 | ETCH | 4 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | extra_s=-2 · extra_s=2 |
+| M03.08 | ETCH | 4 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | extra_s=-2 · extra_s=2 · C1 extra_s=-4 · C3 extra_s=1 · C5 extra_s=4 |
 | M03.09 | STRIP | 3 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1) | extra_s=1 · extra_s=2 · extra_s=3 · extra_s=4 · extra_s=5 |
 | M03.10 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=2 · contact_extra_s=4 · contact_extra_s=6 · rinse_extra_s=3 · rinse_extra_s=5 |
 | M03.11 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
@@ -2877,10 +2895,10 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 | M04.02 | IMPLANT | 3 | dose_pct=100 % (92~108 Δ0.1)<br>energy_keV=50 keV (40~60 Δ0.5)<br>tilt_deg=7 ° (3~11 Δ0.1) | dose_pct=95 · dose_pct=98 · dose_pct=101 · dose_pct=102 · dose_pct=105 |
 | M04.03 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M05.01 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=2 · contact_extra_s=4 · contact_extra_s=6 · rinse_extra_s=3 · rinse_extra_s=5 |
-| M05.02 | OXIDATION | 3 | oxidation_s=1800 s (1620~1980 Δ1)<br>temp_C=900 °C (890~910 Δ1)<br>oxygen_pct=90 % (80~100 Δ0.5) | oxidation_s=1798 · oxidation_s=1802 |
+| M05.02 | OXIDATION | 3 | oxidation_s=1800 s (1620~1980 Δ1)<br>temp_C=900 °C (890~910 Δ1)<br>oxygen_pct=90 % (80~100 Δ0.5) | oxidation_s=1798 · oxidation_s=1802 · C2 oxidation_s=1845 · C3 oxidation_s=1890 · C4 oxidation_s=1935 · C5 oxidation_s=1980 |
 | M05.03 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M05.04 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
-| M06.01 | DEPOSITION | 4 | deposition_s=1200 s (1120~1280 Δ1)<br>temp_C=620 °C (605~635 Δ1)<br>pressure_Torr=1 Torr (0.8~1.2 Δ0.01)<br>flow_sccm=100 sccm (80~120 Δ1) | deposition_s=1198 · deposition_s=1202 |
+| M06.01 | DEPOSITION | 4 | deposition_s=1200 s (1120~1280 Δ1)<br>temp_C=620 °C (605~635 Δ1)<br>pressure_Torr=1 Torr (0.8~1.2 Δ0.01)<br>flow_sccm=100 sccm (80~120 Δ1) | deposition_s=1198 · deposition_s=1202 · C1 deposition_s=1140 · C2 deposition_s=1170 · C3 deposition_s=1215 · C4 deposition_s=1230 · C5 deposition_s=1260 |
 | M06.02 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M06.03 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M07.01 | COAT_BAKE | 4 | spin_extra_s=0 s (-2~5 Δ1)<br>rpm=3000 rpm (2600~3400 Δ10)<br>bake_extra_s=0 s (-5~10 Δ1)<br>bake_C=100 °C (90~110 Δ1) | spin_extra_s=1 · spin_extra_s=2 · bake_extra_s=3 · bake_extra_s=4 · bake_extra_s=5 |
@@ -2888,7 +2906,7 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 | M07.03 | DEVELOP | 3 | develop_extra_s=0 s (-4~8 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=23 °C (21~25 Δ0.1) | develop_extra_s=1 · develop_extra_s=2 · develop_extra_s=3 · rinse_extra_s=4 · rinse_extra_s=5 |
 | M07.04 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M07.05 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
-| M07.06 | ETCH | 4 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | extra_s=-2 · extra_s=2 |
+| M07.06 | ETCH | 4 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | extra_s=-2 · extra_s=2 · C1 extra_s=8 · C2 extra_s=4 · C3 extra_s=-1 · C5 extra_s=-4 |
 | M07.07 | STRIP | 3 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1) | extra_s=1 · extra_s=2 · extra_s=3 · extra_s=4 · extra_s=5 |
 | M07.08 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=2 · contact_extra_s=4 · contact_extra_s=6 · rinse_extra_s=3 · rinse_extra_s=5 |
 | M07.09 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
@@ -2910,9 +2928,9 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 | M10.01 | ANNEAL | 3 | soak_s=30 s (20~48 Δ1)<br>temp_C=1000 °C (980~1020 Δ1)<br>flow_sccm=100 sccm (80~120 Δ1) | soak_s=45 · soak_s=33 · soak_s=36 · soak_s=39 · soak_s=42 |
 | M10.02 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M10.03 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
-| M11.01 | DEPOSITION | 4 | deposition_s=120 s (114~126 Δ1)<br>temp_C=400 °C (375~425 Δ1)<br>pressure_Torr=1 Torr (0.8~1.2 Δ0.01)<br>flow_sccm=100 sccm (80~120 Δ1) | deposition_s=118 · deposition_s=122 |
+| M11.01 | DEPOSITION | 4 | deposition_s=120 s (114~126 Δ1)<br>temp_C=400 °C (375~425 Δ1)<br>pressure_Torr=1 Torr (0.8~1.2 Δ0.01)<br>flow_sccm=100 sccm (80~120 Δ1) | deposition_s=118 · deposition_s=122 · C1 deposition_s=114 · C2 deposition_s=117 · C3 deposition_s=121 · C4 deposition_s=123 · C5 deposition_s=126 |
 | M11.02 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
-| M12.01 | CMP | 4 | polish_s=90 s (83~97 Δ1)<br>load_kPa=25 kPa (22~28 Δ0.1)<br>speed_rpm=80 rpm (74~86 Δ1)<br>slurry_ml_min=180 mL/min (160~200 Δ1) | polish_s=88 · polish_s=92 |
+| M12.01 | CMP | 4 | polish_s=90 s (83~97 Δ1)<br>load_kPa=25 kPa (22~28 Δ0.1)<br>speed_rpm=80 rpm (74~86 Δ1)<br>slurry_ml_min=180 mL/min (160~200 Δ1) | polish_s=88 · polish_s=92 · C1 polish_s=84 · C2 polish_s=87 · C4 polish_s=93 · C5 polish_s=96 |
 | M12.02 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M12.03 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M13.01 | COAT_BAKE | 4 | spin_extra_s=0 s (-2~5 Δ1)<br>rpm=3000 rpm (2600~3400 Δ10)<br>bake_extra_s=0 s (-5~10 Δ1)<br>bake_C=100 °C (90~110 Δ1) | spin_extra_s=1 · spin_extra_s=2 · bake_extra_s=3 · bake_extra_s=4 · bake_extra_s=5 |
@@ -2923,32 +2941,32 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 | M13.06 | STRIP | 3 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1) | extra_s=1 · extra_s=2 · extra_s=3 · extra_s=4 · extra_s=5 |
 | M13.07 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M13.08 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=2 · contact_extra_s=4 · contact_extra_s=6 · rinse_extra_s=3 · rinse_extra_s=5 |
-| M14.01 | DEPOSITION | 5 | ti_s=65 s (62~68 Δ1)<br>tin_s=100 s (96~104 Δ1)<br>alcu_s=240 s (234~246 Δ1)<br>power_W=500 W (425~575 Δ1)<br>pressure_mTorr=5 mTorr (4~6 Δ0.1) | ti_s=63 · ti_s=67 |
+| M14.01 | DEPOSITION | 5 | ti_s=65 s (62~68 Δ1)<br>tin_s=100 s (96~104 Δ1)<br>alcu_s=240 s (234~246 Δ1)<br>power_W=500 W (425~575 Δ1)<br>pressure_mTorr=5 mTorr (4~6 Δ0.1) | ti_s=63 · ti_s=67 · C1 ti_s=62 · C2 tin_s=96 · C3 tin_s=104 · C4 alcu_s=234 · C5 alcu_s=246 |
 | M14.02 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M15.01 | COAT_BAKE | 4 | spin_extra_s=0 s (-2~5 Δ1)<br>rpm=3000 rpm (2600~3400 Δ10)<br>bake_extra_s=0 s (-5~10 Δ1)<br>bake_C=100 °C (90~110 Δ1) | spin_extra_s=1 · spin_extra_s=2 · bake_extra_s=3 · bake_extra_s=4 · bake_extra_s=5 |
 | M15.02 | EXPOSURE | 3 | dose_mJ_cm2=100 mJ/cm² (85~115 Δ0.5)<br>focus_um=0 µm (-1~1 Δ0.05)<br>extra_ms=0 ms (-250~600 Δ10) | extra_ms=100 · extra_ms=200 · extra_ms=300 · extra_ms=400 · extra_ms=500 |
 | M15.03 | DEVELOP | 3 | develop_extra_s=0 s (-4~8 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=23 °C (21~25 Δ0.1) | develop_extra_s=1 · develop_extra_s=2 · develop_extra_s=3 · rinse_extra_s=4 · rinse_extra_s=5 |
 | M15.04 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
-| M15.05 | ETCH | 5 | main_s=100 s (94~104 Δ1)<br>finish_s=122 s (110~136 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | main_s=98 · main_s=102 · finish_s=118 · finish_s=126 |
+| M15.05 | ETCH | 5 | main_s=100 s (94~104 Δ1)<br>finish_s=122 s (110~136 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | main_s=98 · main_s=102 · finish_s=118 · finish_s=126 · C1 rf_W=280 |
 | M15.06 | STRIP | 3 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1) | extra_s=1 · extra_s=2 · extra_s=3 · extra_s=4 · extra_s=5 |
 | M15.07 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=2 · contact_extra_s=4 · contact_extra_s=6 · rinse_extra_s=3 · rinse_extra_s=5 |
 | M15.08 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M15.09 | LOGISTICS | 0 | 고정 방문 | — |
-| M16.01 | DEPOSITION | 5 | ox_s=60 s (56~64 Δ1)<br>nit_s=120 s (114~126 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>temp_C=350 °C (325~375 Δ1) | ox_s=58 · ox_s=62 |
+| M16.01 | DEPOSITION | 5 | ox_s=60 s (56~64 Δ1)<br>nit_s=120 s (114~126 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>temp_C=350 °C (325~375 Δ1) | ox_s=58 · ox_s=62 · C1 rf_W=280 · C4 nit_s=116 · C5 nit_s=124 |
 | M16.02 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M16.03 | LOGISTICS | 0 | 고정 방문 | — |
 | M17.01 | COAT_BAKE | 4 | spin_extra_s=0 s (-2~5 Δ1)<br>rpm=3000 rpm (2600~3400 Δ10)<br>bake_extra_s=0 s (-5~10 Δ1)<br>bake_C=100 °C (90~110 Δ1) | spin_extra_s=1 · spin_extra_s=2 · bake_extra_s=3 · bake_extra_s=4 · bake_extra_s=5 |
 | M17.02 | EXPOSURE | 3 | dose_mJ_cm2=100 mJ/cm² (85~115 Δ0.5)<br>focus_um=0 µm (-1~1 Δ0.05)<br>extra_ms=0 ms (-250~600 Δ10) | extra_ms=100 · extra_ms=200 · extra_ms=300 · extra_ms=400 · extra_ms=500 |
 | M17.03 | DEVELOP | 3 | develop_extra_s=0 s (-4~8 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=23 °C (21~25 Δ0.1) | develop_extra_s=1 · develop_extra_s=2 · develop_extra_s=3 · rinse_extra_s=4 · rinse_extra_s=5 |
 | M17.04 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
-| M17.05 | ETCH | 5 | nitride_s=144 s (136~152 Δ1)<br>oxide_s=121 s (115~127 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | nitride_s=140 · nitride_s=148 · oxide_s=118 · oxide_s=124 |
+| M17.05 | ETCH | 5 | nitride_s=144 s (136~152 Δ1)<br>oxide_s=121 s (115~127 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1)<br>bias_V=100 V (80~120 Δ1) | nitride_s=140 · nitride_s=148 · oxide_s=118 · oxide_s=124 · C1 bias_V=92 |
 | M17.06 | STRIP | 3 | extra_s=0 s (-5~12 Δ1)<br>rf_W=300 W (210~390 Δ1)<br>pressure_mTorr=40 mTorr (30~55 Δ1) | extra_s=1 · extra_s=2 · extra_s=3 · extra_s=4 · extra_s=5 |
 | M17.07 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=2 · contact_extra_s=4 · contact_extra_s=6 · rinse_extra_s=3 · rinse_extra_s=5 |
 | M17.08 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M18.01 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
 | M19.01 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M19.02 | LOGISTICS | 0 | 고정 방문 | — |
-| M20.01 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=-2 · contact_extra_s=2 |
+| M20.01 | CLEAN | 3 | contact_extra_s=0 s (-5~10 Δ1)<br>rinse_extra_s=0 s (-4~10 Δ1)<br>temp_C=65 °C (50~80 Δ1) | contact_extra_s=-2 · contact_extra_s=2 · C1 contact_extra_s=-4 · C4 contact_extra_s=4 · C5 contact_extra_s=6 |
 | M20.02 | METROLOGY | 1 | extra_ms=0 ms (0~3000 Δ10) | extra_ms=250 · extra_ms=500 · extra_ms=1000 · extra_ms=1500 · extra_ms=2000 |
 | M21.01 | ANNEAL | 3 | soak_min=30 min (20~40 Δ1)<br>temp_C=400 °C (375~425 Δ1)<br>gas=N2 (N2/FGA) | gas=FGA · soak_min=25 · soak_min=35 · temp_C=390 · temp_C=410 |
 | M21.02 | METROLOGY | 1 | sites=5 개 (5~25 Δ4) | sites=9 · sites=13 · sites=17 · sites=21 · sites=25 |
@@ -2967,7 +2985,9 @@ units는 병렬 처리 단위, lp는 도착 Port 수다. port 좌표 단위는 m
 | DERIVED_TARGET | 49 | 기존 모델에서만 직접 지정. 새 모델은 제조 상태로 계산 |
 | EFFECT_PRESET | 3 | select와 condition 효과 선택은 기존 모델 전용 |
 
-`tox_nm, removal_pct, trench_nm, poly_nm, Lg_um, ild_nm, remove_nm, Ti_nm, TiN_nm, AlCu_nm, oxide_nm, nitride_nm, condition, select`는 제어 입력으로 받지 않는다. 기존 ID를 신규 모델에 보내도 대체하지 않는다. 기존 7개 중 GOX80·GOX84와 M15.SELECT·M16.LOW·M17.LOW는 기존 모델에서만 사용한다. RTA45는 M10.01의 soak_s=45, M21.FGA는 M21.01의 gas=FGA에 대응한다. 전환 가능한 453개는 C.1과 C.2의 방문·키·값으로 대응한다. 이전할 제어 조건이 없던 제조 방문 10개는 첫 제어의 기준값에서 ±2간격으로 2개씩 생성한다. 총 20개이며 향상 효과에 따라 고르지 않는다.
+`tox_nm, removal_pct, trench_nm, poly_nm, Lg_um, ild_nm, remove_nm, Ti_nm, TiN_nm, AlCu_nm, oxide_nm, nitride_nm, condition, select`는 제어 입력으로 받지 않는다. 기존 ID는 검색용이며 실행 명령에서는 항상 해당 모델의 고정 개정을 참조한다. 453개는 같은 제어값을 사용한다. 기존 제어가 하나도 이전되지 않는 제조 방문 10개에는 첫 제어의 POR ±2간격을 두 개씩 유지한다. 기존 473개 Split의 순서와 ID를 보존한다.
+
+12개 Step의 결과·효과 지정 52개는 C.4의 `SPLIT_SERIES`를 따라 별도 장비 제어 조건에 연결한다. 한 Step에서 각 계열을 순서대로 이어 1부터 번호를 붙이고 기존 POR·Split과 같은 설정은 그 개정을 재사용하되 다음 번호를 당기지 않는다. GOX80은 기준 POR에, 10개는 기존 Split에 연결하고 41개만 추가한다. 예컨대 M16.LOW는 `S-M16.01-C1@1`, M17.LOW는 `S-M17.05-C1@1`이다. 장비 시간의 간격과 전력·바이어스 시험 수준을 사용하며 기존 물성 목표를 역산하거나 수율을 직접 조정하지 않는다.
 
 ### C.4 Schema, 정규화와 표준 생성의 기준 함수
 
@@ -3275,6 +3295,56 @@ def mapping(sc, v):
     return normalize(sc, nominal(sc), {key: val})
 
 
+# Independent equipment splits for the base Master. The old level is a search
+# alias only. Never pass an outcome or reverse-fit a yield to the model.
+# Dwell sweeps use the POR grid, in the direction of the process change.
+# M16/M17 use the existing full-flow RF and bias experiment in test_rms.
+SPLIT_SERIES = {
+    "M02.01": [("removal_pct", "contact_extra_s", (85, 88, 92, 94, 96), (-4, -2, 2, 4, 6))],
+    "M03.08": [("trench_nm", "extra_s", (430, 440, 455, 460, 470), (-4, -2, 1, 2, 4))],
+    "M05.02": [("tox_nm", "oxidation_s", (80, 81, 82, 83, 84), (1800, 1845, 1890, 1935, 1980))],
+    "M06.01": [
+        ("poly_nm", "deposition_s", (330, 340, 355, 360, 370), (1140, 1170, 1215, 1230, 1260))
+    ],
+    "M07.06": [("Lg_um", "extra_s", (9.6, 9.8, 10.1, 10.2, 10.4), (8, 4, -1, -2, -4))],
+    "M11.01": [("ild_nm", "deposition_s", (860, 880, 910, 920, 940), (114, 117, 121, 123, 126))],
+    "M12.01": [("remove_nm", "polish_s", (520, 535, 560, 565, 580), (84, 87, 92, 93, 96))],
+    "M14.01": [
+        ("Ti_nm", "ti_s", (23,), (62,)),
+        ("TiN_nm", "tin_s", (76, 84), (96, 104)),
+        ("AlCu_nm", "alcu_s", (980, 1020), (234, 246)),
+    ],
+    "M15.05": [("select", "rf_W", (0.95,), (280,))],
+    "M16.01": [
+        ("condition", "rf_W", ("LOW",), (280,)),
+        ("oxide_nm", "ox_s", (290, 310), (58, 62)),
+        ("nitride_nm", "nit_s", (610, 650), (116, 124)),
+    ],
+    "M17.05": [("condition", "bias_V", ("LOW",), (92,))],
+    "M20.01": [("removal_pct", "contact_extra_s", (85, 88, 92, 94, 96), (-4, -2, 2, 4, 6))],
+}
+
+
+def control_splits(sc):
+    for key, control, old, levels in SPLIT_SERIES.get(sc["step_id"], ()):
+        for label, value in zip(old, levels, strict=True):
+            yield f"{key}={label}", normalize(sc, nominal(sc), {control: value})
+
+
+def legacy_links(m, schemas, standards):
+    """Cross-reference by full controls, independent of Split numbering and labels."""
+    index = {(r["step_id"], digest(r["effective_parameters"])): r["id"] for r in standards.values()}
+    links = {t["recipe"]: schemas[k]["por_recipe_id"] for k, t in m.steps.items()}
+    alternatives = {k: dict(control_splits(sc)) for k, sc in schemas.items()}
+    for key, v in m.variants.items():
+        step = v["step"]
+        values = mapping(schemas[step], v)
+        if values is None:
+            values = alternatives[step].get(v["override"])
+        links[key] = index.get((step, digest(values))) if values is not None else None
+    return links
+
+
 def record(sc, values, ident, category, base=None):
     meta = {
         k: sc[k]
@@ -3303,7 +3373,7 @@ def record(sc, values, ident, category, base=None):
     )
 
 
-def standards(m):
+def standards(m, *, extended=True):
     # Deterministic, versioned built-ins. Match by control meaning, never by response.
     schemas = {k: schema(m, k) for k in m.steps}
     result = {}
@@ -3330,6 +3400,12 @@ def standards(m):
             levels = [normalize(sc, nominal(sc), {key: p["por_value"] + step * i}) for i in (-2, 2)]
         for i, val in enumerate(levels, 1):
             add(sc, val, f"S-{k}-{i}@1", "STANDARD_SPLIT")
+        if extended:
+            # Keep every original ID, hash and position within its series.
+            for i, (_, val) in enumerate(control_splits(sc), 1):
+                if val != nominal(sc) and val not in levels:
+                    add(sc, val, f"S-{k}-C{i}@1", "STANDARD_SPLIT")
+                    levels.append(val)
     return schemas, result
 ```
 
@@ -3379,6 +3455,25 @@ MODEL = "F08-UID@2"
 MODELS = (LEGACY_MODEL, MODEL)
 NITRIDE_NM = 630
 
+# M23 product limits are independent of the process model. Endpoints are inclusive.
+DIE_SPEC = 2
+DIE_LIMITS = {
+    1: {
+        "vth_V": (2.1, 2.7),
+        "ss_mVdec": (None, 130),
+        "ion_uA": (90, None),
+        "ioff_pA": (None, 100),
+        "ig_pA": (None, 10),
+    },
+    2: {
+        "vth_V": (2.25, 2.45),
+        "ss_mVdec": (None, 130),
+        "ion_uA": (110, None),
+        "ioff_pA": (None, 20),
+        "ig_pA": (None, 10),
+    },
+}
+
 
 class DomainError(ValueError):
     pass
@@ -3405,17 +3500,18 @@ def etch(al, tin, ti, rate, select, main_s=100, finish_s=122):
     return clear, np.maximum(0, finish_s - clear) * 0.4 * rate * select
 
 
-def bin_device(vth, ss, ion, ioff, ig):
+def bin_device(vth, ss, ion, ioff, ig, *, die_spec=DIE_SPEC):
     if any(x is None or not math.isfinite(x) for x in (vth, ss, ion, ioff, ig)):
         return "HOLD", ["EXTRACTION"]
+    limits = DIE_LIMITS[die_spec]
     reasons = [
         name
         for name, failed in (
-            ("IG", abs(ig) > 10),
-            ("IOFF", ioff > 100),
-            ("VTH", not 2.1 <= vth <= 2.7),
-            ("SS", ss > 130),
-            ("ION", ion < 90),
+            ("IG", abs(ig) > limits["ig_pA"][1]),
+            ("IOFF", ioff > limits["ioff_pA"][1]),
+            ("VTH", not limits["vth_V"][0] <= vth <= limits["vth_V"][1]),
+            ("SS", ss > limits["ss_mVdec"][1]),
+            ("ION", ion < limits["ion_uA"][0]),
         )
         if failed
     ]
@@ -3739,7 +3835,7 @@ def extract(curve):
     return vt, 1000 * (x @ y) / (x @ x)
 
 
-def devices(s, grid, *, reference=False, failed=()):
+def devices(s, grid, *, reference=False, failed=(), die_spec=DIE_SPEC):
     curves = current(s, VG, 0.05)
     high = current(s, np.array([5.0, 0.0]), 5)
     records = []
@@ -3750,12 +3846,12 @@ def devices(s, grid, *, reference=False, failed=()):
             round(float(v), n) if v is not None and np.isfinite(v) else None
             for v, n in zip(raw, (6, 4, 5, 5, 5))
         ]
-        status, reasons = bin_device(*(values if reference else raw))
+        status, reasons = bin_device(*(values if reference else raw), die_spec=die_spec)
         if point in failed:
             status, reasons, values = "HOLD", ["CONTACT"], [None] * 5
         record = dict(zip(("vth_V", "ss_mVdec", "ion_uA", "ioff_pA", "ig_pA"), values))
         for key in ("ioff_pA", "ig_pA"):
-            if record[key] is not None and record[key] < 0.5:
+            if record[key] is not None and abs(record[key]) < 0.5:
                 record[key] = "LT_0.50"
         records.append(dict(record, die_x=point[0], die_y=point[1], bin=status, reasons=reasons))
     return records, curves
@@ -5280,9 +5376,9 @@ def finish(engine, job, index):
 
 <a id="appF"></a>
 
-## 부록 F. 지원 명령 71개, 대상 및 권한
+## 부록 F. 지원 명령 72개, 대상 및 권한
 
-원본 54개 중 48개와 확장 23개를 지원한다. CREATE_RUN은 `POST /api/runs`, 공통 6개는 `POST /api/recipe-commands`, 나머지 64개는 `POST R/commands`로 보낸다. `?`는 선택 필드다. 명령 봉투의 reason은 항상 필수다. 역할의 /는 그중 하나를 뜻한다. SYSTEM은 시뮬레이터 내부의 자동 처리 주체다. ACCOUNT·BACKUP·RESTORE는 로컬 CLI, EXPORT는 다운로드 경로, START·FINISH는 엔진 사건으로 구현한다. 이 여섯 이름을 일반 명령으로 보내지 않는다. 현재 활성 계정의 허용 집합은 GET /api/me의 ops로 검증한다.
+원본 54개 중 48개와 확장 24개를 지원한다. CREATE_RUN은 `POST /api/runs`, 공통 7개는 `POST /api/recipe-commands`, 나머지 64개는 `POST R/commands`로 보낸다. `?`는 선택 필드다. 명령 봉투의 reason은 항상 필수다. 역할의 /는 그중 하나를 뜻한다. SYSTEM은 시뮬레이터 내부의 자동 처리 주체다. ACCOUNT·BACKUP·RESTORE는 로컬 CLI, EXPORT는 다운로드 경로, START·FINISH는 엔진 사건으로 구현한다. 이 여섯 이름을 일반 명령으로 보내지 않는다. 현재 활성 계정의 허용 집합은 GET /api/me의 ops로 검증한다.
 
 | op | 역할 | target | args 키 | 출처 |
 | --- | --- | --- | --- | --- |
@@ -5357,6 +5453,7 @@ def finish(engine, job, index):
 | SUBMIT_RECIPE_REVIEW | 작성 ENGR | 검증 초안 ID | content_hash, scope? | 공통 |
 | RELEASE_RECIPE | 자동 정책 작성 ENGR / 검토 정책 타인 EQ | 초안 ID | content_hash, scope? | 공통 |
 | RETIRE_RECIPE | 작성 ENGR / EQ | 등록 개정 ID | scope? | 공통 |
+| DELETE_RECIPE | 작성 ENGR / 등록·중지 개정은 EQ도 허용 | 초안 또는 등록 개정 ID | scope? | 공통 |
 
 ### 구현 시 유의할 차이
 
@@ -5600,15 +5697,15 @@ def project(endpoint, s, result):
 ```jsonl
 {"arrived_ms":14451281,"attempt":1,"bins":{},"count":15,"eps":null,"experiment":"Gas","experiments":["Gas"],"id":"L/M21.02/L-W01","job":"L/M21.02","lot":"L","measured_ms":14451281,"model":"F08-UID@2","published_ms":14451281,"recipe":"R-M21.02@1","step":"M21.02","tool":"MON-01","trial_eps":["Gas/L/M21.01/R1@1"],"trial_jobs":["L/M21.01"],"uid":"L-W01"}
 {"arrived_ms":14451281,"attempt":1,"bins":{},"count":15,"eps":null,"experiment":"Gas","experiments":["Gas"],"id":"L/M21.02/L-W01","job":"L/M21.02","lot":"L","measured_ms":14451281,"metric":"sspost","model":"F08-UID@2","obs_id":"L/M21.02/L-W01/0","published_ms":14451281,"quality":"OK","recipe":"R-M21.02@1","step":"M21.02","tool":"MON-01","trial_eps":["Gas/L/M21.01/R1@1"],"trial_jobs":["L/M21.01"],"uid":"L-W01","unit":"mV/dec","value":128.445,"x_mm":0,"y_mm":0}
-{"effective":4,"failed":1205,"held":0,"ig_pA":6.302562218196457,"ioff_pA":10.906246042673107,"ion_uA":121.20316800322061,"lots":1,"passed":1279,"ss_mVdec":129.6134504025765,"valid":2484,"vth_V":2.3513670950080514,"wafers":4,"yield_pct":51.489533011272144}
+{"effective":4,"failed":1373,"held":0,"ig_pA":6.302562218196457,"ioff_pA":10.906246042673107,"ion_uA":121.20316800322061,"lots":1,"passed":1111,"ss_mVdec":129.6134504025765,"valid":2484,"vth_V":2.3513670950080514,"wafers":4,"yield_pct":44.72624798711755}
 ```
 
 | UID | 명시 조건 | 실행 조건 | 검증 | 수율 % |
 | --- | --- | --- | --- | --- |
-| L-W01 | R-M21.01@1 | R-M21.01@1 | 일치 | 39.452495974235106 |
-| L-W02 | R-M21.01@1 | R-M21.01@1 | 일치 | 23.027375201288244 |
-| L-W03 | M21.FGA@1 | M21.FGA@1 | 일치 | 67.4718196457327 |
-| L-W04 | M21.FGA@1 | M21.FGA@1 | 일치 | 76.00644122383252 |
+| L-W01 | R-M21.01@1 | R-M21.01@1 | 일치 | 33.49436392914654 |
+| L-W02 | R-M21.01@1 | R-M21.01@1 | 일치 | 20.933977455716587 |
+| L-W03 | M21.FGA@1 | M21.FGA@1 | 일치 | 59.09822866344606 |
+| L-W04 | M21.FGA@1 | M21.FGA@1 | 일치 | 65.37842190016103 |
 
 **거절 시험** · 첫 요청을 같은 actor·id·본문으로 다시 보내 초기 성공 응답과 동일한 JSON을 얻되 Run을 추가하지 않는다. 같은 키의 seed만 변경하면 409 KEY_CONFLICT다. 신규 명령 ID로 과거 slot_rev를 제출하면 STALE, 동일 셀에 상충하는 두 Recipe를 배정하면 INVALID_SPLIT이다. 각각 전후 재공, EPS와 관측 수가 같아야 한다.
 
@@ -6075,20 +6172,20 @@ Excel은 in-memory XlsxWriter로 작성한다. 사용자가 입력한 문자열�
 
 #### 일반 계정의 기존 모델 분석 예제
 
-기본 F08 모델의 24장 예제는 Seed 101의 임시 Run Yield-Screen, Trial FULL 24장, 실험 Screen이다. M16.01 LOW, M17.05 LOW, M21.01 FGA와 각 POR의 조합 8개를 3회 배정한다. 각 반복에서 순열을 따로 섞되 동일한 Random(101) 객체를 이어 쓴다. 가상 1,000,000,000 ms까지 진행한 뒤 24장 일치·기준 3장·검증 조합 8개·장비 이력 96행을 확인한다. 아래 파일은 계산 결과 확인용이다. 프로그램의 결과 생성에 재입력하지 않는다.
+기본 F08 모델과 Die Spec v2의 24장 예제는 Seed 101의 임시 Run Yield-Screen, Trial FULL 24장, 실험 Screen이다. M16.01 LOW, M17.05 LOW, M21.01 FGA와 각 POR의 조합 8개를 3회 배정한다. 각 반복에서 순열을 따로 섞되 동일한 Random(101) 객체를 이어 쓴다. 가상 1,000,000,000 ms까지 진행한 뒤 24장 일치·기준 3장·검증 조합 8개·장비 이력 96행을 확인한다. 아래 파일은 계산 결과 확인용이다. 프로그램의 결과 생성에 재입력하지 않는다.
 
 | M16.01 | M17.05 | M21.01 | 일치 장수 | 유효 | PASS | 수율 % | 양측 p |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| R-M16.01@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 726 | 38.969404 | — |
-| R-M16.01@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1276 | 68.491680 | 0.1 |
-| M16.LOW@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 1823 | 97.852925 | 0.1 |
-| M16.LOW@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1827 | 98.067633 | 0.1 |
-| M16.LOW@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1862 | 99.946323 | 0.1 |
-| R-M16.01@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 1506 | 80.837359 | 0.1 |
-| M16.LOW@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 1555 | 83.467525 | 0.1 |
-| R-M16.01@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1796 | 96.403650 | 0.1 |
+| R-M16.01@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 627 | 33.655395 | — |
+| R-M16.01@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1095 | 58.776167 | 0.1 |
+| M16.LOW@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 1503 | 80.676329 | 0.1 |
+| M16.LOW@1 | R-M17.05@1 | M21.FGA@1 | 3 | 1863 | 1604 | 86.097692 | 0.1 |
+| M16.LOW@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1579 | 84.755770 | 0.1 |
+| R-M16.01@1 | M17.LOW@1 | R-M21.01@1 | 3 | 1863 | 1303 | 69.940955 | 0.1 |
+| M16.LOW@1 | R-M17.05@1 | R-M21.01@1 | 3 | 1863 | 1271 | 68.223296 | 0.1 |
+| R-M16.01@1 | M17.LOW@1 | M21.FGA@1 | 3 | 1863 | 1320 | 70.853462 | 0.1 |
 
-[14장](#ch14)의 모델을 추가 검증하려면 Seed 101로 M23 단축 프로파일의 Compare 4장을 독립 Run마다 같은 UID로 새로 만든다. Pair 실험으로 ETEST-01 또는 ETEST-02를 지정한다. 장비 모델을 꺼 두면 Compare-W01의 평균 Ion은 양쪽 모두 121.887783 µA다. 각 장비에 자동 고유 편차와 Drift 1%를 켜면 각각 121.591048 µA, 121.912686 µA다. Compare-W01의 수율은 네 경우 모두 26.57%다. 전기 특성의 변동과 PASS 변동을 구분한다.
+[14장](#ch14)의 모델을 추가 검증하려면 Seed 101로 M23 단축 프로파일의 Compare 4장을 독립 Run마다 같은 UID로 새로 만든다. Pair 실험으로 ETEST-01 또는 ETEST-02를 지정한다. 장비 모델을 꺼 두면 Compare-W01의 평균 Ion은 양쪽 모두 121.887783 µA다. 각 장비에 자동 고유 편차와 Drift 1%를 켜면 각각 121.591048 µA, 121.912686 µA다. Compare-W01의 수율은 네 경우 모두 23.19%다. 전기 특성의 변동과 PASS 변동을 구분한다.
 
 ---
 
@@ -6166,7 +6263,7 @@ Excel은 in-memory XlsxWriter로 작성한다. 사용자가 입력한 문자열�
 | 대화상자 dispatchPanel | priorityDue · priorityReason · prioritySave(변경 적용) · priorityHistory |
 | 대화상자 waferHistory | waferClose(닫기) · waferId · eventKind · eventFind · eventCSV(이력 CSV) |
 
-**동적 조작 요소** · 제어 키가 입력 요소의 aria-label이다. 초안 작성은 rmCREATE_RECIPE_DRAFT, 후속 개정은 rmCREATE_RECIPE_DRAFTRev다. 저장·검증·검토 요청·등록은 rmUPDATE_RECIPE_DRAFT, rmVALIDATE_RECIPE_DRAFT, rmSUBMIT_RECIPE_REVIEW, rmRELEASE_RECIPE다. 활성화와 중지는 rmEnable, rmRetire를 쓴다. 실험 진행은 rmAPPROVE, rmISSUE, rmRELEASE_LOT, rmADVANCE이며 조회는 rmTrace, rmYield, rmWafers다.
+**동적 조작 요소** · 제어 키가 입력 요소의 aria-label이다. 초안 작성은 rmCREATE_RECIPE_DRAFT, 후속 개정은 rmCREATE_RECIPE_DRAFTRev다. 저장·검증·검토 요청·등록은 rmUPDATE_RECIPE_DRAFT, rmVALIDATE_RECIPE_DRAFT, rmSUBMIT_RECIPE_REVIEW, rmRELEASE_RECIPE다. 운전 생성 바로가기는 rmNewRun, 활성화·중지·삭제는 rmEnable, rmRetire, rmDelete를 쓴다. 실험 진행은 rmAPPROVE, rmISSUE, rmRELEASE_LOT, rmADVANCE이며 조회는 rmTrace, rmYield, rmWafers다.
 
 ### 사용자 경로로 확인할 항목
 
@@ -6187,7 +6284,7 @@ Excel은 in-memory XlsxWriter로 작성한다. 사용자가 입력한 문자열�
 
 ## 부록 J. 원본 인수 시험 90건과 기준 판정
 
-조건·조작·기대값은 원본 contracts/tests.csv, 모드와 판정은 현행 빌드 `a8d8de35c64733bd`의 전체 보고서에서 가져왔다. 표의 ‘기대’는 원본의 식별자와 표현을 보존한다. PI·PNA는 09장의 ENGR 호환 규칙을 적용한다. 기준 판정은 새 구현의 상태를 미리 결정하지 않는다. 개별 동적 검증 범위와 미지원 경계를 함께 확인한다.
+조건·조작·기대값은 원본 contracts/tests.csv, 모드와 판정은 인수 시험 빌드 `a8d8de35c64733bd`의 전체 보고서에서 가져왔다. 표의 ‘기대’는 원본의 식별자와 표현을 보존한다. PI·PNA는 09장의 ENGR 호환 규칙을 적용한다. 기준 판정은 새 구현의 상태를 미리 결정하지 않는다. 개별 동적 검증 범위와 미지원 경계를 함께 확인한다.
 
 | ID | 요구 | 모드 | 조건 | 조작 | 기대 | 기준 판정 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -6260,7 +6357,7 @@ Excel은 in-memory XlsxWriter로 작성한다. 사용자가 입력한 문자열�
 | AT-067 | REQ-08 | D | 미공개 계산본 존재 | 표, Map, 내보내기와 직접 요청 | 미래 관측과 내부 참값 노출 0건 | PASS |
 | AT-068 | REQ-08 | D | 정량 1.0 pA와 LT_0.50 1개 | 누설 전류 평균 | 범위 [0.5,0.75) pA로 표시 | PASS |
 | AT-069 | REQ-08 | D | 접촉 실패만 있는 선택 영역 | 수율 조회 | 분모 0, 수율 미정, HOLD 표시 | PASS |
-| AT-070 | REQ-08 | D | SS 130, Vth 2.1, Ion 90, Ioff 100, Ig 10 | 경계 판정 | PASS. 미세 초과 하나는 해당 FAIL | PASS |
+| AT-070 | REQ-08 | D | 원본 Die Spec v1 기준 SS 130, Vth 2.1, Ion 90, Ioff 100, Ig 10 | 경계 판정 | PASS. 미세 초과 하나는 해당 FAIL | PASS |
 | AT-071 | REQ-08 | D | 같은 관측 재전송과 정정 | 이전 시점 및 현재 조회 | 원본 중복 0, 이전 시점 원본과 현재 정정본 분리 | PASS |
 | AT-072 | REQ-09 | D | 빈 운전과 각 역할 계정 | UI12~17에서 새 실험 발행 | 예제 편집 없이 UI05에서 실행 조건 조회 가능 | PASS |
 | AT-073 | REQ-09 | D | 불량 위치와 필터 설정 | UI22에서 관측 및 실행본 이동 후 복귀 | 동일 UID, 좌표, 필터와 버전 유지 | PASS |
@@ -6298,9 +6395,9 @@ AT-014는 CH4 고장 중 CH3의 TiN 실적 보존, 대체 차단 및 재자격 �
 
 <a id="appK"></a>
 
-## 부록 K. 회귀 시험 193건과 VF-P 인수 기준 74개
+## 부록 K. 회귀 시험 198건과 VF-P 인수 기준 74개
 
-원본 90개 시험만으로 후속 개발 동작을 충분히 확인할 수 없다. 아래 표는 기준 빌드의 독립 시험 193건을 모듈·테스트 메서드별로 나눈 재구현 체크리스트다. 공통 접두어 `test_`를 생략했다. 동일 시나리오에서 정상 응답뿐 아니라 거절 시 DB·Slot·EPS·실적 불변 여부를 검증한다.
+원본 90개 시험만으로 후속 개발 동작을 충분히 확인할 수 없다. 아래 표는 2026-12-30 기준 독립 시험 198건을 모듈·테스트 메서드별로 나눈 재구현 체크리스트다. 공통 접두어 `test_`를 생략했다. 동일 시나리오에서 정상 응답뿐 아니라 거절 시 DB·Slot·EPS·실적 불변 여부를 검증한다.
 
 | 모듈 | 건 | 검증 주제 |
 | --- | --- | --- |
@@ -6330,9 +6427,9 @@ AT-014는 CH4 고장 중 CH3의 TiN 실적 보존, 대체 차단 및 재자격 �
 | test_sorting | 2 | resume_after_transfer_and_history · conflicts |
 | test_transport | 6 | acceptance · cancel_before_pickup · fail_before_pickup_and_resume_from_storage · separate_rail_interruptions · legacy_loaded_run · cleanup |
 | test_workspace | 8 | private_and_versioned · batch_stale_draft_rolls_back_then_consumes · batch_missing_slot_rolls_back · route_and_published_events · change_events_are_uid_specific · common_plan_and_missing_snapshot · hold_and_release · uid_through_split_and_merge |
-| test_yield_model | 3 | full_lot_can_pass_without_bypassing_die_limits · legacy_snapshot_fork_and_new_run_are_independent · process_window_across_seeds |
+| test_yield_model | 5 | full_lot_can_pass_without_bypassing_die_limits · legacy_snapshot_fork_and_new_run_are_independent · m23_inclusive_limits_and_failure_reasons · process_window_across_seeds · same_model_different_die_specs |
 | test_parametric | 4 | por_and_identity · tool_dispersion · physical_chain · boundaries_and_interactions |
-| test_rms | 11 | catalog_and_classification · validation · incompatible_bindings · draft_concurrency · boundaries_and_doe · fork_restore · wip_revision · measurement_and_exception · full_process_controls_and_timing · approved_rewash · review_policy |
+| test_rms | 14 | catalog_and_classification · legacy_lookup_and_model_boundaries · delete_draft_access_and_replay · delete_bound_revision_keeps_issued_jobs · validation · incompatible_bindings · draft_concurrency · boundaries_and_doe · fork_restore · wip_revision · measurement_and_exception · full_process_controls_and_timing · approved_rewash · review_policy |
 
 ### 확장 경계값
 
@@ -6443,7 +6540,7 @@ VF-P 항목은 기준 빌드의 명세 수준 판정이다. 숫자는 사전 정
 
 ZIP의 최상위 번호 문서 00~16은 초기 요구와 과거 판정 근거를 확인할 때 사용한다. `review/decisions.md`와 `review/coverage.csv`는 원형 요구 추적 자료다. 동적 제품에는 00장의 현재 계약을 적용한다. 다음 경로는 모두 원본 ZIP 내부다.
 
-원본에는 공통 RMS 테이블·연구 프로필·신규 제어 Schema가 없다. 원본 Master를 검증한 뒤 [부록 C](#appC)의 규칙으로 파생 데이터를 만들고 12장의 DB에 작성본과 등록 개정을 보존한다. 원본 7개 변경 ID, 총 505개로 확장한 기존 모델 조건, PARAMETRIC@1의 581개 표준 자산을 별도 집합으로 관리한다.
+원본에는 공통 RMS 테이블·연구 프로필·신규 제어 Schema가 없다. 원본 Master를 검증한 뒤 [부록 C](#appC)의 규칙으로 파생 데이터를 만들고 12장의 DB에 작성본과 등록 개정을 보존한다. 원본 7개 변경 ID, 총 505개로 확장한 기존 모델 조건, PARAMETRIC@1의 622개 표준 자산을 별도 집합으로 관리한다.
 
 | 파일 | 입력 크기 또는 레코드 |
 | --- | --- |
@@ -6500,7 +6597,7 @@ M23 초기 곡선은 해당 사례의 원시 데이터 전량을 포함한다. �
 1. `trace.csv`의 root_slot 오름차순 25장을 순회한다. `intervals.csv`에서 case=MET, op=MAIN을 a의 정수 오름차순으로 정렬해 w별 M15 age를 50부터 매긴다. Wafer마다 물성 사전을 비우고 부록 D.1의 Model에 Seed 81220, uid와 정수 root_slot을 준다. M01~M21과 M23을 순서대로 계산하고 W25만 M15까지 수행한다.
 2. 기준은 M05 tox_nm=80, M10 soak_s=30, M15 select=1, M16·M17은 trace의 각 condition 열, M21 temp_C는 `M21_Paired_Monitor.csv`의 wafer_id별 slot_est_C, gas는 trace의 gas다. 대조 사례마다 표에 지정한 항목만 변경한다. PARTICLE에서는 W04에만 hit=model.center를 지정한다.
 3. `F08_checkpoints.csv`의 case·uid·field별 center, avg, minimum, maximum을 대조한다. 스칼라는 621개로 확장한다. 각 값의 절대 차이 허용치는 이 자료의 기록 정밀도에 맞춘 5.1×10⁻⁸이다. 기준 빌드의 7×1,980개 값이 모두 이 범위에 들어간다. `F08_failures.csv`의 여러 불량 사유를 합산해 전체 불량 수를 구하지 않는다.
-4. M23은 `devices(..., reference=True)`로 W01·W13·W24의 (−8,4)만 접촉 실패 처리한다. 총 24×621개를 1회씩 센다. 아래 중심 CD는 μm 단위로 소수 4자리까지 표시했다. 다른 시험의 M21 Monitor 접촉 실패와 별개다.
+4. M23은 `devices(..., reference=True, die_spec=1)`로 W01·W13·W24의 (−8,4)만 접촉 실패 처리한다. 총 24×621개를 1회씩 센다. 아래 중심 CD는 μm 단위로 소수 4자리까지 표시했다. 다른 시험의 M21 Monitor 접촉 실패와 별개다.
 
 | case | 기준 대비 변경 | PASS | FAIL | HOLD | W04 중심 CD | 중심 불량 |
 |---|---|---:|---:|---:|---:|---|

@@ -28,7 +28,7 @@ class ElectricalTests(unittest.TestCase):
         report = a.get("m23-summary")
         self.assertEqual(
             [m["spec"] for m in report["metrics"]],
-            ["2.1 ~ 2.7", "≥ 90", "≤ 130", "≤ 100", "|Ig| ≤ 10"],
+            ["2.25 ~ 2.45", "≥ 110", "≤ 130", "≤ 20", "|Ig| ≤ 10"],
         )
         for by, rows in [("lot", "lots"), ("uid", "wafers")]:
             for k, reason, _ in electrical.COLUMNS:

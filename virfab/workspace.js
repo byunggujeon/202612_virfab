@@ -10,6 +10,7 @@ const menuIcons = [
   "M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4",
   "M4 5h4V3h8v2h4v16H4zM8 5v2h8V5M8 12l2 2 5-5M8 18h8",
   "M3 20V4M3 20H21M5 14L10 9L14 12L21 5M17 5H21V9",
+  "M4 2h10l6 6v14H4zM14 2v6h6M8 12h8M10 10.5v3M8 17h8M14 15.5v3",
 ];
 nav.forEach((btn, i) => {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -180,7 +181,8 @@ function drawQueue(lots) {
 function dashboard(lots, assets) {
   const model = [state.model, state.rms?.model || state.response].filter(Boolean).join(" + ");
   const legacy = state.model === "F08-UID@1" ? " · 이전 수율 모델" : "";
-  $("runDescription").textContent = run + "  ·  " + model + legacy + "  ·  Seed " + state.seed;
+  $("runDescription").textContent = run + "  ·  " + model + legacy + "  ·  Seed " + state.seed +
+    "  ·  Die Spec v" + state.die_spec;
   const pendingCount = lots.filter(trialWaiting).length;
   const held = lots.filter((l) => l.holds.length);
   const out = assets.filter((a) =>

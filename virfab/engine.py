@@ -5,7 +5,7 @@ from heapq import heapify, heappop
 
 from . import batch, data, handoff, p2, pvd, realism, transport
 from .maintenance import default_auto_pm
-from .physics import MODEL, DomainError
+from .physics import DIE_SPEC, MODEL, DomainError
 from .scheduling import (
     LIMIT,
     Q_LIMIT,
@@ -49,6 +49,7 @@ def initial(master, name, seed):
         "id": name,
         "master_rev": master.version,
         "model": MODEL,
+        "die_spec": DIE_SPEC,
         "seed": seed,
         "mode": "DYNAMIC",
         "status": "PAUSED",

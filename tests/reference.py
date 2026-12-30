@@ -80,7 +80,7 @@ def f08(case):
         if w == "W25":
             continue
         failed = [(-8, 4)] if w in ("W01", "W13", "W24") else []
-        result, _ = devices(state, model.grid, reference=True, failed=failed)
+        result, _ = devices(state, model.grid, reference=True, failed=failed, die_spec=1)
         counts.update(r["bin"] for r in result)
         if w == "W04":
             center = (round(float(state["Lg"][model.center]), 4), result[model.center]["reasons"])

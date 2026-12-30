@@ -31,8 +31,36 @@ OPS = {
     "VALIDATE_RECIPE_DRAFT",
     "RELEASE_RECIPE",
     "RETIRE_RECIPE",
+    "DELETE_RECIPE",
 }
+EQ_OPS = {"RETIRE_RECIPE", "RELEASE_RECIPE", "DELETE_RECIPE"}
 STANDARDS = lru_cache(maxsize=8)(p.standards)
+
+
+@lru_cache(maxsize=8)
+def legacy_links(master):
+    return p.legacy_links(master, *STANDARDS(master))
+
+
+@lru_cache(maxsize=8)
+def aliases(master):
+    # Display metadata only. Keep legacy IDs out of signed contents and research responses.
+    index = {}
+    for key, target in legacy_links(master).items():
+        if target is None:
+            continue
+        group = index.setdefault(target, {"legacy_ids": [], "alternative": False})
+        group["legacy_ids"].append(key)
+        v = master.variants.get(key)
+        if v and p.classify(v) in ("DERIVED_TARGET", "EFFECT_PRESET"):
+            group["alternative"] = True
+    return index
+
+
+@lru_cache(maxsize=16)
+def baseline(master, extended=True):
+    library = STANDARDS(master)[1] if extended else p.standards(master, extended=False)[1]
+    return digest([r["content_hash"] for r in library.values()])
 
 
 def policy(scope):
@@ -41,7 +69,7 @@ def policy(scope):
 
 def library_rev(db, scope):
     return db.execute(
-        "SELECT COUNT(*) FROM recipe_events WHERE scope=? AND op IN ('RELEASE_RECIPE','RETIRE_RECIPE') AND instr(id,'@')>0",
+        "SELECT COUNT(*) FROM recipe_events WHERE scope=? AND op IN ('RELEASE_RECIPE','RETIRE_RECIPE','DELETE_RECIPE') AND instr(id,'@')>0",
         (scope,),
     ).fetchone()[0]
 
@@ -111,13 +139,12 @@ def compatible(sc, r):
 
 
 def setup(m, s, scope):
-    _, standards = STANDARDS(m)
     s["rms"] = dict(
         model=p.MODEL,
         schema=p.VERSION,
         scope=scope,
         rev=1,
-        baseline=digest([r["content_hash"] for r in standards.values()]),
+        baseline=baseline(m),
         bindings={},
     )
 
@@ -131,7 +158,8 @@ def resolve(db, base, s):
     require(
         b["schema"] == p.VERSION
         and b["model"] == p.MODEL
-        and b["baseline"] == digest([r["content_hash"] for r in library.values()]),
+        # The original catalog is an immutable subset of the extended one.
+        and (b["baseline"] == baseline(m) or b["baseline"] == baseline(m, False)),
         "VERSION",
         409,
     )
@@ -146,12 +174,12 @@ def resolve(db, base, s):
         require(
             row["content_hash"] == r["content_hash"]
             and r["id"] == key
-            and row["status"] in ("RELEASED", "RETIRED"),
+            and row["status"] in ("RELEASED", "RETIRED", "DELETED"),
             "RECIPE_INCOMPATIBLE",
         )
         compatible(schemas[r["step_id"]], r)
         out.enabled[key] = r
-        if row["status"] == "RETIRED":
+        if row["status"] != "RELEASED":
             out.retired.add(key)
     out.variants = {}
     for key, r in out.enabled.items():
@@ -181,7 +209,7 @@ def enable(db, m, s, cmd, actor):
     key = cmd["args"]["recipe"]
     require(cmd["target"] == s["id"] and cmd["expected_rev"] == b["rev"], "STALE", 409)
     r = load(db, b["scope"], key)
-    require(r["status"] != "RETIRED", "RECIPE_RETIRED", 409)
+    require(r["status"] not in ("RETIRED", "DELETED"), "RECIPE_RETIRED", 409)
     require(r["status"] == "RELEASED", "RECIPE_NOT_RELEASED", 409)
     require(key not in m.enabled, "EXISTS", 409)
     compatible(m.schemas[r["step_id"]], r)
@@ -304,6 +332,15 @@ def preview(db, m, scope, q):
     return result | {"match": found or (row[0] if row else None)}, base
 
 
+def can_delete(doc, actor, roles):
+    if doc["category"] != "EXPERIMENTAL":
+        return False
+    owner = "ENGR" in roles and doc["author"] == actor
+    if doc["status"] in ("DRAFT", "VALIDATED", "IN_REVIEW"):
+        return owner
+    return doc["status"] in ("RELEASED", "RETIRED") and (owner or "EQ" in roles)
+
+
 def change(db, base, scope, cmd, actor, roles):
     op = cmd["op"]
     key = cmd["target"]
@@ -358,8 +395,16 @@ def change(db, base, scope, cmd, actor, roles):
             ),
             "FIELD",
         )
+        if op == "DELETE_RECIPE":
+            require(set(a) <= {"scope"}, "FIELD")
+            require(not key.startswith(("P-", "S-")), "FORBIDDEN", 403)
         doc = load(db, scope, key)
         require(doc["rev"] == rev, "STALE", 409)
+        if op == "DELETE_RECIPE":
+            require(can_delete(doc, actor, roles), "FORBIDDEN", 403)
+            # Runs and checkpoints still reference the immutable published snapshot.
+            doc.update(status="DELETED", rev=rev + 1, deleted_by=actor, deleted_at=now)
+            return save(db, actor, cmd, doc)
         if op == "RETIRE_RECIPE":
             require(
                 doc["status"] == "RELEASED" and (doc["author"] == actor or "EQ" in roles),
@@ -443,7 +488,7 @@ def change(db, base, scope, cmd, actor, roles):
 
 def command(db, base, actor, roles, cmd):
     require(
-        "ENGR" in roles or (cmd.get("op") in ("RETIRE_RECIPE", "RELEASE_RECIPE") and "EQ" in roles),
+        "ENGR" in roles or ("EQ" in roles and cmd.get("op") in EQ_OPS),
         "FORBIDDEN",
         403,
     )
@@ -496,6 +541,7 @@ def listing(db, base, actor, roles, path, q):
             not profile(db, actor) and path[0] == "recipes" and not q.get("run"), "FORBIDDEN", 403
         )
         master = catalog.resolve(db, base, q.get("master_rev", base.version))
+        links = legacy_links(master)
         rows = []
         for key, v in list(master.recipes.items()) + list(master.variants.items()):
             step = v.get("step")
@@ -503,11 +549,15 @@ def listing(db, base, actor, roles, path, q):
                 step = next((k for k, t in master.steps.items() if t["recipe"] == key), None)
             if not step:
                 continue
+            if len(path) == 1 and q.get("step", step) != step:
+                continue
             rows.append(
                 dict(
                     id=key,
                     step_id=step,
                     category="LEGACY",
+                    classification=p.classify(v) if key in master.variants else "POR",
+                    parametric_id=links[key],
                     model=q["model"],
                     status="RELEASED",
                     family=key.split("@")[0],
@@ -544,20 +594,28 @@ def listing(db, base, actor, roles, path, q):
         } | {"valid": True}
     bound = path[0] == "bindings"
     bindings = s["rms"]["bindings"] if s else {}
+    names = {} if profile(db, actor) else aliases(m)
+
+    def readable(r):
+        return (
+            r["status"] in ("RELEASED", "RETIRED")
+            or (r["status"] == "DELETED" and "draft" in r)
+            or r["author"] == actor
+            or ("EQ" in roles and r["status"] == "IN_REVIEW")
+        )
 
     def decorate(r):
         enabled = r["id"] in lib or r["id"] in bindings
         require(not bound or enabled, "RECIPE_NOT_ENABLED", 409)
-        if r["status"] not in ("RELEASED", "RETIRED"):
-            require(
-                r["author"] == actor or ("EQ" in roles and r["status"] == "IN_REVIEW"),
-                "NOT_FOUND",
-                404,
+        require(readable(r), "NOT_FOUND", 404)
+        return (
+            r
+            | names.get(r["id"], {})
+            | dict(
+                enabled=enabled if s else None,
+                available=enabled and r["status"] == "RELEASED",
+                process_type=schemas[r["step_id"]]["process_type"],
             )
-        return r | dict(
-            enabled=enabled if s else None,
-            available=enabled and r["status"] == "RELEASED",
-            process_type=schemas[r["step_id"]]["process_type"],
         )
 
     if len(path) == 2:
@@ -565,6 +623,7 @@ def listing(db, base, actor, roles, path, q):
         r = lib.get(key) or load(db, scope, key)
         require(r["master_rev"] == m.version, "RECIPE_INCOMPATIBLE")
         details = decorate(r)
+        details["can_delete"] = can_delete(r, actor, roles)
         if key in bindings:
             details["binding"] = bindings[key]
         details["history"] = [
@@ -595,11 +654,9 @@ def listing(db, base, actor, roles, path, q):
             params.append(q["step"])
         for row in db.execute(sql + " ORDER BY id", params):
             r = json.loads(row[0])
-            if (
-                r["status"] not in ("RELEASED", "RETIRED")
-                and r["author"] != actor
-                and not ("EQ" in roles and r["status"] == "IN_REVIEW")
-            ):
+            if r["status"] in ("ARCHIVED", "DELETED") and "status" not in q:
+                continue
+            if not readable(r):
                 continue
             if not bound or r["id"] in bindings:
                 yield decorate(r)
@@ -626,7 +683,11 @@ def page(rows, q):
             continue
         if q.get("step", r["step_id"]) != r["step_id"]:
             continue
-        if q.get("q", "").lower() not in (r["id"] + " " + r.get("name", "")).lower():
+        search = [r["id"], r.get("name", ""), *r.get("legacy_ids", ())]
+        if r["category"] == "LEGACY":
+            v = r["setting"]
+            search.extend([v.get("label", "POR"), v.get("override", ""), r["parametric_id"] or ""])
+        if q.get("q", "").lower() not in " ".join(search).lower():
             continue
         if n >= start:
             items.append(r)

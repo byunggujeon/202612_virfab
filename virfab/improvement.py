@@ -53,9 +53,10 @@ def diagnosis(master, report):
     f = report["filters"]
     reason = f["reason"]
     count = next((r["count"] for r in report["reasons"] if r["reason"] == reason), 0)
+    vth_center = sum(physics.DIE_LIMITS[report["die_spec"]]["vth_V"]) / 2
     hints = []
     for step, override, why in SUGGESTIONS.get(reason, []) if count else []:
-        if step == "M04.02" and (report["totals"]["vth_V"] or 0) < 2.4:
+        if step == "M04.02" and (report["totals"]["vth_V"] or 0) < vth_center:
             override = "dose_pct=102"
             why = "채널 주입량을 높인 조건입니다. Vth가 높으면 반대 방향도 비교하세요."
         recipe = next(
@@ -92,7 +93,7 @@ def simulate(s, master, model, changes, index):
             response.apply(model, *args, s["settings"])
         else:
             model.apply(*args)
-    raw, _ = physics.devices(physical, model.grid)
+    raw, _ = physics.devices(physical, model.grid, die_spec=s.get("die_spec", 1))
     return {"lot": "screen", "uid": uid, **insights.dies(raw)}
 
 
@@ -161,6 +162,7 @@ def screen(s, master, model, q):
     return {
         "run": s["id"],
         "base_model": s["model"],
+        "die_spec": s.get("die_spec", 1),
         "model": s.get("response") or s["model"],
         "seed": s["seed"],
         "settings": s.get("settings", {}),

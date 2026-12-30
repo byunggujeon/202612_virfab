@@ -299,6 +299,56 @@ def mapping(sc, v):
     return normalize(sc, nominal(sc), {key: val})
 
 
+# Independent equipment splits for the base Master. The old level is a search
+# alias only. Never pass an outcome or reverse-fit a yield to the model.
+# Dwell sweeps use the POR grid, in the direction of the process change.
+# M16/M17 use the existing full-flow RF and bias experiment in test_rms.
+SPLIT_SERIES = {
+    "M02.01": [("removal_pct", "contact_extra_s", (85, 88, 92, 94, 96), (-4, -2, 2, 4, 6))],
+    "M03.08": [("trench_nm", "extra_s", (430, 440, 455, 460, 470), (-4, -2, 1, 2, 4))],
+    "M05.02": [("tox_nm", "oxidation_s", (80, 81, 82, 83, 84), (1800, 1845, 1890, 1935, 1980))],
+    "M06.01": [
+        ("poly_nm", "deposition_s", (330, 340, 355, 360, 370), (1140, 1170, 1215, 1230, 1260))
+    ],
+    "M07.06": [("Lg_um", "extra_s", (9.6, 9.8, 10.1, 10.2, 10.4), (8, 4, -1, -2, -4))],
+    "M11.01": [("ild_nm", "deposition_s", (860, 880, 910, 920, 940), (114, 117, 121, 123, 126))],
+    "M12.01": [("remove_nm", "polish_s", (520, 535, 560, 565, 580), (84, 87, 92, 93, 96))],
+    "M14.01": [
+        ("Ti_nm", "ti_s", (23,), (62,)),
+        ("TiN_nm", "tin_s", (76, 84), (96, 104)),
+        ("AlCu_nm", "alcu_s", (980, 1020), (234, 246)),
+    ],
+    "M15.05": [("select", "rf_W", (0.95,), (280,))],
+    "M16.01": [
+        ("condition", "rf_W", ("LOW",), (280,)),
+        ("oxide_nm", "ox_s", (290, 310), (58, 62)),
+        ("nitride_nm", "nit_s", (610, 650), (116, 124)),
+    ],
+    "M17.05": [("condition", "bias_V", ("LOW",), (92,))],
+    "M20.01": [("removal_pct", "contact_extra_s", (85, 88, 92, 94, 96), (-4, -2, 2, 4, 6))],
+}
+
+
+def control_splits(sc):
+    for key, control, old, levels in SPLIT_SERIES.get(sc["step_id"], ()):
+        for label, value in zip(old, levels, strict=True):
+            yield f"{key}={label}", normalize(sc, nominal(sc), {control: value})
+
+
+def legacy_links(m, schemas, standards):
+    """Cross-reference by full controls, independent of Split numbering and labels."""
+    index = {(r["step_id"], digest(r["effective_parameters"])): r["id"] for r in standards.values()}
+    links = {t["recipe"]: schemas[k]["por_recipe_id"] for k, t in m.steps.items()}
+    alternatives = {k: dict(control_splits(sc)) for k, sc in schemas.items()}
+    for key, v in m.variants.items():
+        step = v["step"]
+        values = mapping(schemas[step], v)
+        if values is None:
+            values = alternatives[step].get(v["override"])
+        links[key] = index.get((step, digest(values))) if values is not None else None
+    return links
+
+
 def record(sc, values, ident, category, base=None):
     meta = {
         k: sc[k]
@@ -327,7 +377,7 @@ def record(sc, values, ident, category, base=None):
     )
 
 
-def standards(m):
+def standards(m, *, extended=True):
     # Deterministic, versioned built-ins. Match by control meaning, never by response.
     schemas = {k: schema(m, k) for k in m.steps}
     result = {}
@@ -354,4 +404,10 @@ def standards(m):
             levels = [normalize(sc, nominal(sc), {key: p["por_value"] + step * i}) for i in (-2, 2)]
         for i, val in enumerate(levels, 1):
             add(sc, val, f"S-{k}-{i}@1", "STANDARD_SPLIT")
+        if extended:
+            # Keep every original ID, hash and position within its series.
+            for i, (_, val) in enumerate(control_splits(sc), 1):
+                if val != nominal(sc) and val not in levels:
+                    add(sc, val, f"S-{k}-C{i}@1", "STANDARD_SPLIT")
+                    levels.append(val)
     return schemas, result

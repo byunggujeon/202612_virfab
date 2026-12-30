@@ -121,7 +121,7 @@ def master_tests(check):
     )
     check(
         70,
-        [bin_device(2.1, ss, 90, 100, 10) for ss in (130, 130.00001)],
+        [bin_device(2.1, ss, 90, 100, 10, die_spec=1) for ss in (130, 130.00001)],
         [("PASS", []), ("FAIL", ["SS"])],
     )
 

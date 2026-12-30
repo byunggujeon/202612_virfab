@@ -1,6 +1,6 @@
 """Restricted bearer projections. Only same-scope parametric runs are reachable."""
 
-from . import inline, parameters, quality
+from . import inline, parameters
 from .commands import require
 
 OPS = {
@@ -106,7 +106,7 @@ def trace(s, q, ms):
 
 def project(endpoint, s, result):
     if endpoint in ("", "clock"):
-        out = pick(s, "id rev epoch ms status rate master_rev")
+        out = pick(s, "id rev epoch ms status rate master_rev die_spec")
         for key, keys in FIELDS.items():
             if key != "publications":
                 out[key] = {k: pick(v, keys) for k, v in s[key].items()}
@@ -129,7 +129,8 @@ def project(endpoint, s, result):
             flows=result["flows"],
             variants=result["variants"],
             inline=inline.CATALOG,
-            spec=quality.LIMITS,
+            die_spec=result["die_spec"],
+            spec=result["spec"],
         )
     if endpoint in ("results", "observations", *FIELDS):
         keys = FIELDS.get(endpoint, FIELDS["publications"])

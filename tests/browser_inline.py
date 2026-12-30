@@ -74,7 +74,8 @@ def inline_actions(p, destination):
     expect(p.locator("#m23Lots tbody tr")).to_have_count(2)
     expect(p.locator("#m23Wafers tbody tr")).to_have_count(12)
     for panel in ["m23Lots", "m23Wafers"]:
-        expect(p.locator(f"#{panel} thead")).to_contain_text("|Ig| ≤ 10")
+        for spec in ("2.25 ~ 2.45", "≥ 110", "≤ 130", "≤ 20", "|Ig| ≤ 10"):
+            expect(p.locator(f"#{panel} thead")).to_contain_text(spec)
     p.click("#m23Lots tbody button >> nth=0")
     expect(p.locator("#m23Wafers tbody tr")).to_have_count(6)
     shot("electrical")

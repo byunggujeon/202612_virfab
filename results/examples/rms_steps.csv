@@ -2,7 +2,7 @@
 M01.01,입고 대조,LOGISTICS,LOGISTICS,P-M01.01@1,IN-01,FULL,0,,0,물류·인계 전용,
 M01.02,Slot 정렬,LOGISTICS,LOGISTICS,P-M01.02@1,SRT-01,FULL,0,,0,물류·인계 전용,
 M01.03,초기 결함 검사,METROLOGY,METROLOGY,P-M01.03@1,DF-01,FULL,1,extra_ms,5,점유 시간 전용,
-M02.01,전공정 초기 세정,MATERIAL_PROCESS,CLEAN,P-M02.01@1,FW-01|FW-02,FULL,3,contact_extra_s|rinse_extra_s|temp_C,2,공정 제어와 물성,
+M02.01,전공정 초기 세정,MATERIAL_PROCESS,CLEAN,P-M02.01@1,FW-01|FW-02,FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M02.02,잔류 결함 검사,METROLOGY,METROLOGY,P-M02.02@1,DF-01,FULL,1,extra_ms,5,점유 시간 전용,
 M03.01,Pad 산화,MATERIAL_PROCESS,OXIDATION,P-M03.01@1,OX-01,FULL,3,extra_s|temp_C|oxygen_pct,5,공정 제어와 물성,
 M03.02,질화막 증착,MATERIAL_PROCESS,DEPOSITION,P-M03.02@1,LPC-01,FULL,4,extra_s|temp_C|pressure_Torr|flow_sccm,5,공정 제어와 물성,
@@ -11,7 +11,7 @@ M03.04,STI 노광,MATERIAL_PROCESS,EXPOSURE,P-M03.04@1,EXP-01,FULL,3,dose_mJ_cm2
 M03.05,STI 현상,MATERIAL_PROCESS,DEVELOP,P-M03.05@1,TRK-01,FULL,3,develop_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M03.06,Overlay,METROLOGY,METROLOGY,P-M03.06@1,OVL-01,FULL,1,extra_ms,5,점유 시간 전용,
 M03.07,Hard mask 개방,MATERIAL_PROCESS,ETCH,P-M03.07@1,DIE-01,FULL,4,extra_s|rf_W|pressure_mTorr|bias_V,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
-M03.08,Trench 식각,MATERIAL_PROCESS,ETCH,P-M03.08@1,SIE-01,FULL,4,extra_s|rf_W|pressure_mTorr|bias_V,2,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
+M03.08,Trench 식각,MATERIAL_PROCESS,ETCH,P-M03.08@1,SIE-01,FULL,4,extra_s|rf_W|pressure_mTorr|bias_V,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M03.09,PR 박리,MATERIAL_PROCESS,STRIP,P-M03.09@1,ASH-01,FULL,3,extra_s|rf_W|pressure_mTorr,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M03.10,식각 후 세정,MATERIAL_PROCESS,CLEAN,P-M03.10@1,FW-01|FW-02,FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M03.11,Trench CD,METROLOGY,METROLOGY,P-M03.11@1,CD-01,FULL,1,extra_ms,5,점유 시간 전용,
@@ -28,10 +28,10 @@ M04.01,주입 전 세정,MATERIAL_PROCESS,CLEAN,P-M04.01@1,FW-01|FW-02,FULL,3,co
 M04.02,채널 주입,MATERIAL_PROCESS,IMPLANT,P-M04.02@1,IMP-01,FULL,3,dose_pct|energy_keV|tilt_deg,5,공정 제어와 물성,
 M04.03,모니터 면저항,METROLOGY,METROLOGY,P-M04.03@1,RS-01,FULL,1,extra_ms,5,점유 시간 전용,
 M05.01,Gate 전 세정,MATERIAL_PROCESS,CLEAN,P-M05.01@1,FW-01|FW-02,FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
-M05.02,Gate 산화,MATERIAL_PROCESS,OXIDATION,P-M05.02@1,GOX-01,FULL,3,oxidation_s|temp_C|oxygen_pct,2,공정 제어와 물성,
+M05.02,Gate 산화,MATERIAL_PROCESS,OXIDATION,P-M05.02@1,GOX-01,FULL,3,oxidation_s|temp_C|oxygen_pct,6,공정 제어와 물성,
 M05.03,산화막 두께,METROLOGY,METROLOGY,P-M05.03@1,FILM-01,FULL,1,sites,5,관측 위치와 시간,
 M05.04,표면 결함,METROLOGY,METROLOGY,P-M05.04@1,DF-01,FULL,1,extra_ms,5,점유 시간 전용,
-M06.01,Poly-Si 증착,MATERIAL_PROCESS,DEPOSITION,P-M06.01@1,POLY-01,FULL,4,deposition_s|temp_C|pressure_Torr|flow_sccm,2,공정 제어와 물성,
+M06.01,Poly-Si 증착,MATERIAL_PROCESS,DEPOSITION,P-M06.01@1,POLY-01,FULL,4,deposition_s|temp_C|pressure_Torr|flow_sccm,7,공정 제어와 물성,
 M06.02,Poly 두께,METROLOGY,METROLOGY,P-M06.02@1,FILM-01,FULL,1,sites,5,관측 위치와 시간,
 M06.03,Poly 면저항,METROLOGY,METROLOGY,P-M06.03@1,RS-01,FULL,1,extra_ms,5,점유 시간 전용,
 M07.01,Gate 도포,MATERIAL_PROCESS,COAT_BAKE,P-M07.01@1,TRK-01,FULL,4,spin_extra_s|rpm|bake_extra_s|bake_C,5,공정 제어와 물성,
@@ -39,7 +39,7 @@ M07.02,Gate 노광,MATERIAL_PROCESS,EXPOSURE,P-M07.02@1,EXP-01,FULL,3,dose_mJ_cm
 M07.03,Gate 현상,MATERIAL_PROCESS,DEVELOP,P-M07.03@1,TRK-01,FULL,3,develop_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M07.04,Overlay,METROLOGY,METROLOGY,P-M07.04@1,OVL-01,FULL,1,extra_ms,5,점유 시간 전용,
 M07.05,현상 CD,METROLOGY,METROLOGY,P-M07.05@1,CD-01,FULL,1,extra_ms,5,점유 시간 전용,
-M07.06,Gate 식각,MATERIAL_PROCESS,ETCH,P-M07.06@1,GTE-01,FULL,4,extra_s|rf_W|pressure_mTorr|bias_V,2,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
+M07.06,Gate 식각,MATERIAL_PROCESS,ETCH,P-M07.06@1,GTE-01,FULL,4,extra_s|rf_W|pressure_mTorr|bias_V,6,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M07.07,PR 박리,MATERIAL_PROCESS,STRIP,P-M07.07@1,ASH-01,FULL,3,extra_s|rf_W|pressure_mTorr,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M07.08,세정,MATERIAL_PROCESS,CLEAN,P-M07.08@1,FW-01|FW-02,FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M07.09,Gate CD,METROLOGY,METROLOGY,P-M07.09@1,CD-01,FULL,1,sites,5,관측 위치와 시간,
@@ -61,9 +61,9 @@ M09.07,세정,MATERIAL_PROCESS,CLEAN,P-M09.07@1,FW-01|FW-02,FULL,3,contact_extra
 M10.01,활성화 열처리,MATERIAL_PROCESS,ANNEAL,P-M10.01@1,RTA-01,FULL,3,soak_s|temp_C|flow_sccm,5,공정 제어와 물성,
 M10.02,면저항,METROLOGY,METROLOGY,P-M10.02@1,RS-01,FULL,1,sites,5,관측 위치와 시간,
 M10.03,결함 검사,METROLOGY,METROLOGY,P-M10.03@1,DF-01,FULL,1,extra_ms,5,점유 시간 전용,
-M11.01,ILD 증착,MATERIAL_PROCESS,DEPOSITION,P-M11.01@1,ILD-01,FULL,4,deposition_s|temp_C|pressure_Torr|flow_sccm,2,공정 제어와 물성,
+M11.01,ILD 증착,MATERIAL_PROCESS,DEPOSITION,P-M11.01@1,ILD-01,FULL,4,deposition_s|temp_C|pressure_Torr|flow_sccm,7,공정 제어와 물성,
 M11.02,ILD 두께,METROLOGY,METROLOGY,P-M11.02@1,FILM-01,FULL,1,sites,5,관측 위치와 시간,
-M12.01,ILD CMP,MATERIAL_PROCESS,CMP,P-M12.01@1,CMP-01,FULL,4,polish_s|load_kPa|speed_rpm|slurry_ml_min,2,공정 제어와 물성,
+M12.01,ILD CMP,MATERIAL_PROCESS,CMP,P-M12.01@1,CMP-01,FULL,4,polish_s|load_kPa|speed_rpm|slurry_ml_min,6,공정 제어와 물성,
 M12.02,잔막 두께,METROLOGY,METROLOGY,P-M12.02@1,FILM-01,FULL,1,sites,5,관측 위치와 시간,
 M12.03,결함 검사,METROLOGY,METROLOGY,P-M12.03@1,DF-01,FULL,1,extra_ms,5,점유 시간 전용,
 M13.01,Contact 도포,MATERIAL_PROCESS,COAT_BAKE,P-M13.01@1,TRK-01,FULL,4,spin_extra_s|rpm|bake_extra_s|bake_C,5,공정 제어와 물성,
@@ -74,32 +74,32 @@ M13.05,Contact 개방,MATERIAL_PROCESS,ETCH,P-M13.05@1,CT-01,FULL,4,extra_s|rf_W
 M13.06,PR 박리,MATERIAL_PROCESS,STRIP,P-M13.06@1,ASH-01,FULL,3,extra_s|rf_W|pressure_mTorr,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M13.07,Contact CD,METROLOGY,METROLOGY,P-M13.07@1,CD-01,FULL,1,extra_ms,5,점유 시간 전용,
 M13.08,금속 전 세정,MATERIAL_PROCESS,CLEAN,P-M13.08@1,PC-01,FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
-M14.01,금속 적층,MATERIAL_PROCESS,DEPOSITION,P-M14.01@1,PVD-01,FULL,5,ti_s|tin_s|alcu_s|power_W|pressure_mTorr,2,공정 제어와 물성,
+M14.01,금속 적층,MATERIAL_PROCESS,DEPOSITION,P-M14.01@1,PVD-01,FULL,5,ti_s|tin_s|alcu_s|power_W|pressure_mTorr,7,공정 제어와 물성,
 M14.02,금속 두께,METROLOGY,METROLOGY,P-M14.02@1,BMT-01,FULL,1,sites,5,관측 위치와 시간,
 M15.01,M1 도포,MATERIAL_PROCESS,COAT_BAKE,P-M15.01@1,BTK-01,M15|FULL,4,spin_extra_s|rpm|bake_extra_s|bake_C,5,공정 제어와 물성,
 M15.02,M1 노광,MATERIAL_PROCESS,EXPOSURE,P-M15.02@1,BEX-01,M15|FULL,3,dose_mJ_cm2|focus_um|extra_ms,5,공정 제어와 물성,
 M15.03,M1 현상,MATERIAL_PROCESS,DEVELOP,P-M15.03@1,BTK-01,M15|FULL,3,develop_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M15.04,현상 CD,METROLOGY,METROLOGY,P-M15.04@1,BMT-01,M15|FULL,1,extra_ms,5,점유 시간 전용,
-M15.05,금속 식각,MATERIAL_PROCESS,ETCH,P-M15.05@1,MET-01,M15|FULL,5,main_s|finish_s|rf_W|pressure_mTorr|bias_V,4,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
+M15.05,금속 식각,MATERIAL_PROCESS,ETCH,P-M15.05@1,MET-01,M15|FULL,5,main_s|finish_s|rf_W|pressure_mTorr|bias_V,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M15.06,박리,MATERIAL_PROCESS,STRIP,P-M15.06@1,BAS-01,M15|FULL,3,extra_s|rf_W|pressure_mTorr,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M15.07,세정,MATERIAL_PROCESS,CLEAN,P-M15.07@1,CLN-01,M15|FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M15.08,ILD 손실 및 잔류,METROLOGY,METROLOGY,P-M15.08@1,BMT-01,M15|FULL,1,sites,5,관측 위치와 시간,
 M15.09,재편,LOGISTICS,LOGISTICS,P-M15.09@1,BS-01,M15|FULL,0,,0,물류·인계 전용,
-M16.01,보호막 적층,MATERIAL_PROCESS,DEPOSITION,P-M16.01@1,PSV-01,FULL,5,ox_s|nit_s|rf_W|pressure_mTorr|temp_C,2,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
+M16.01,보호막 적층,MATERIAL_PROCESS,DEPOSITION,P-M16.01@1,PSV-01,FULL,5,ox_s|nit_s|rf_W|pressure_mTorr|temp_C,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M16.02,보호막 두께,METROLOGY,METROLOGY,P-M16.02@1,BMT-01,FULL,1,sites,5,관측 위치와 시간,
 M16.03,재편,LOGISTICS,LOGISTICS,P-M16.03@1,BS-01,FULL,0,,0,물류·인계 전용,
 M17.01,Pad 도포,MATERIAL_PROCESS,COAT_BAKE,P-M17.01@1,BTK-01,FULL,4,spin_extra_s|rpm|bake_extra_s|bake_C,5,공정 제어와 물성,
 M17.02,Pad 노광,MATERIAL_PROCESS,EXPOSURE,P-M17.02@1,BEX-01,FULL,3,dose_mJ_cm2|focus_um|extra_ms,5,공정 제어와 물성,
 M17.03,Pad 현상,MATERIAL_PROCESS,DEVELOP,P-M17.03@1,BTK-01,FULL,3,develop_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M17.04,현상 CD,METROLOGY,METROLOGY,P-M17.04@1,BMT-01,FULL,1,extra_ms,5,점유 시간 전용,
-M17.05,Pad 개방,MATERIAL_PROCESS,ETCH,P-M17.05@1,PAD-01,FULL,5,nitride_s|oxide_s|rf_W|pressure_mTorr|bias_V,4,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
+M17.05,Pad 개방,MATERIAL_PROCESS,ETCH,P-M17.05@1,PAD-01,FULL,5,nitride_s|oxide_s|rf_W|pressure_mTorr|bias_V,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M17.06,박리,MATERIAL_PROCESS,STRIP,P-M17.06@1,BAS-01,FULL,3,extra_s|rf_W|pressure_mTorr,5,공정 제어와 물성,rf_W <= 350 or pressure_mTorr >= 35
 M17.07,세정,MATERIAL_PROCESS,CLEAN,P-M17.07@1,CLN-01,FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M17.08,개구 치수,METROLOGY,METROLOGY,P-M17.08@1,BMT-01,FULL,1,extra_ms,5,점유 시간 전용,
 M18.01,열처리 전 Monitor,METROLOGY,METROLOGY,P-M18.01@1,MON-01,FULL,1,sites,5,관측 위치와 시간,
 M19.01,최종 외관 검사,METROLOGY,METROLOGY,P-M19.01@1,BIM-01,FULL,1,extra_ms,5,점유 시간 전용,
 M19.02,회차 재편,LOGISTICS,LOGISTICS,P-M19.02@1,BS-01,FULL,0,,0,물류·인계 전용,
-M20.01,열처리 전 세정,MATERIAL_PROCESS,CLEAN,P-M20.01@1,CLN-01,M20|FULL,3,contact_extra_s|rinse_extra_s|temp_C,2,공정 제어와 물성,
+M20.01,열처리 전 세정,MATERIAL_PROCESS,CLEAN,P-M20.01@1,CLN-01,M20|FULL,3,contact_extra_s|rinse_extra_s|temp_C,5,공정 제어와 물성,
 M20.02,세정 후 검사,METROLOGY,METROLOGY,P-M20.02@1,BIM-01,M20|FULL,1,extra_ms,5,점유 시간 전용,
 M21.01,최종 열처리,MATERIAL_PROCESS,ANNEAL,P-M21.01@1,FGA-01,M20|FULL,3,soak_min|temp_C|gas,5,공정 제어와 물성,
 M21.02,열처리 후 Monitor,METROLOGY,METROLOGY,P-M21.02@1,MON-01,M20|FULL,1,sites,5,관측 위치와 시간,

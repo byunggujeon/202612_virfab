@@ -180,15 +180,15 @@ class OptimizationTests(unittest.TestCase):
         self.assertTrue(0 < gas["reasons"]["IG"] < por["reasons"]["IG"])
 
     def test_capability_and_censoring(self):
-        caps = quality.capability([2.3, 2.4, 2.5], "vth_V", 0)
-        self.assertAlmostEqual(caps["cp"], 1)
-        self.assertAlmostEqual(caps["cpk"], 1)
+        caps = quality.capability([2.32, 2.35, 2.38], "vth_V", 0)
+        self.assertAlmostEqual(caps["cp"], 0.2 / 0.18)
+        self.assertAlmostEqual(caps["cpk"], 0.1 / 0.09)
         self.assertIsNone(quality.capability([2.3] * 3, "vth_V", 0)["cpk"])
         self.assertIsNone(quality.capability([1, 2], "ig_pA", 1)["cpu"])
         self.assertAlmostEqual(
             quality.capability([126, 127, 128], "ss_mVdec", 0)["cpu"], 1
         )
-        self.assertAlmostEqual(quality.capability([92, 93, 94], "ion_uA", 0)["cpl"], 1)
+        self.assertAlmostEqual(quality.capability([112, 113, 114], "ion_uA", 0)["cpl"], 1)
 
     def test_spc_limits_missing_and_alarm(self):
         def chart(xs):

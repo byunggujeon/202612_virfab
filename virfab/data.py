@@ -5,7 +5,7 @@ from collections import Counter
 import numpy as np
 
 from . import p2, response
-from .physics import VG, current, devices
+from .physics import DIE_SPEC, VG, current, devices
 
 EFFECT = {
     "M01.01": 1,
@@ -110,10 +110,10 @@ def sites(params):
     return positions
 
 
-def measure(model, step, physical, params=None):
+def measure(model, step, physical, params=None, *, die_spec=DIE_SPEC):
     rows = []
     if step == "M23.01":
-        return devices(physical, model.grid)
+        return devices(physical, model.grid, die_spec=die_spec)
     for field, unit in MEASURE.get(step, {}).items():
         for x, y in sites(params or {}):
             i = model.grid.index((x, y))
@@ -251,7 +251,7 @@ def finish_wafer(db, state, model, job, uid, age, *, retry=False, cache=None):
         rows = p2.measure(model, state["seed"], physical, uid, failed, retry)
         curves = None
     else:
-        rows, curves = measure(model, step, physical, job["params"])
+        rows, curves = measure(model, step, physical, job["params"], die_spec=state.get("die_spec", 1))
         if retry:
             rows = [r for r in rows if r["metric"] != "RESIDUE"]
         realism.readings(state, job, uid, age, rows, retry)

@@ -13,6 +13,25 @@ MODEL = "F08-UID@2"
 MODELS = (LEGACY_MODEL, MODEL)
 NITRIDE_NM = 630
 
+# M23 product limits are independent of the process model. Endpoints are inclusive.
+DIE_SPEC = 2
+DIE_LIMITS = {
+    1: {
+        "vth_V": (2.1, 2.7),
+        "ss_mVdec": (None, 130),
+        "ion_uA": (90, None),
+        "ioff_pA": (None, 100),
+        "ig_pA": (None, 10),
+    },
+    2: {
+        "vth_V": (2.25, 2.45),
+        "ss_mVdec": (None, 130),
+        "ion_uA": (110, None),
+        "ioff_pA": (None, 20),
+        "ig_pA": (None, 10),
+    },
+}
+
 
 class DomainError(ValueError):
     pass
@@ -39,17 +58,18 @@ def etch(al, tin, ti, rate, select, main_s=100, finish_s=122):
     return clear, np.maximum(0, finish_s - clear) * 0.4 * rate * select
 
 
-def bin_device(vth, ss, ion, ioff, ig):
+def bin_device(vth, ss, ion, ioff, ig, *, die_spec=DIE_SPEC):
     if any(x is None or not math.isfinite(x) for x in (vth, ss, ion, ioff, ig)):
         return "HOLD", ["EXTRACTION"]
+    limits = DIE_LIMITS[die_spec]
     reasons = [
         name
         for name, failed in (
-            ("IG", abs(ig) > 10),
-            ("IOFF", ioff > 100),
-            ("VTH", not 2.1 <= vth <= 2.7),
-            ("SS", ss > 130),
-            ("ION", ion < 90),
+            ("IG", abs(ig) > limits["ig_pA"][1]),
+            ("IOFF", ioff > limits["ioff_pA"][1]),
+            ("VTH", not limits["vth_V"][0] <= vth <= limits["vth_V"][1]),
+            ("SS", ss > limits["ss_mVdec"][1]),
+            ("ION", ion < limits["ion_uA"][0]),
         )
         if failed
     ]
@@ -373,7 +393,7 @@ def extract(curve):
     return vt, 1000 * (x @ y) / (x @ x)
 
 
-def devices(s, grid, *, reference=False, failed=()):
+def devices(s, grid, *, reference=False, failed=(), die_spec=DIE_SPEC):
     curves = current(s, VG, 0.05)
     high = current(s, np.array([5.0, 0.0]), 5)
     records = []
@@ -384,12 +404,12 @@ def devices(s, grid, *, reference=False, failed=()):
             round(float(v), n) if v is not None and np.isfinite(v) else None
             for v, n in zip(raw, (6, 4, 5, 5, 5))
         ]
-        status, reasons = bin_device(*(values if reference else raw))
+        status, reasons = bin_device(*(values if reference else raw), die_spec=die_spec)
         if point in failed:
             status, reasons, values = "HOLD", ["CONTACT"], [None] * 5
         record = dict(zip(("vth_V", "ss_mVdec", "ion_uA", "ioff_pA", "ig_pA"), values))
         for key in ("ioff_pA", "ig_pA"):
-            if record[key] is not None and record[key] < 0.5:
+            if record[key] is not None and abs(record[key]) < 0.5:
                 record[key] = "LT_0.50"
         records.append(dict(record, die_x=point[0], die_y=point[1], bin=status, reasons=reasons))
     return records, curves

@@ -19,7 +19,7 @@
   overflow: auto;
 }
 #rmList button {
-  white-space: normal;
+  white-space: pre-line;
   overflow-wrap: anywhere;
   text-align: left;
   height: auto;

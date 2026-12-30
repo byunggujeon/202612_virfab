@@ -67,18 +67,11 @@ def run():
         ],
     )
     rows = []
+    links = rms.legacy_links(m)
     for rid, v in sorted(m.variants.items()):
         k = v["step"]
         cls = p.classify(v)
-        values = p.mapping(sc[k], v)
-        dest = next(
-            (
-                r["id"]
-                for r in assets.values()
-                if r["step_id"] == k and values == r["effective_parameters"]
-            ),
-            None,
-        )
+        dest = links[rid]
         why = {
             "DERIVED_TARGET": "결과량 직접 지정",
             "EFFECT_PRESET": "효과 지정",
@@ -86,7 +79,12 @@ def run():
             "MEASUREMENT_CONTROL": "계측 위치 수",
             "DIRECT_CONTROL": "동일 제어 키와 단위 유지",
         }[cls]
-        assert dest or cls in ("DERIVED_TARGET", "EFFECT_PRESET")
+        assert dest and assets[dest]["step_id"] == k
+        if cls in ("DERIVED_TARGET", "EFFECT_PRESET"):
+            control = assets[dest]["diff"]
+            why += " → 독립 제어 조건 " + (
+                ", ".join(f"{name}={value}" for name, value in control.items()) or "POR"
+            )
         rows.append(
             dict(
                 step=k,
@@ -97,7 +95,7 @@ def run():
                 unit=v["unit"],
                 classification=cls,
                 legacy="F08|LINKED@1|LINKED@2",
-                parametric=dest or "LEGACY_ONLY",
+                parametric=dest,
                 basis=why,
             )
         )
@@ -106,7 +104,7 @@ def run():
     print(Counter(d["kind"] for s in sc.values() for d in s["parameter_defs"].values()))
     print(Counter(d["category"] for s in sc.values() for d in s["parameter_defs"].values()))
     print(Counter(s["process_type"] for s in sc.values()))
-    print(Counter(r["parametric"] == "LEGACY_ONLY" for r in rows))
+    print("Linked variants:", len({r["legacy_id"] for r in rows}))
 
 
 if __name__ == "__main__":

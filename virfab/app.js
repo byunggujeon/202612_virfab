@@ -17,7 +17,11 @@ let token = sessionStorage.getItem("fabToken");
 const can = (op) => user.ops.includes(op);
 const values = (object) => Object.values(object);
 function conditionName(v, detailed = false) {
-  if (v.effective_parameters) return v.label + " · " + v.override + " · " + v.id;
+  if (v.effective_parameters) {
+    const name = v.legacy_ids?.join(", ") || (v.label !== v.id ? v.label : "");
+    return [name, v.alternative ? "제어값 대안" : "", v.override, v.id]
+      .filter(Boolean).join(" · ");
+  }
   const value = v.override.split("=")[1];
   const unit = v.unit === "enum" ? "" : " " + v.unit;
   const text =
@@ -318,15 +322,22 @@ async function connect(preferred) {
   $("manageHistory").hidden = !user.roles.includes("ADMIN") || !runs.length;
   for (const id of ["runs", "rate", "play", "step", "refresh"])
     $(id).hidden = !runs.length;
-  action("newRun", "CREATE_RUN", async () => {
-    const { versions } = await api("masters");
-    choices("version", [
-      [user.master_rev, "NMOS5-MF@1"],
-      ...versions.map((v) => [v.version, v.id]),
-    ]);
-    $("create").showModal();
-  });
+  action("newRun", "CREATE_RUN", () => openRunForm());
   await chooseRun();
+}
+
+async function openRunForm(recipeMaster) {
+  const { versions } = await api("masters");
+  choices("version", [
+    [user.master_rev, "NMOS5-MF@1"],
+    ...versions.map((v) => [v.version, v.id]),
+  ]);
+  if (recipeMaster) {
+    $("version").value = recipeMaster;
+    $("responseChoice").value = "PARAMETRIC@1";
+    $("modelSettings").hidden = true;
+  }
+  $("create").showModal();
 }
 
 let historyRuns = [];
@@ -619,9 +630,10 @@ async function refresh() {
   const active = run;
   const snap = await api("runs/" + encodeURIComponent(run));
   if (run !== active) return;
-  if (snap.rms && state && snap.rms.rev !== state.rms?.rev) {
+  if (snap.rms && state && (snap.rms.rev !== state.rms?.rev || snap.library_rev !== state.library_rev)) {
     master = await query("masters");
-    resetTrialPanel();
+    if (snap.rms.rev !== state.rms?.rev) resetTrialPanel();
+    else if (trialCurrent) $("trialWafers").dataset.rev = "";
   }
   state = snap;
   document.querySelector('[data-yi="lab"]').hidden = !!state.rms;

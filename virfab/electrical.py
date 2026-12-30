@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 
 from .analysis import die_statistics
 from .data import summary
-from .quality import LIMITS
+from .physics import DIE_LIMITS, DIE_SPEC
 
 COLUMNS = (
     ("vth_V", "VTH", "Vth (V)"),
@@ -17,8 +17,8 @@ COLUMNS = (
 )
 
 
-def specification(key):
-    low, high = LIMITS[key]
+def specification(key, die_spec=DIE_SPEC):
+    low, high = DIE_LIMITS[die_spec][key]
     if low is not None and high is not None:
         return f"{low} ~ {high}"
     if key == "ig_pA":
@@ -84,7 +84,7 @@ def report(db, state, pubs, ms, filters):
         "as_of_ms": ms,
         "filters": filters,
         "metrics": [
-            {"key": key, "title": title, "spec": specification(key)}
+            {"key": key, "title": title, "spec": specification(key, state.get("die_spec", 1))}
             for key, _, title in COLUMNS
         ],
         "lots": lots,

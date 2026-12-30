@@ -1,16 +1,16 @@
 ﻿step,legacy_id,base,setting,effect,unit,classification,legacy,parametric,basis
-M05.02,GOX80@1,R-M05.02@1,tox_nm=80,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M05.02,GOX84@1,R-M05.02@1,tox_nm=84,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M05.02,GOX80@1,R-M05.02@1,tox_nm=80,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,P-M05.02@1,결과량 직접 지정 → 독립 제어 조건 POR
+M05.02,GOX84@1,R-M05.02@1,tox_nm=84,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M05.02-C5@1,결과량 직접 지정 → 독립 제어 조건 oxidation_s=1980
 M01.03,M01.03.extra_ms.1000@1,R-M01.03@1,extra_ms=1000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M01.03-3@1,운영 시간만 변경
 M01.03,M01.03.extra_ms.1500@1,R-M01.03@1,extra_ms=1500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M01.03-4@1,운영 시간만 변경
 M01.03,M01.03.extra_ms.2000@1,R-M01.03@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M01.03-5@1,운영 시간만 변경
 M01.03,M01.03.extra_ms.250@1,R-M01.03@1,extra_ms=250,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M01.03-1@1,운영 시간만 변경
 M01.03,M01.03.extra_ms.500@1,R-M01.03@1,extra_ms=500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M01.03-2@1,운영 시간만 변경
-M02.01,M02.01.removal_pct.85@1,R-M02.01@1,removal_pct=85,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M02.01,M02.01.removal_pct.88@1,R-M02.01@1,removal_pct=88,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M02.01,M02.01.removal_pct.92@1,R-M02.01@1,removal_pct=92,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M02.01,M02.01.removal_pct.94@1,R-M02.01@1,removal_pct=94,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M02.01,M02.01.removal_pct.96@1,R-M02.01@1,removal_pct=96,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M02.01,M02.01.removal_pct.85@1,R-M02.01@1,removal_pct=85,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M02.01-C1@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=-4
+M02.01,M02.01.removal_pct.88@1,R-M02.01@1,removal_pct=88,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M02.01-1@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=-2
+M02.01,M02.01.removal_pct.92@1,R-M02.01@1,removal_pct=92,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M02.01-2@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=2
+M02.01,M02.01.removal_pct.94@1,R-M02.01@1,removal_pct=94,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M02.01-C4@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=4
+M02.01,M02.01.removal_pct.96@1,R-M02.01@1,removal_pct=96,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M02.01-C5@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=6
 M02.02,M02.02.extra_ms.1000@1,R-M02.02@1,extra_ms=1000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M02.02-3@1,운영 시간만 변경
 M02.02,M02.02.extra_ms.1500@1,R-M02.02@1,extra_ms=1500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M02.02-4@1,운영 시간만 변경
 M02.02,M02.02.extra_ms.2000@1,R-M02.02@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M02.02-5@1,운영 시간만 변경
@@ -51,11 +51,11 @@ M03.07,M03.07.extra_s.2@1,R-M03.07@1,extra_s=2,시간만,s,DIRECT_CONTROL,F08|LI
 M03.07,M03.07.extra_s.3@1,R-M03.07@1,extra_s=3,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M03.07-3@1,동일 제어 키와 단위 유지
 M03.07,M03.07.extra_s.4@1,R-M03.07@1,extra_s=4,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M03.07-4@1,동일 제어 키와 단위 유지
 M03.07,M03.07.extra_s.5@1,R-M03.07@1,extra_s=5,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M03.07-5@1,동일 제어 키와 단위 유지
-M03.08,M03.08.trench_nm.430@1,R-M03.08@1,trench_nm=430,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M03.08,M03.08.trench_nm.440@1,R-M03.08@1,trench_nm=440,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M03.08,M03.08.trench_nm.455@1,R-M03.08@1,trench_nm=455,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M03.08,M03.08.trench_nm.460@1,R-M03.08@1,trench_nm=460,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M03.08,M03.08.trench_nm.470@1,R-M03.08@1,trench_nm=470,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M03.08,M03.08.trench_nm.430@1,R-M03.08@1,trench_nm=430,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M03.08-C1@1,결과량 직접 지정 → 독립 제어 조건 extra_s=-4
+M03.08,M03.08.trench_nm.440@1,R-M03.08@1,trench_nm=440,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M03.08-1@1,결과량 직접 지정 → 독립 제어 조건 extra_s=-2
+M03.08,M03.08.trench_nm.455@1,R-M03.08@1,trench_nm=455,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M03.08-C3@1,결과량 직접 지정 → 독립 제어 조건 extra_s=1
+M03.08,M03.08.trench_nm.460@1,R-M03.08@1,trench_nm=460,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M03.08-2@1,결과량 직접 지정 → 독립 제어 조건 extra_s=2
+M03.08,M03.08.trench_nm.470@1,R-M03.08@1,trench_nm=470,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M03.08-C5@1,결과량 직접 지정 → 독립 제어 조건 extra_s=4
 M03.09,M03.09.extra_s.1@1,R-M03.09@1,extra_s=1,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M03.09-1@1,동일 제어 키와 단위 유지
 M03.09,M03.09.extra_s.2@1,R-M03.09@1,extra_s=2,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M03.09-2@1,동일 제어 키와 단위 유지
 M03.09,M03.09.extra_s.3@1,R-M03.09@1,extra_s=3,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M03.09-3@1,동일 제어 키와 단위 유지
@@ -136,9 +136,9 @@ M05.01,M05.01.contact_extra_s.4@1,R-M05.01@1,contact_extra_s=4,시간만,s,DIREC
 M05.01,M05.01.contact_extra_s.6@1,R-M05.01@1,contact_extra_s=6,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M05.01-3@1,동일 제어 키와 단위 유지
 M05.01,M05.01.rinse_extra_s.3@1,R-M05.01@1,rinse_extra_s=3,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M05.01-4@1,동일 제어 키와 단위 유지
 M05.01,M05.01.rinse_extra_s.5@1,R-M05.01@1,rinse_extra_s=5,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M05.01-5@1,동일 제어 키와 단위 유지
-M05.02,M05.02.tox_nm.81@1,R-M05.02@1,tox_nm=81,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M05.02,M05.02.tox_nm.82@1,R-M05.02@1,tox_nm=82,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M05.02,M05.02.tox_nm.83@1,R-M05.02@1,tox_nm=83,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M05.02,M05.02.tox_nm.81@1,R-M05.02@1,tox_nm=81,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M05.02-C2@1,결과량 직접 지정 → 독립 제어 조건 oxidation_s=1845
+M05.02,M05.02.tox_nm.82@1,R-M05.02@1,tox_nm=82,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M05.02-C3@1,결과량 직접 지정 → 독립 제어 조건 oxidation_s=1890
+M05.02,M05.02.tox_nm.83@1,R-M05.02@1,tox_nm=83,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M05.02-C4@1,결과량 직접 지정 → 독립 제어 조건 oxidation_s=1935
 M05.03,M05.03.sites.13@1,R-M05.03@1,sites=13,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M05.03-2@1,계측 위치 수
 M05.03,M05.03.sites.17@1,R-M05.03@1,sites=17,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M05.03-3@1,계측 위치 수
 M05.03,M05.03.sites.21@1,R-M05.03@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M05.03-4@1,계측 위치 수
@@ -149,11 +149,11 @@ M05.04,M05.04.extra_ms.1500@1,R-M05.04@1,extra_ms=1500,시간만,ms,OPERATION_ON
 M05.04,M05.04.extra_ms.2000@1,R-M05.04@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M05.04-5@1,운영 시간만 변경
 M05.04,M05.04.extra_ms.250@1,R-M05.04@1,extra_ms=250,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M05.04-1@1,운영 시간만 변경
 M05.04,M05.04.extra_ms.500@1,R-M05.04@1,extra_ms=500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M05.04-2@1,운영 시간만 변경
-M06.01,M06.01.poly_nm.330@1,R-M06.01@1,poly_nm=330,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M06.01,M06.01.poly_nm.340@1,R-M06.01@1,poly_nm=340,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M06.01,M06.01.poly_nm.355@1,R-M06.01@1,poly_nm=355,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M06.01,M06.01.poly_nm.360@1,R-M06.01@1,poly_nm=360,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M06.01,M06.01.poly_nm.370@1,R-M06.01@1,poly_nm=370,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M06.01,M06.01.poly_nm.330@1,R-M06.01@1,poly_nm=330,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M06.01-C1@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=1140
+M06.01,M06.01.poly_nm.340@1,R-M06.01@1,poly_nm=340,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M06.01-C2@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=1170
+M06.01,M06.01.poly_nm.355@1,R-M06.01@1,poly_nm=355,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M06.01-C3@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=1215
+M06.01,M06.01.poly_nm.360@1,R-M06.01@1,poly_nm=360,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M06.01-C4@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=1230
+M06.01,M06.01.poly_nm.370@1,R-M06.01@1,poly_nm=370,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M06.01-C5@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=1260
 M06.02,M06.02.sites.13@1,R-M06.02@1,sites=13,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M06.02-2@1,계측 위치 수
 M06.02,M06.02.sites.17@1,R-M06.02@1,sites=17,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M06.02-3@1,계측 위치 수
 M06.02,M06.02.sites.21@1,R-M06.02@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M06.02-4@1,계측 위치 수
@@ -189,11 +189,11 @@ M07.05,M07.05.extra_ms.1500@1,R-M07.05@1,extra_ms=1500,시간만,ms,OPERATION_ON
 M07.05,M07.05.extra_ms.2000@1,R-M07.05@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M07.05-5@1,운영 시간만 변경
 M07.05,M07.05.extra_ms.250@1,R-M07.05@1,extra_ms=250,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M07.05-1@1,운영 시간만 변경
 M07.05,M07.05.extra_ms.500@1,R-M07.05@1,extra_ms=500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M07.05-2@1,운영 시간만 변경
-M07.06,M07.06.Lg_um.10.1@1,R-M07.06@1,Lg_um=10.1,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M07.06,M07.06.Lg_um.10.2@1,R-M07.06@1,Lg_um=10.2,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M07.06,M07.06.Lg_um.10.4@1,R-M07.06@1,Lg_um=10.4,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M07.06,M07.06.Lg_um.9.6@1,R-M07.06@1,Lg_um=9.6,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M07.06,M07.06.Lg_um.9.8@1,R-M07.06@1,Lg_um=9.8,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M07.06,M07.06.Lg_um.10.1@1,R-M07.06@1,Lg_um=10.1,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M07.06-C3@1,결과량 직접 지정 → 독립 제어 조건 extra_s=-1
+M07.06,M07.06.Lg_um.10.2@1,R-M07.06@1,Lg_um=10.2,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M07.06-1@1,결과량 직접 지정 → 독립 제어 조건 extra_s=-2
+M07.06,M07.06.Lg_um.10.4@1,R-M07.06@1,Lg_um=10.4,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M07.06-C5@1,결과량 직접 지정 → 독립 제어 조건 extra_s=-4
+M07.06,M07.06.Lg_um.9.6@1,R-M07.06@1,Lg_um=9.6,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M07.06-C1@1,결과량 직접 지정 → 독립 제어 조건 extra_s=8
+M07.06,M07.06.Lg_um.9.8@1,R-M07.06@1,Lg_um=9.8,물성,µm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M07.06-C2@1,결과량 직접 지정 → 독립 제어 조건 extra_s=4
 M07.07,M07.07.extra_s.1@1,R-M07.07@1,extra_s=1,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M07.07-1@1,동일 제어 키와 단위 유지
 M07.07,M07.07.extra_s.2@1,R-M07.07@1,extra_s=2,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M07.07-2@1,동일 제어 키와 단위 유지
 M07.07,M07.07.extra_s.3@1,R-M07.07@1,extra_s=3,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M07.07-3@1,동일 제어 키와 단위 유지
@@ -298,21 +298,21 @@ M10.03,M10.03.extra_ms.1500@1,R-M10.03@1,extra_ms=1500,시간만,ms,OPERATION_ON
 M10.03,M10.03.extra_ms.2000@1,R-M10.03@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M10.03-5@1,운영 시간만 변경
 M10.03,M10.03.extra_ms.250@1,R-M10.03@1,extra_ms=250,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M10.03-1@1,운영 시간만 변경
 M10.03,M10.03.extra_ms.500@1,R-M10.03@1,extra_ms=500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M10.03-2@1,운영 시간만 변경
-M11.01,M11.01.ild_nm.860@1,R-M11.01@1,ild_nm=860,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M11.01,M11.01.ild_nm.880@1,R-M11.01@1,ild_nm=880,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M11.01,M11.01.ild_nm.910@1,R-M11.01@1,ild_nm=910,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M11.01,M11.01.ild_nm.920@1,R-M11.01@1,ild_nm=920,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M11.01,M11.01.ild_nm.940@1,R-M11.01@1,ild_nm=940,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M11.01,M11.01.ild_nm.860@1,R-M11.01@1,ild_nm=860,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M11.01-C1@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=114
+M11.01,M11.01.ild_nm.880@1,R-M11.01@1,ild_nm=880,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M11.01-C2@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=117
+M11.01,M11.01.ild_nm.910@1,R-M11.01@1,ild_nm=910,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M11.01-C3@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=121
+M11.01,M11.01.ild_nm.920@1,R-M11.01@1,ild_nm=920,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M11.01-C4@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=123
+M11.01,M11.01.ild_nm.940@1,R-M11.01@1,ild_nm=940,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M11.01-C5@1,결과량 직접 지정 → 독립 제어 조건 deposition_s=126
 M11.02,M11.02.sites.13@1,R-M11.02@1,sites=13,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M11.02-2@1,계측 위치 수
 M11.02,M11.02.sites.17@1,R-M11.02@1,sites=17,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M11.02-3@1,계측 위치 수
 M11.02,M11.02.sites.21@1,R-M11.02@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M11.02-4@1,계측 위치 수
 M11.02,M11.02.sites.25@1,R-M11.02@1,sites=25,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M11.02-5@1,계측 위치 수
 M11.02,M11.02.sites.9@1,R-M11.02@1,sites=9,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M11.02-1@1,계측 위치 수
-M12.01,M12.01.remove_nm.520@1,R-M12.01@1,remove_nm=520,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M12.01,M12.01.remove_nm.535@1,R-M12.01@1,remove_nm=535,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M12.01,M12.01.remove_nm.560@1,R-M12.01@1,remove_nm=560,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M12.01,M12.01.remove_nm.565@1,R-M12.01@1,remove_nm=565,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M12.01,M12.01.remove_nm.580@1,R-M12.01@1,remove_nm=580,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M12.01,M12.01.remove_nm.520@1,R-M12.01@1,remove_nm=520,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M12.01-C1@1,결과량 직접 지정 → 독립 제어 조건 polish_s=84
+M12.01,M12.01.remove_nm.535@1,R-M12.01@1,remove_nm=535,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M12.01-C2@1,결과량 직접 지정 → 독립 제어 조건 polish_s=87
+M12.01,M12.01.remove_nm.560@1,R-M12.01@1,remove_nm=560,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M12.01-2@1,결과량 직접 지정 → 독립 제어 조건 polish_s=92
+M12.01,M12.01.remove_nm.565@1,R-M12.01@1,remove_nm=565,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M12.01-C4@1,결과량 직접 지정 → 독립 제어 조건 polish_s=93
+M12.01,M12.01.remove_nm.580@1,R-M12.01@1,remove_nm=580,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M12.01-C5@1,결과량 직접 지정 → 독립 제어 조건 polish_s=96
 M12.02,M12.02.sites.13@1,R-M12.02@1,sites=13,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M12.02-2@1,계측 위치 수
 M12.02,M12.02.sites.17@1,R-M12.02@1,sites=17,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M12.02-3@1,계측 위치 수
 M12.02,M12.02.sites.21@1,R-M12.02@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M12.02-4@1,계측 위치 수
@@ -363,11 +363,11 @@ M13.08,M13.08.contact_extra_s.4@1,R-M13.08@1,contact_extra_s=4,시간만,s,DIREC
 M13.08,M13.08.contact_extra_s.6@1,R-M13.08@1,contact_extra_s=6,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M13.08-3@1,동일 제어 키와 단위 유지
 M13.08,M13.08.rinse_extra_s.3@1,R-M13.08@1,rinse_extra_s=3,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M13.08-4@1,동일 제어 키와 단위 유지
 M13.08,M13.08.rinse_extra_s.5@1,R-M13.08@1,rinse_extra_s=5,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M13.08-5@1,동일 제어 키와 단위 유지
-M14.01,M14.01.AlCu_nm.1020@1,R-M14.01@1,AlCu_nm=1020,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M14.01,M14.01.AlCu_nm.980@1,R-M14.01@1,AlCu_nm=980,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M14.01,M14.01.TiN_nm.76@1,R-M14.01@1,TiN_nm=76,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M14.01,M14.01.TiN_nm.84@1,R-M14.01@1,TiN_nm=84,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M14.01,M14.01.Ti_nm.23@1,R-M14.01@1,Ti_nm=23,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M14.01,M14.01.AlCu_nm.1020@1,R-M14.01@1,AlCu_nm=1020,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M14.01-C5@1,결과량 직접 지정 → 독립 제어 조건 alcu_s=246
+M14.01,M14.01.AlCu_nm.980@1,R-M14.01@1,AlCu_nm=980,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M14.01-C4@1,결과량 직접 지정 → 독립 제어 조건 alcu_s=234
+M14.01,M14.01.TiN_nm.76@1,R-M14.01@1,TiN_nm=76,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M14.01-C2@1,결과량 직접 지정 → 독립 제어 조건 tin_s=96
+M14.01,M14.01.TiN_nm.84@1,R-M14.01@1,TiN_nm=84,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M14.01-C3@1,결과량 직접 지정 → 독립 제어 조건 tin_s=104
+M14.01,M14.01.Ti_nm.23@1,R-M14.01@1,Ti_nm=23,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M14.01-C1@1,결과량 직접 지정 → 독립 제어 조건 ti_s=62
 M14.02,M14.02.sites.13@1,R-M14.02@1,sites=13,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M14.02-2@1,계측 위치 수
 M14.02,M14.02.sites.17@1,R-M14.02@1,sites=17,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M14.02-3@1,계측 위치 수
 M14.02,M14.02.sites.21@1,R-M14.02@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M14.02-4@1,계측 위치 수
@@ -412,17 +412,17 @@ M15.08,M15.08.sites.17@1,R-M15.08@1,sites=17,계측 위치,개,MEASUREMENT_CONTR
 M15.08,M15.08.sites.21@1,R-M15.08@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M15.08-4@1,계측 위치 수
 M15.08,M15.08.sites.25@1,R-M15.08@1,sites=25,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M15.08-5@1,계측 위치 수
 M15.08,M15.08.sites.9@1,R-M15.08@1,sites=9,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M15.08-1@1,계측 위치 수
-M15.05,M15.SELECT@1,R-M15.05@1,select=0.95,물성,ratio,EFFECT_PRESET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,효과 지정
-M16.01,M16.01.nitride_nm.610@1,R-M16.01@1,nitride_nm=610,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M16.01,M16.01.nitride_nm.650@1,R-M16.01@1,nitride_nm=650,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M16.01,M16.01.oxide_nm.290@1,R-M16.01@1,oxide_nm=290,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M16.01,M16.01.oxide_nm.310@1,R-M16.01@1,oxide_nm=310,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M15.05,M15.SELECT@1,R-M15.05@1,select=0.95,물성,ratio,EFFECT_PRESET,F08|LINKED@1|LINKED@2,S-M15.05-C1@1,효과 지정 → 독립 제어 조건 rf_W=280
+M16.01,M16.01.nitride_nm.610@1,R-M16.01@1,nitride_nm=610,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M16.01-C4@1,결과량 직접 지정 → 독립 제어 조건 nit_s=116
+M16.01,M16.01.nitride_nm.650@1,R-M16.01@1,nitride_nm=650,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M16.01-C5@1,결과량 직접 지정 → 독립 제어 조건 nit_s=124
+M16.01,M16.01.oxide_nm.290@1,R-M16.01@1,oxide_nm=290,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M16.01-1@1,결과량 직접 지정 → 독립 제어 조건 ox_s=58
+M16.01,M16.01.oxide_nm.310@1,R-M16.01@1,oxide_nm=310,물성,nm,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M16.01-2@1,결과량 직접 지정 → 독립 제어 조건 ox_s=62
 M16.02,M16.02.sites.13@1,R-M16.02@1,sites=13,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M16.02-2@1,계측 위치 수
 M16.02,M16.02.sites.17@1,R-M16.02@1,sites=17,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M16.02-3@1,계측 위치 수
 M16.02,M16.02.sites.21@1,R-M16.02@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M16.02-4@1,계측 위치 수
 M16.02,M16.02.sites.25@1,R-M16.02@1,sites=25,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M16.02-5@1,계측 위치 수
 M16.02,M16.02.sites.9@1,R-M16.02@1,sites=9,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M16.02-1@1,계측 위치 수
-M16.01,M16.LOW@1,R-M16.01@1,condition=LOW,물성,enum,EFFECT_PRESET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,효과 지정
+M16.01,M16.LOW@1,R-M16.01@1,condition=LOW,물성,enum,EFFECT_PRESET,F08|LINKED@1|LINKED@2,S-M16.01-C1@1,효과 지정 → 독립 제어 조건 rf_W=280
 M17.01,M17.01.bake_extra_s.3@1,R-M17.01@1,bake_extra_s=3,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M17.01-3@1,동일 제어 키와 단위 유지
 M17.01,M17.01.bake_extra_s.4@1,R-M17.01@1,bake_extra_s=4,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M17.01-4@1,동일 제어 키와 단위 유지
 M17.01,M17.01.bake_extra_s.5@1,R-M17.01@1,bake_extra_s=5,시간만,s,DIRECT_CONTROL,F08|LINKED@1|LINKED@2,S-M17.01-5@1,동일 제어 키와 단위 유지
@@ -462,7 +462,7 @@ M17.08,M17.08.extra_ms.1500@1,R-M17.08@1,extra_ms=1500,시간만,ms,OPERATION_ON
 M17.08,M17.08.extra_ms.2000@1,R-M17.08@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M17.08-5@1,운영 시간만 변경
 M17.08,M17.08.extra_ms.250@1,R-M17.08@1,extra_ms=250,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M17.08-1@1,운영 시간만 변경
 M17.08,M17.08.extra_ms.500@1,R-M17.08@1,extra_ms=500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M17.08-2@1,운영 시간만 변경
-M17.05,M17.LOW@1,R-M17.05@1,condition=LOW,물성,enum,EFFECT_PRESET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,효과 지정
+M17.05,M17.LOW@1,R-M17.05@1,condition=LOW,물성,enum,EFFECT_PRESET,F08|LINKED@1|LINKED@2,S-M17.05-C1@1,효과 지정 → 독립 제어 조건 bias_V=92
 M18.01,M18.01.sites.13@1,R-M18.01@1,sites=13,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M18.01-2@1,계측 위치 수
 M18.01,M18.01.sites.17@1,R-M18.01@1,sites=17,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M18.01-3@1,계측 위치 수
 M18.01,M18.01.sites.21@1,R-M18.01@1,sites=21,계측 위치,개,MEASUREMENT_CONTROL,F08|LINKED@1|LINKED@2,S-M18.01-4@1,계측 위치 수
@@ -473,11 +473,11 @@ M19.01,M19.01.extra_ms.1500@1,R-M19.01@1,extra_ms=1500,시간만,ms,OPERATION_ON
 M19.01,M19.01.extra_ms.2000@1,R-M19.01@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M19.01-5@1,운영 시간만 변경
 M19.01,M19.01.extra_ms.250@1,R-M19.01@1,extra_ms=250,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M19.01-1@1,운영 시간만 변경
 M19.01,M19.01.extra_ms.500@1,R-M19.01@1,extra_ms=500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M19.01-2@1,운영 시간만 변경
-M20.01,M20.01.removal_pct.85@1,R-M20.01@1,removal_pct=85,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M20.01,M20.01.removal_pct.88@1,R-M20.01@1,removal_pct=88,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M20.01,M20.01.removal_pct.92@1,R-M20.01@1,removal_pct=92,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M20.01,M20.01.removal_pct.94@1,R-M20.01@1,removal_pct=94,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
-M20.01,M20.01.removal_pct.96@1,R-M20.01@1,removal_pct=96,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,LEGACY_ONLY,결과량 직접 지정
+M20.01,M20.01.removal_pct.85@1,R-M20.01@1,removal_pct=85,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M20.01-C1@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=-4
+M20.01,M20.01.removal_pct.88@1,R-M20.01@1,removal_pct=88,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M20.01-1@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=-2
+M20.01,M20.01.removal_pct.92@1,R-M20.01@1,removal_pct=92,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M20.01-2@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=2
+M20.01,M20.01.removal_pct.94@1,R-M20.01@1,removal_pct=94,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M20.01-C4@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=4
+M20.01,M20.01.removal_pct.96@1,R-M20.01@1,removal_pct=96,물성,%,DERIVED_TARGET,F08|LINKED@1|LINKED@2,S-M20.01-C5@1,결과량 직접 지정 → 독립 제어 조건 contact_extra_s=6
 M20.02,M20.02.extra_ms.1000@1,R-M20.02@1,extra_ms=1000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M20.02-3@1,운영 시간만 변경
 M20.02,M20.02.extra_ms.1500@1,R-M20.02@1,extra_ms=1500,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M20.02-4@1,운영 시간만 변경
 M20.02,M20.02.extra_ms.2000@1,R-M20.02@1,extra_ms=2000,시간만,ms,OPERATION_ONLY,F08|LINKED@1|LINKED@2,S-M20.02-5@1,운영 시간만 변경

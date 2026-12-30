@@ -11,6 +11,8 @@
 3. `GET R/masters`의 `flows`로 방문 순서를 확인한다. `GET R/parameter-catalog`는 전체 방문, `?step=M15.05`는 단일 Schema다. `GET /recipe-schemas`도 지원하며 특정 운전 기준이면 `?run=A`를 지정한다. `device_id, step_id, supported_routes, supported_tools, capability_ref, schema_hash, por_recipe_id, dynamic_recipe_enabled, unavailable_reason`을 확인한다.
 4. 각 `parameter_defs` 항목의 `key, label, description, kind, unit, por_value, category, domain`과 Step의 `combination_constraints`를 읽는다. 정수와 소수는 min 이상 max 이하이며 min에서 resolution의 정수 배만큼 이동한다. 임의 실수는 반올림하지 않는다. enum은 values에 있는 표기만 허용한다. 추가 시간은 POR 대비 증분이다. 물류·인계 방문은 읽기 전용이다.
 
+`GET R`의 `die_spec`은 운전 생성 시 고정한 M23 판정 기준 버전이다. `GET R/masters`는 `die_spec`과 `spec`을 반환한다. `spec`의 값은 하한·상한을 포함하는 배열이며 `null`은 해당 방향의 한계가 없음을 뜻한다. v2는 `{"vth_V":[2.25,2.45],"ion_uA":[110,null],"ioff_pA":[null,20],"ig_pA":[null,10],"ss_mVdec":[null,130]}`이다. Ig는 절댓값으로 판정한다. 버전 필드 없이 저장된 운전은 v1이다.
+
 ## N1 · 조건 검색, 비교, 등록
 
 | 요청 | 사용법 |
@@ -21,7 +23,7 @@
 | `GET R/recipes?step=M15.05`, `GET R/recipes/{id}` | 해당 Run에 고정된 항목과 catalog_rev를 확인한다. 신규 사용에는 `available=true`가 필요하다. |
 | `POST /recipes/validate` | 변경값을 검증하고 동일한 기존 조건을 찾는다. 저장이나 설비 예약은 없다. |
 
-목록은 `items`와 `next_cursor`를 반환한다. `after=0&limit=50`으로 시작해 다음 커서를 after로 보낸다. limit은 최대 200이다. `library_rev`는 공통 등록·중지 이력, `catalog_rev`는 Run별 활성화 개정이다. `rev`는 작업 대상 객체의 수정 번호다.
+목록은 `items`와 `next_cursor`를 반환한다. `after=0&limit=50`으로 시작해 다음 커서를 after로 보낸다. limit은 최대 200이다. `library_rev`는 공통 등록·중지·등록본 삭제 이력, `catalog_rev`는 Run별 활성화 개정이다. `rev`는 작업 대상 객체의 수정 번호다.
 
 예를 들어 아래 본문을 validate로 보낸다. 숫자는 Schema 단위를 따르며 단위를 함께 적을 수도 있다.
 
@@ -45,6 +47,9 @@
 | SUBMIT_RECIPE_REVIEW | 작성자 ENGR, 초안 | EQ_REVIEW 정책에서 `{"content_hash":"검증된 해시"}`를 보내 IN_REVIEW로 바꾼다. |
 | RELEASE_RECIPE | EXPERIMENTAL_AUTO는 작성자 ENGR, EQ_REVIEW는 다른 EQ | 초안 ID와 현재 rev, 검증된 content_hash를 보낸다. 반환된 `recipe.id`가 RELEASED 개정이다. 원래 초안은 ARCHIVED가 된다. |
 | RETIRE_RECIPE | 작성자 ENGR 또는 EQ, 등록된 실험 개정 ID | `{}`. 현재 rev로 요청한다. 같은 영역 전반에서 신규 선택을 중지한다. 이미 고정한 실행 이력은 보존된다. |
+| DELETE_RECIPE | 작성 ENGR이 초안 또는 등록·중지 개정을 삭제한다. EQ는 등록·중지 개정을 삭제할 수 있다. | `{}`. 상세의 `can_delete`와 최신 rev를 확인한다. 삭제하면 DELETED로 전환되며 기존 실행 이력은 유지된다. |
+
+기본 조회에서는 삭제본과 등록 시 보관한 초안이 빠진다. `status=DELETED` 또는 `status=ARCHIVED`로 별도 조회한다. 새 신청에는 `available=true` 개정만 사용한다.
 
 ## N2 · Run 활성화와 배정
 

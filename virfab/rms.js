@@ -7,6 +7,7 @@ const rmsUI = (() => {
     pinned,
     offset,
     plan,
+    selection = 0,
     generation = 0;
   const button = (parent, label, fn, id) => {
     const el = node("button", label);
@@ -26,7 +27,11 @@ const rmsUI = (() => {
   };
   const activeRun = () => !!(state?.rms || (user.research_scope && run));
   const context = () =>
-    activeRun() ? { run, scope: state.rms?.scope || user.research_scope } : {};
+    activeRun()
+      ? { run, scope: state.rms?.scope || user.research_scope }
+      : state?.master_rev
+        ? { master_rev: state.master_rev }
+        : {};
   const search = (path, q = {}) =>
     api(path + "?" + new URLSearchParams({ ...context(), ...q }));
   const step = () => $("rmStep").value;
@@ -44,12 +49,16 @@ const rmsUI = (() => {
     const key = JSON.stringify([
       run,
       state?.rms?.rev,
+      state?.library_rev,
       state?.catalog_rev,
+      state?.master_rev,
       user.actor,
+      user.research_scope,
     ]);
     if (!force && key === current) return;
     if (current !== key) pinned = null;
     current = key;
+    ++generation;
     const list = await search("recipe-schemas");
     if (current !== key) return;
     schemas = list.items;
@@ -61,8 +70,9 @@ const rmsUI = (() => {
       " · " +
       (activeRun()
         ? run + " / 가용 목록 " + (state.rms?.rev || state.catalog_rev)
-        : "공통 관리 전용 · 활성화하려면 PARAMETRIC@1 운전을 선택하세요.");
-    $("rmTrials").hidden = !!user.research_scope || !activeRun();
+        : run +
+          " · 기존 Recipe 사용 중 · 공통 개정 활성화는 PARAMETRIC@1에서 가능합니다.");
+    $("rmTrials").hidden = !!user.research_scope;
     $("rmStudy").hidden = !activeRun();
     for (const op of ["APPROVE", "ISSUE", "RELEASE_LOT", "ADVANCE"])
       $("rm" + op).hidden = !can(op);
@@ -75,6 +85,37 @@ const rmsUI = (() => {
     if (first) $("rmStep").value = "M15.05";
     await find();
   }
+  function selectTrial(k, id) {
+    page(2);
+    if (
+      $("trialForm").hidden ||
+      !trialCurrent?.steps.includes(k) ||
+      !trialOptions(k).menu.some(([key]) => key === id)
+    ) {
+      problem(
+        new Error(
+          k + "을 신청할 수 있는 Lot 또는 신규 FULL 경로를 선택하세요.",
+        ),
+      );
+      return;
+    }
+    setMatrixMode(false);
+    $("trialStep").value = k;
+    renderTrialWafers();
+    $("trialRecipe").value = id;
+    $("trialRecipe").onchange();
+    $("trialRecipe").focus();
+    $("trialRecipe").scrollIntoView({ block: "center" });
+  }
+  function displayName(r) {
+    const old = r.legacy_ids?.join(", ");
+    if (old) return old + (r.alternative ? " · 제어값 대안" : "");
+    return r.category === "POR" ? "POR" : r.name;
+  }
+  function optionName(r) {
+    const label = displayName(r);
+    return label === r.id ? r.id : label + " · " + r.id;
+  }
   async function find(start = 0, choose = null) {
     invalidate();
     const ticket = ++generation;
@@ -85,25 +126,38 @@ const rmsUI = (() => {
       pinned.master_rev !== currentStep.master_rev
     )
       pinned = null;
-    const q = { step: step(), q: $("rmSearch").value, after: start, limit: 12 };
+    const q = {
+      step: step(),
+      q: $("rmSearch").value.trim(),
+      after: start,
+      limit: 12,
+    };
     if ($("rmKind").value) q.category = $("rmKind").value;
     if ($("rmState").value) q.status = $("rmState").value;
+    $("rmDetails").hidden = true;
+    $("rmList").replaceChildren();
     const result = await search("recipes", q);
     if (ticket !== generation) return;
     $("rmPrev").disabled = !start;
     $("rmNext").disabled = result.next_cursor == null;
-    $("rmList").replaceChildren();
     for (const item of result.items) {
-      const label = item.category === "POR" ? "POR" : item.name;
+      const change = Object.entries(item.diff || {})
+        .map(([key, value]) => key + "=" + value)
+        .join(", ");
+      const label =
+        item.category === "POR" && item.legacy_ids?.length
+          ? "POR · " + optionName(item)
+          : optionName(item);
       const b = button(
         "rmList",
         label +
-          " · " +
-          item.id +
+          (change ? "\n" + change : "") +
           "\n" +
           item.status +
           (item.available
-            ? " · 활성"
+            ? activeRun()
+              ? " · 활성"
+              : " · 공통"
             : item.status === "RELEASED"
               ? " · 미활성"
               : ""),
@@ -111,20 +165,22 @@ const rmsUI = (() => {
       );
       b.dataset.id = item.id;
     }
-    if (!result.items.length) $("rmList").textContent = "조회 결과가 없습니다.";
+    if (!result.items.length)
+      $("rmList").textContent = "공통 라이브러리에 일치하는 개정이 없습니다.";
     const selectable = result.items.filter((r) =>
       ["RELEASED", "RETIRED"].includes(r.status),
     );
     const options = new Map([
       [currentStep.por_recipe_id, "POR"],
-      ...selectable.map((r) => [r.id, r.name]),
-      ...(pinned ? [[pinned.id, pinned.name]] : []),
+      ...selectable.map((r) => [r.id, optionName(r)]),
+      ...(pinned ? [[pinned.id, optionName(pinned)]] : []),
     ]);
     choices("rmCompare", [...options]);
     $("rmCompare").value = pinned?.id || currentStep.por_recipe_id;
     const id = choose || result.items[0]?.id;
     $("rmDetails").hidden = !id;
     if (id) await detail(id);
+    if (ticket !== generation) return;
     invalidate();
     if (activeRun()) {
       const active = [
@@ -135,35 +191,39 @@ const rmsUI = (() => {
       ];
       choices(
         "rmLevels",
-        active.map((k) => [k]),
+        active.map((k) => [
+          k,
+          master.variants[k] ? conditionName(master.variants[k]) : k,
+        ]),
       );
       $("rmPreview").disabled = active.length < 2;
     }
   }
   async function detail(id) {
     const ticket = generation;
+    const click = ++selection;
     const r = await search("recipes/" + id);
-    if (ticket !== generation || r.step_id !== step()) return;
+    if (ticket !== generation || click !== selection || r.step_id !== step())
+      return;
     selectedDoc = r;
     for (const b of $("rmList").children)
       b.setAttribute("aria-current", String(b.dataset.id === id));
-    $("rmTitle").textContent = r.name + " · " + r.id;
+    $("rmTitle").textContent = optionName(r);
     $("rmMeta").textContent = [
       r.category,
+      r.alternative
+        ? "표시한 장비 설정으로 실행하며 기존 모델과 결과가 다를 수 있습니다."
+        : "",
       r.status,
       r.author,
       currentStep.supported_tools.join(", "),
       r.base ? "복제 원본 " + r.base : "기준 관리",
-      r.available ? "현재 운전 활성" : "",
+      r.available && activeRun() ? "현재 운전 활성" : "",
     ]
       .filter(Boolean)
       .join(" · ");
     $("rmHistory").textContent = JSON.stringify(r, null, 2);
-    $("rmNote").textContent = r.match
-      ? "동일 조건이 있습니다. " + r.match
-      : r.status === "RELEASED"
-        ? "설정 유효성 등록 완료 · 실험 승인과 EPS 발행은 별도입니다."
-        : "";
+    $("rmNote").textContent = guidance(r);
     $("rmLimits").textContent =
       currentStep.combination_constraints.join(" / ") ||
       currentStep.unavailable_reason ||
@@ -177,6 +237,32 @@ const rmsUI = (() => {
     $("rmName").disabled = !edit;
     const actions = $("rmActions");
     actions.replaceChildren();
+    if (
+      !activeRun() &&
+      !user.research_scope &&
+      can("CREATE_RUN") &&
+      r.category === "EXPERIMENTAL" &&
+      r.status === "RELEASED"
+    )
+      button(
+        "rmActions",
+        "PARAMETRIC 운전 생성",
+        () => openRunForm(r.master_rev),
+        "rmNewRun",
+      );
+    if (!user.research_scope && can("APPLY_LOT") && r.status === "RELEASED") {
+      const ids = activeRun()
+        ? r.available
+          ? [r.id]
+          : []
+        : r.legacy_ids || [];
+      for (const key of ids)
+        button(
+          "rmActions",
+          ids.length > 1 ? key + " · ECO에서 선택" : "ECO에서 선택",
+          () => selectTrial(r.step_id, key),
+        );
+    }
     const add = (label, op, extra) =>
       button(
         "rmActions",
@@ -237,6 +323,21 @@ const rmsUI = (() => {
           "rmRetire",
         );
     }
+    if (r.can_delete)
+      button(
+        "rmActions",
+        r.draft ? "Recipe 삭제" : "초안 삭제",
+        async () => {
+          const impact = r.draft
+            ? "같은 영역의 모든 운전에서 이 개정을 새 실험에 사용할 수 없게 됩니다. 기존 EPS와 실행 이력은 유지됩니다."
+            : "이 초안을 더 이상 편집하거나 등록할 수 없습니다. 복제 원본은 유지됩니다.";
+          if (
+            confirm(r.name + " (" + r.id + ")을 삭제하시겠습니까?\n" + impact)
+          )
+            await save("DELETE_RECIPE");
+        },
+        "rmDelete",
+      ).className = "danger";
     const grid = node("table", ""),
       header = grid.createTHead().insertRow();
     for (const text of [
@@ -289,6 +390,32 @@ const rmsUI = (() => {
     };
     $("rmInputs").oninput = $("rmName").oninput = dirty;
   }
+  function guidance(r) {
+    if (r.status === "DELETED")
+      return "삭제된 항목입니다. 개정 정보와 이력만 확인할 수 있습니다.";
+    if (r.status === "RETIRED") return "신규 사용이 중지된 개정입니다.";
+    if (r.status === "ARCHIVED")
+      return "등록된 개정 " + r.released_id + "의 원본 초안입니다.";
+    if (r.status === "IN_REVIEW")
+      return "다른 EQ 담당자의 검토와 승인이 필요합니다.";
+    if (r.match)
+      return "동일 조건이 있습니다. 기존 개정을 검색해 사용하세요. " + r.match;
+    if (r.status === "DRAFT")
+      return "편집한 값은 변경 저장 후 초안 검증을 누르세요.";
+    if (r.status === "VALIDATED")
+      return r.policy === "EQ_REVIEW"
+        ? "EQ 검토 요청 후 승인된 개정을 운전에 활성화하세요."
+        : "불변 개정 등록 후 사용할 운전에 활성화하세요.";
+    if (r.category === "EXPERIMENTAL" && !activeRun())
+      return "F08·LINKED 운전에서는 사용할 수 없습니다. 공정 제어 · PARAMETRIC@1 운전을 선택하거나 생성한 뒤 이 개정을 활성화하세요.";
+    if (r.category === "EXPERIMENTAL" && !r.enabled)
+      return "현재 운전에 활성화를 누르세요. 다른 운전에서도 각각 활성화해야 합니다.";
+    if (activeRun() && r.available)
+      return user.research_scope
+        ? "아래 실험 배정에서 활성 개정을 선택하세요."
+        : "ECO에서 선택 후 대상 Wafer에 적용하고 실험을 신청하세요.";
+    return "";
+  }
   async function save(op, extra = {}) {
     const r = selectedDoc;
     const create = op === "CREATE_RECIPE_DRAFT";
@@ -314,18 +441,27 @@ const rmsUI = (() => {
       args,
     });
     $("rmKind").value = $("rmState").value = $("rmSearch").value = "";
-    if (op === "RETIRE_RECIPE") await reload(r.id);
+    if (op === "DELETE_RECIPE") {
+      pinned = null;
+      if (r.draft) await reload();
+      else await find();
+      $("notice").dataset.kind = "ok";
+      $("notice").textContent =
+        r.name +
+        " 삭제 완료 · 상태에서 삭제됨을 선택하면 이력을 볼 수 있습니다.";
+    } else if (op === "RETIRE_RECIPE" || op === "RELEASE_RECIPE")
+      await reload(reply.recipe.id);
     else await find(0, reply.recipe.id);
   }
   async function reload(id) {
-    master = await query("masters");
-    if (user.research_scope) state = await query("");
-    else {
-      resetTrialPanel();
+    if (user.research_scope) {
+      master = await query("masters");
+      state = await query("");
+      await open(true);
+    } else {
       current = null;
       await refresh();
     }
-    if (user.research_scope) await open(true);
     if (id) await detail(id);
   }
   function invalidate() {
@@ -421,6 +557,9 @@ const rmsUI = (() => {
   for (const id of ["rmStep", "rmState", "rmKind"])
     $(id).onchange = () => find();
   $("rmFind").onclick = () => find();
+  $("rmSearch").onkeydown = (e) => {
+    if (e.key === "Enter" && !e.isComposing) return find();
+  };
   $("rmPrev").onclick = () => find(offset - 12);
   $("rmNext").onclick = () => find(offset + 12);
   $("rmPin").onclick = () => {

@@ -97,6 +97,7 @@
           기본 운전은 F08-UID@2를 사용합니다. RMS 실험은 PARAMETRIC@1을 선택하세요. 기본 조건의 목표 수율은 Lot 기준
           20~50%이며 공정 조합과 Wafer 편차에 따라 달라집니다.
         </p>
+        <p>새 운전의 Die Spec v2는 Vth 2.25~2.45 V, Ion ≥ 110 µA, Ioff ≤ 20 pA, |Ig| ≤ 10 pA, SS ≤ 130 mV/dec입니다.</p>
         <div id="modelSettings" hidden>
           <p>
             이 운전에 공통으로 적용할 모의 조건입니다. 민감도 계수는 실측 보정
@@ -2008,12 +2009,12 @@
             <label>공정 유형<select id="rmType"></select></label>
             <label>Step<select id="rmStep"></select></label>
             <label>구분<select id="rmKind"><option value="">전체</option><option>POR</option><option>STANDARD_SPLIT</option><option>EXPERIMENTAL</option></select></label>
-            <label>상태<select id="rmState"><option value="">전체</option><option>RELEASED</option><option>DRAFT</option><option>VALIDATED</option><option>IN_REVIEW</option><option>RETIRED</option><option>ARCHIVED</option></select></label>
-            <label>이름 · ID · 개정<input id="rmSearch" type="search"></label>
+            <label>상태<select id="rmState"><option value="">기본 목록</option><option>RELEASED</option><option>DRAFT</option><option>VALIDATED</option><option>IN_REVIEW</option><option>RETIRED</option><option value="ARCHIVED">등록 원본 초안</option><option value="DELETED">삭제됨</option></select></label>
+            <label>선택 Step 내 검색<input id="rmSearch" type="search" placeholder="이름 · ID · 개정"></label>
             <button id="rmFind">검색</button>
           </div>
           <div class="rmGrid">
-            <div><h3>공통 라이브러리</h3><div id="rmList"></div>
+            <div><h3>공통 라이브러리 · PARAMETRIC@1</h3><div id="rmList"></div>
             <div class="row"><button id="rmPrev">이전</button><button id="rmNext">다음</button></div></div>
             <div id="rmDetails">
               <h3 id="rmTitle"></h3><p id="rmMeta"></p>

@@ -5,20 +5,15 @@ from statistics import fmean, stdev
 
 from . import rms, data, study
 from .commands import identifier, integer, require
+from .physics import DIE_LIMITS, DIE_SPEC
 
 # NMOS_01 product limits. IG uses the absolute current.
-LIMITS = {
-    "ion_uA": (90, None),
-    "vth_V": (2.1, 2.7),
-    "ss_mVdec": (None, 130),
-    "ig_pA": (None, 10),
-    "ioff_pA": (None, 100),
-}
+LIMITS = DIE_LIMITS[DIE_SPEC]
 
 
-def capability(values, metric, excluded):
+def capability(values, metric, excluded, *, die_spec=DIE_SPEC):
     """Descriptive die capability. Censoring prevents a complete estimate."""
-    result = limit_indices(values, *LIMITS[metric], excluded)
+    result = limit_indices(values, *DIE_LIMITS[die_spec][metric], excluded)
     result["die_mean"] = result.pop("mean")
     return result
 
@@ -141,6 +136,7 @@ def collect(metric, buckets, master, row, test, path, dies):
 
 
 def cohort(db, state, master, spec, step, metric, minimum, index):
+    die_spec = state.get("die_spec", 1)
     name = spec["lot"]
     lot = state["lots"].get(name)
     require(lot, "NOT_FOUND", 404)
@@ -171,7 +167,7 @@ def cohort(db, state, master, spec, step, metric, minimum, index):
             w["group"] = number
         wafers.extend(rows)
         stats = totals(rows)
-        caps = capability(b["nums"], metric, stats["valid"] - len(b["nums"]))
+        caps = capability(b["nums"], metric, stats["valid"] - len(b["nums"]), die_spec=die_spec)
         chart = control(rows)
         issues = []
         if caps["excluded"]:
@@ -227,6 +223,7 @@ def cohort(db, state, master, spec, step, metric, minimum, index):
         seed=state["seed"],
         master=state["master_rev"],
         base_model=state["model"],
+        die_spec=die_spec,
         model=state.get("rms", {}).get("model") or state.get("response", state["model"]),
         settings=state.get("settings", {}),
         plan=lot["plan_rev"],
@@ -236,7 +233,7 @@ def cohort(db, state, master, spec, step, metric, minimum, index):
     )
 
 
-MATCH = ("master", "model", "base_model", "settings", "plan", "seed")
+MATCH = ("master", "model", "base_model", "die_spec", "settings", "plan", "seed")
 
 
 def matched_candidates(sources):
@@ -293,7 +290,10 @@ def compare(store, db, q):
         source = cohort(db, state, m, spec, step, metric, minimum, i)
         sources.append(source)
         ref = sources[0]
-        source["delta_pp"] = study.compare(source["yield_pct"], ref["yield_pct"])
+        source["delta_pp"] = (
+            study.compare(source["yield_pct"], ref["yield_pct"])
+            if source["die_spec"] == ref["die_spec"] else None
+        )
         if not source["wafers"]:
             warnings.append(f"{i}번 · 공개된 M23 또는 선택한 공정 실적이 없습니다.")
         if i == 1:

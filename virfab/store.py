@@ -52,7 +52,7 @@ from .commands import (
 from .data import curve, encode, summary
 from .engine import Engine, initial, restore_auto_pm, restore_deadlines
 from .master import Master
-from .physics import MODEL, MODELS, Model
+from .physics import DIE_LIMITS, MODEL, MODELS, Model
 from .scheduling import LIMIT, POLICIES, dispatch_report
 
 ROLES = {"VIEW", "OP", "ENGR", "ECO", "EQ", "QA", "ADMIN"}
@@ -142,8 +142,11 @@ def visible(s, db, base):
         for k, v in s.items()
         if k not in ("queue", "suspended", "free", "anchor_ms", "anchor_ns")
     }
+    if "rms" in s:
+        fields["library_rev"] = rms.library_rev(db, s["rms"]["scope"])
     return dict(
         fields,
+        die_spec=s.get("die_spec", 1),
         intake=intake.view(s),
         next_ms=s["queue"][0][0] if s["queue"] else None,
         results=summary(s["publications"]),
@@ -515,7 +518,7 @@ class Store:
                     | (
                         rms.OPS
                         if "ENGR" in roles
-                        else ({"RETIRE_RECIPE", "RELEASE_RECIPE"} if "EQ" in roles else set())
+                        else (rms.EQ_OPS if "EQ" in roles else set())
                     )
                 ),
                 "research_scope": scope,
@@ -623,7 +626,14 @@ class Store:
             return monitoring.saved(db, s, query)
         if endpoint == "masters":
             m = rms.resolve(db, self.master, s)
+            aliases = (
+                rms.aliases(catalog.resolve(db, self.master, s["master_rev"]))
+                if "rms" in s and not scope
+                else {}
+            )
             return {
+                "die_spec": s.get("die_spec", 1),
+                "spec": DIE_LIMITS[s.get("die_spec", 1)],
                 "tools": m.tools,
                 "pm_defaults": {
                     k: dict(
@@ -646,7 +656,7 @@ class Store:
                 "variants": {
                     k: dict(v, effect="물성·시간")
                     if response.bound(v["step"], s.get("response")) and v["effect"] == "시간만"
-                    else v
+                    else (v | aliases[k] if k in aliases else v)
                     for k, v in m.variants.items()
                 },
                 "grid": m.grid,

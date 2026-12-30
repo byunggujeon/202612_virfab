@@ -440,6 +440,7 @@ def report(db, s, m, q, ms):
         row["changes"] = {k: v for k, v in row.pop("profile").items() if m.steps[k]["recipe"] != v}
     return {
         "run": s["id"],
+        "die_spec": s.get("die_spec", 1),
         "as_of_ms": ms,
         "filters": f,
         "totals": totals,
@@ -466,7 +467,7 @@ def report(db, s, m, q, ms):
             }
             for w in controls
         ],
-        "spec": {k: electrical.specification(k) for k in FIELDS},
+        "spec": {k: electrical.specification(k, s.get("die_spec", 1)) for k in FIELDS},
     }
 
 

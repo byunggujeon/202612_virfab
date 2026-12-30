@@ -75,15 +75,166 @@ class RecipeTests(unittest.TestCase):
                 self.assertTrue(d["domain"])
         for version in ("F08", "LINKED@1", "LINKED@2"):
             q = dict(model=version, limit=200)
-            ids = []
+            rows = []
             while True:
                 page = a.store.query(a.token, ["recipes"], q)
-                ids.extend(item["id"] for item in page["items"])
+                rows.extend(page["items"])
                 q["after"] = page["next_cursor"]
                 if q["after"] is None:
                     break
-            self.assertTrue(master.variants.keys() <= set(ids))
+            self.assertEqual(len(rows), 613)
+            self.assertEqual(
+                {r["id"] for r in rows}, master.variants.keys() | master.recipes.keys()
+            )
+            for r in rows:
+                k = r["step_id"]
+                v = master.variants.get(r["id"])
+                expected = p.mapping(sc[k], v) if v else p.nominal(sc[k])
+                self.assertEqual(r["classification"], p.classify(v) if v else "POR")
+                dest = assets[r["parametric_id"]]
+                self.assertEqual(dest["step_id"], k)
+                self.assertIn(r["id"], rms.aliases(master)[dest["id"]]["legacy_ids"])
+                if expected is not None:
+                    self.assertEqual(dest["effective_parameters"], expected)
+                else:
+                    self.assertTrue(rms.aliases(master)[dest["id"]]["alternative"])
+                    self.assertTrue(dest["diff"] or r["id"] == "GOX80@1")
+                    rms.compatible(sc[k], dest)
+        self.assertEqual(len(assets), 622)
+        original = p.standards(master, extended=False)[1]
+        self.assertEqual(len(original), 581)
+        self.assertTrue(all(assets[key] == r for key, r in original.items()))
+        with a.store.connect() as db:
+            s = a.get()
+            s["rms"]["baseline"] = (
+                "95eb7add904db1122e1df9f706140e05440a0d6e33048dc3c0f762de7eec7d89"
+            )
+            self.assertEqual(len(rms.resolve(db, master, s).enabled), len(assets))
+            s["rms"]["baseline"] = "changed"
+            with self.assertRaisesRegex(Error, "VERSION"):
+                rms.resolve(db, master, s)
         self.assertFalse(master.variants.keys() & a.get("masters")["variants"].keys())
+
+    def test_legacy_lookup_and_model_boundaries(self):
+        a = self.a
+        restricted = a.store.account("research", ["ENGR"], "SHARED")
+        chosen = {}
+        for step, key, diff in (
+            ("M16.01", "M16.LOW@1", {"rf_W": 280}),
+            ("M17.05", "M17.LOW@1", {"bias_V": 92}),
+        ):
+            for term in (key.lower(), "condition=LOW", "플라즈마"):
+                q = {"model": "F08", "step": step, "q": term}
+                rows = a.store.query(a.token, ["recipes"], q)["items"]
+                self.assertEqual([r["id"] for r in rows], [key])
+                self.assertEqual(rows[0]["classification"], "EFFECT_PRESET")
+                self.assertEqual(rows[0]["parametric_id"], "S-" + step + "-C1@1")
+                with self.assertRaisesRegex(Error, "FORBIDDEN"):
+                    a.store.query(restricted, ["recipes"], q)
+            [r] = a.get("recipes", step=step, q=key)["items"]
+            self.assertTrue(r["available"])
+            self.assertEqual(r["diff"], diff)
+            chosen[step] = r
+            self.assertNotIn("condition", r["effective_parameters"])
+            self.assertFalse(
+                a.store.query(restricted, ["recipes"], {"run": "A", "q": key})["items"]
+            )
+            self.assertNotIn(
+                "legacy_ids", a.store.query(restricted, ["recipes", r["id"]], {"run": "A"})
+            )
+            self.assertNotIn(
+                "legacy_ids",
+                a.store.query(restricted, ["runs", "A", "masters"], {})["variants"][r["id"]],
+            )
+            request(a, "Bad", step, key, [1], "FULL", expect="INVALID_FLOW")
+        q = {"model": "LINKED@2", "step": "M21.01", "q": "S-M21.01-1@1"}
+        self.assertEqual(a.store.query(a.token, ["recipes"], q)["items"][0]["id"], "M21.FGA@1")
+        a.lot("L", 2, "FULL")
+        for step, r in chosen.items():
+            request(a, step, step, r["id"], [1, 2])
+            issue(a, step)
+        a.release("L")
+        done = a.finish()
+        self.assertEqual(done["results"]["valid"], 1242)
+        for step, r in chosen.items():
+            job = done["jobs"]["L/" + step]
+            self.assertEqual(job["recipe"], r["id"])
+            self.assertEqual(job["params"], r["effective_parameters"])
+            self.assertEqual(job["condition_hash"], r["condition_hash"])
+        a.run = "Legacy"
+        request(a, "Dep", "M16.01", "M16.LOW@1", [1], "FULL")
+        request(a, "Pad", "M17.05", "M17.LOW@1", [1])
+        issue(a, "Dep")
+        issue(a, "Pad")
+
+    def test_delete_draft_access_and_replay(self):
+        a = self.a
+        other = a.store.account("other", ["ENGR"])
+        eq = a.store.account("equipment", ["EQ"])
+        for key in ("P-M15.05@1", "S-M15.05-1@1"):
+            cmd = envelope("DELETE_RECIPE", key, 1)
+            self.assertEqual(a.store.recipe_command(a.token, cmd)[0], 403)
+        for validated in (False, True):
+            d = self.draft(main_s=99)
+            if validated:
+                d = self.send("VALIDATE_RECIPE_DRAFT", d["id"], 1)
+            key = d["id"]
+            cmd = envelope("DELETE_RECIPE", key, d["rev"])
+            for token in (other, eq):
+                self.assertEqual(a.store.recipe_command(token, cmd)[0], 403)
+            stale = envelope("DELETE_RECIPE", key, 0)
+            self.assertEqual(a.store.recipe_command(a.token, stale)[1]["code"], "STALE")
+            result = a.store.recipe_command(a.token, cmd)
+            self.assertEqual(result[0], 200)
+            self.assertEqual(a.store.recipe_command(a.token, cmd), result)
+            self.assertEqual(result[1]["recipe"]["status"], "DELETED")
+            self.assertFalse(a.store.query(a.token, ["recipes"], {"q": key})["items"])
+            self.assertFalse(a.store.query(other, ["recipes"], {"status": "DELETED"})["items"])
+            with self.assertRaisesRegex(Error, "NOT_FOUND"):
+                a.store.query(eq, ["recipes", key], {})
+            self.assertEqual(
+                a.store.recipe_command(
+                    a.token, envelope("UPDATE_RECIPE_DRAFT", key, d["rev"] + 1, name="restored")
+                )[0],
+                403,
+            )
+
+    def test_delete_bound_revision_keeps_issued_jobs(self):
+        a = self.a
+        r = self.release(self.draft("M21.01", temp_C=402))
+        key = r["id"]
+        self.enable(r)
+        request(a, "E", "M21.01", key, [1, 2], "M20")
+        issue(a, "E")
+        eps = a.get()["eps"]
+        provision(a, "Second")
+        self.enable(r)
+        prior = a.get()["library_rev"]
+        other = a.store.account("someone", ["ENGR"])
+        cmd = envelope("DELETE_RECIPE", key, r["rev"])
+        self.assertEqual(a.store.recipe_command(other, cmd)[0], 403)
+        eq = a.store.account("equipment", ["EQ"])
+        self.assertEqual(a.store.recipe_command(eq, cmd)[0], 200)
+        for a.run in ("Second", "A"):
+            self.assertEqual(a.get()["library_rev"], prior + 1)
+            self.assertNotIn(key, a.get("masters")["variants"])
+            self.assertFalse(a.get("recipes", q=key)["items"])
+            [row] = a.get("recipes", status="DELETED", q=key)["items"]
+            self.assertFalse(row["available"])
+            detail = a.store.query(a.token, ["runs", a.run, "recipes", key], {})
+            self.assertEqual(detail["binding"]["snapshot"], r)
+            self.assertEqual(detail["history"][0]["op"], "DELETE_RECIPE")
+            self.assertEqual(detail["content_hash"], r["content_hash"])
+            self.enable(r, "RECIPE_RETIRED")
+        request(a, "Other", "M21.01", key, [3], expect="INVALID_FLOW")
+        a.release("L")
+        final = a.finish()
+        self.assertEqual(final["eps"], eps)
+        self.assertEqual(final["results"]["valid"], 2484)
+        self.assertTrue(a.get("trace", recipe=key)["items"])
+        new = self.release(self.draft("M21.01", temp_C=402))
+        self.assertNotEqual(new["id"], key)
+        self.assertEqual(new["condition_hash"], r["condition_hash"])
 
     def test_validation(self):
         a = self.a

@@ -1,10 +1,10 @@
 # Virtual Fab HTTP API 명세
 
-**2026-12-28 · 개발자 전용 · 빌드 a8d8de35c64733bd** · [명령 71개](API-commands.md) · [모델 및 RMS](RMS.md) · [연구 계정 전용 계약](RESEARCH_API.md)
+**2026-12-30 · 개발자 전용 · 빌드 7c46a17933754dac** · [명령 72개](API-commands.md) · [모델 및 RMS](RMS.md) · [연구 계정 전용 계약](RESEARCH_API.md)
 
 ## RMS 추가 계약
 
-이 절은 아래 2026-12-27 기본 계약에 우선한다. 인증된 공통 API 6개 메서드·경로와 Run 조회 4개를 추가한다. 여기서 R은 `/api/runs/{run}`이다. 신규 공통 명령은 6개, 기존 Run 명령 경로에 추가한 명령은 1개다.
+이 절은 아래 2026-12-27 기본 계약에 우선한다. 인증된 공통 API 6개 메서드·경로와 Run 조회 4개를 추가한다. 여기서 R은 `/api/runs/{run}`이다. 신규 공통 명령은 7개, 기존 Run 명령 경로에 추가한 명령은 1개다.
 
 | 메서드와 경로 | 요청과 응답 |
 |---|---|
@@ -18,7 +18,13 @@
 | GET `R/recipes` 및 `R/recipes/{id}` | Run에 고정된 표준과 활성화 이력. 중지 개정의 enabled가 참이어도 available은 거짓이다. |
 | GET `R/trace` | 완료된 UID별 장비, Step, Job, 시각, 조건과 해시, EPS. `lot, step, uid, recipe, condition_hash, as_of, after, limit` 지원. |
 
+기본 목록은 ARCHIVED 및 DELETED를 제외한다. `status=ARCHIVED`는 등록 당시 원본 초안, `status=DELETED`는 삭제 이력을 반환한다. 상세의 `can_delete`가 true일 때만 삭제 버튼을 제공한다. 삭제된 초안은 작성자만, 삭제된 등록 개정은 해당 영역에서 조회할 수 있다. Run의 `enabled`는 기존 바인딩 존재 여부를 가리킨다. 새 실험 가능 여부는 `available`을 사용한다.
+
 `GET /api/me`은 research_scope와 recipe_schema_version을 포함한다. `POST /api/runs`의 신규 선택지는 `args.response="PARAMETRIC@1"`이다. 기존 모델의 505개 조건은 내부 계정으로 `GET /api/recipes?model=F08` 또는 `LINKED@1`, `LINKED@2`에서 원본 ID로 조회한다. 레거시 조회에 run을 함께 보내지 않는다. Run 없는 등록에서는 기본 Master와 해당 영역을 사용한다.
+
+일반 계정은 `GET /api/recipes?run=A&step=M16.01&q=M16.LOW%401`로 대응 공통 개정을 조회한다. Step과 기존 ID를 함께 검색하면 `S-M16.01-C1@1`의 `diff`에 `rf_W=280`이 표시된다. `legacy_ids`는 기존 검색명 배열이고 `alternative=true`는 결과·효과 지정 대신 독립 제어값으로 실행하는 개정이다. 두 필드는 내부 표시용이며 기존 ID를 PARAMETRIC의 실행 명령에 직접 보내지 않는다. 제한 프로필에는 두 필드와 기존 ID 검색을 제공하지 않는다.
+
+원본 단독 조회는 `GET /api/recipes?model=F08&step=M16.01&q=LOW`를 사용한다. `master_rev`를 전달하면 해당 발행본을 따른다. 기존 ID, 조건명, 설정식과 대응 공통 ID를 대소문자 구분 없이 검색한다. 목록과 상세의 `classification`은 POR 또는 [변경 조건 분류](RMS.md#공개-설정과-내부-대응)다. `parametric_id`는 대응 개정 ID이며 별도 발행한 비표준 조건에 대응 정보가 없으면 null이다.
 
 신규 Run의 `masters, doe, experiments, eps, jobs, inline, observations, export.csv`는 exact 개정을 따른다. UID별 미리보기·실험 행은 Step, Recipe, 대상만 받는다. Inline의 source_condition_hash와 source_effective_parameters는 제조 방문 기준이다. 연구 계정에서 journey와 wafer는 완료된 trace 형식이다. 일반 계정도 신규 Run의 yield-screen, yield-plan, yield-experiment.xlsx를 호출할 수 없다.
 
@@ -149,23 +155,23 @@ command("ADVANCE", run, s["rev"], dict(until=400000000), epoch=s["epoch"])
 print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
 ```
 
-기본 마스터, Seed 101과 위 UID를 사용한 확인값이다. `ADVANCE`는 절대 시각으로 진행한다. 첫 M23 공개 이전으로 `as_of`를 옮기면 같은 합계가 나오지 않는다. `/yield-insights`의 `totals` 부분만 아래에 보였다.
+기본 마스터, Die Spec v2, Seed 101과 위 UID를 사용한 확인값이다. `ADVANCE`는 절대 시각으로 진행한다. 첫 M23 공개 이전으로 `as_of`를 옮기면 같은 합계가 나오지 않는다. `/yield-insights`의 `totals` 부분만 아래에 보였다.
 
 ```json
 {
   "effective": 4,
-  "failed": 1205,
+  "failed": 1373,
   "held": 0,
   "ig_pA": 6.302562218196457,
   "ioff_pA": 10.906246042673107,
   "ion_uA": 121.20316800322061,
   "lots": 1,
-  "passed": 1279,
+  "passed": 1111,
   "ss_mVdec": 129.6134504025765,
   "valid": 2484,
   "vth_V": 2.3513670950080514,
   "wafers": 4,
-  "yield_pct": 51.489533011272144
+  "yield_pct": 44.72624798711755
 }
 ```
 
@@ -191,7 +197,7 @@ print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
 | `GET /api/runs` | Run 목록 | 없음 | items |
 | `POST /api/runs` | ADMIN 신규 Run | CREATE_RUN 명령 | 명령 응답 |
 | `GET /api/runs/{run}` | 현재 Run | 없음 | 상태 |
-| `GET /api/runs/{run}/masters` | Run의 실제 기준표 | 없음 | cells · coordinates · flows · grid · inline · inspections · layout · limits · links · locked · optional · pm_defaults · rails · steps · stockers · templates · tools · variants · versions · washes |
+| `GET /api/runs/{run}/masters` | Run의 실제 기준표 | 없음 | die_spec · spec · cells · coordinates · flows · grid · inline · inspections · layout · limits · links · locked · optional · pm_defaults · rails · steps · stockers · templates · tools · variants · versions · washes |
 | `GET /api/runs/{run}/clock` | 시계와 상태 | 없음 | 상태 |
 | `POST /api/runs/{run}/clock` | op별 권한 | 명령 | 명령 응답 |
 | `POST /api/runs/{run}/commands` | op별 권한 | 명령 | 명령 응답 |
@@ -340,6 +346,8 @@ print(api(R + "/yield-insights?experiment=Gas&reason=SS")["totals"])
 <a id="read"></a>
 
 ## 5. 상태 객체, 과거 시점과 페이지
+
+`GET R`의 `die_spec`은 운전 생성 시 고정한 M23 판정 기준 버전이다. `GET R/masters`는 `die_spec`과 `spec`을 반환한다. `spec`의 값은 하한·상한을 포함하는 배열이며 `null`은 해당 방향의 한계가 없음을 뜻한다. v2는 `{"vth_V":[2.25,2.45],"ion_uA":[110,null],"ioff_pA":[null,20],"ig_pA":[null,10],"ss_mVdec":[null,130]}`이다. Ig는 절댓값으로 판정한다. 버전 필드 없이 저장된 운전은 v1이다.
 
 `GET /api/masters`는 발행된 추가 개정 `versions[].{id,version}`을 나열한다. 기본값은 `GET /api/me`의 `master_rev`에서 받는다. `GET /api/runs`의 `items[]`는 id, status, ms를 제공한다. 개정 값은 `GET R`에서 읽는다. `GET R/masters`의 `steps[step].recipe`와 `variants[id].step`을 대조해 Recipe를 고른다. 기존 모델의 설치 기준 선택지는 101개 Step에 505개다. Run에 적용한 개정에 따라 달라질 수 있다.
 
@@ -869,7 +877,7 @@ Lot별 삭제가 연관 데이터에 미치는 영향과 복구 절차는 [테�
 |---|---|
 | 첫 연결 | /me에 필요한 역할과 ops, /runs에 기존 Run 목록 |
 | 재전송 | 동일 CREATE_RUN ID와 본문은 최초 응답 재사용, 같은 ID의 다른 reason은 KEY_CONFLICT |
-| 신청과 발행 | 신청 직후 ALLOCATED, 승인 후 APPROVED, 발행 후 ISSUED. 4장·유효 Die 2484개·PASS 1279개 |
+| 신청과 발행 | 신청 직후 ALLOCATED, 승인 후 APPROVED, 발행 후 ISSUED. 4장·유효 Die 2484개·PASS 1111개 |
 | 공개와 저장 | Inline 조회 후 SAVE_ANALYSIS, snapshot으로 같은 행을 조회. 공개 직전 as_of에서 해당 표본이 제외되는지 확인 |
 | 파일 | CSV의 헤더와 데이터, XLSX의 ZIP 구조와 시트, 필터·시각 일치 |
 | 권한과 삭제 | 별도 테스트 DB의 ADMIN 미리보기로만 삭제 검증. 다른 역할·오래된 version 요청의 거절 확인 |
